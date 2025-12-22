@@ -7,6 +7,7 @@ import { ImageUpload } from './ImageUpload';
 import { StyleSelector } from './StyleSelector';
 import { ResultActions } from './ResultActions';
 import { FolderSelector } from './FolderSelector';
+import { VideoPlayer } from './VideoPlayer';
 import { 
   Image as ImageIcon, 
   Video, 
@@ -355,12 +356,12 @@ export const StudioCreator = () => {
                       className="w-full h-full object-contain"
                     />
                   ) : (
-                    <video
+                    <VideoPlayer
                       src={result.url}
-                      controls
+                      className="w-full h-full"
                       autoPlay
                       loop
-                      className="w-full h-full object-contain"
+                      controls
                     />
                   )}
                 </motion.div>
