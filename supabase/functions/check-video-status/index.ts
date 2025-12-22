@@ -16,18 +16,21 @@ serve(async (req) => {
       throw new Error('RUNWAY_API_KEY is not configured');
     }
 
-    const { taskId } = await req.json();
+    const body = await req.json();
+    const taskId = typeof body.taskId === 'string' ? body.taskId : '';
 
-    if (!taskId) {
+    // Validate taskId format (UUID-like pattern)
+    const uuidPattern = /^[a-zA-Z0-9-_]+$/;
+    if (!taskId || !uuidPattern.test(taskId) || taskId.length > 100) {
       return new Response(
-        JSON.stringify({ error: 'Task ID is required' }),
+        JSON.stringify({ error: 'Valid Task ID is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log('Checking status for task:', taskId);
+    console.log('Checking video status');
 
-    const response = await fetch(`https://api.dev.runwayml.com/v1/tasks/${taskId}`, {
+    const response = await fetch(`https://api.dev.runwayml.com/v1/tasks/${encodeURIComponent(taskId)}`, {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${RUNWAY_API_KEY}`,
@@ -36,8 +39,7 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Runway API error:', response.status, errorText);
+      console.error('Runway API error:', response.status);
       
       return new Response(
         JSON.stringify({ error: 'Failed to check video status' }),
@@ -46,7 +48,7 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    console.log('Task status:', data);
+    console.log('Task status:', data.status);
 
     return new Response(
       JSON.stringify({ 

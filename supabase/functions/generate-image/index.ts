@@ -17,11 +17,21 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const { prompt, styleModifier, sourceImageUrl } = await req.json();
+    const body = await req.json();
+    const prompt = typeof body.prompt === 'string' ? body.prompt.slice(0, 1000) : '';
+    const styleModifier = typeof body.styleModifier === 'string' ? body.styleModifier.slice(0, 500) : '';
+    const sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
 
-    if (!prompt) {
+    if (!prompt || prompt.trim().length === 0) {
       return new Response(
         JSON.stringify({ error: 'Prompt is required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (sourceImageUrl && !sourceImageUrl.startsWith('http')) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid source image URL' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -31,8 +41,7 @@ serve(async (req) => {
       ? `${prompt}, ${styleModifier}`
       : prompt;
 
-    console.log('Generating image with prompt:', fullPrompt);
-    console.log('Source image URL:', sourceImageUrl || 'none');
+    console.log('Image generation started');
 
     // Build messages for the AI
     const messages: any[] = [];

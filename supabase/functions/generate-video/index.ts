@@ -16,18 +16,22 @@ serve(async (req) => {
       throw new Error('RUNWAY_API_KEY is not configured');
     }
 
-    const { prompt, styleModifier, sourceImageUrl, duration = 5 } = await req.json();
+    const body = await req.json();
+    const prompt = typeof body.prompt === 'string' ? body.prompt.slice(0, 1000) : '';
+    const styleModifier = typeof body.styleModifier === 'string' ? body.styleModifier.slice(0, 500) : '';
+    const sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
+    const duration = typeof body.duration === 'number' && body.duration >= 5 && body.duration <= 10 ? body.duration : 5;
 
-    if (!prompt) {
+    if (!prompt || prompt.trim().length === 0) {
       return new Response(
         JSON.stringify({ error: 'Prompt is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    if (!sourceImageUrl) {
+    if (!sourceImageUrl || !sourceImageUrl.startsWith('http')) {
       return new Response(
-        JSON.stringify({ error: 'Source image is required for video generation' }),
+        JSON.stringify({ error: 'Valid source image URL is required for video generation' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -37,9 +41,7 @@ serve(async (req) => {
       ? `${prompt}, ${styleModifier}`
       : prompt;
 
-    console.log('Generating video with prompt:', fullPrompt);
-    console.log('Source image URL:', sourceImageUrl);
-    console.log('Duration:', duration);
+    console.log('Video generation started, duration:', duration);
 
     // Runway API Gen-3 Alpha Turbo - image_to_video endpoint
     // ratio must be 1280:768 (landscape) or 768:1280 (portrait)
