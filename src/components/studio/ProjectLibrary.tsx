@@ -10,18 +10,34 @@ import {
   Trash2,
   Download,
   Share2,
-  Calendar
+  Calendar,
+  Eye,
+  Instagram,
+  Music2,
+  Loader2
 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { pl } from 'date-fns/locale';
+import { resizeImage, resizeVideo, downloadBlob, SOCIAL_PRESETS } from '@/lib/imageUtils';
 
 interface FolderType {
   id: string;
@@ -45,6 +61,15 @@ export const ProjectLibrary = () => {
   const [projects, setProjects] = useState<ProjectType[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [previewProject, setPreviewProject] = useState<ProjectType | null>(null);
+  const [processingFormat, setProcessingFormat] = useState<string | null>(null);
+
+  const SHARE_FORMATS = [
+    { platform: 'instagram', format: 'post', ...SOCIAL_PRESETS.instagram.post },
+    { platform: 'instagram', format: 'story', ...SOCIAL_PRESETS.instagram.story },
+    { platform: 'instagram', format: 'reel', ...SOCIAL_PRESETS.instagram.reel },
+    { platform: 'tiktok', format: 'video', ...SOCIAL_PRESETS.tiktok.video },
+  ];
 
   useEffect(() => {
     loadFolders();
@@ -151,8 +176,169 @@ export const ProjectLibrary = () => {
     }
   };
 
+  const handleShare = async (project: ProjectType, shareFormat: typeof SHARE_FORMATS[0]) => {
+    if (!project.result_url) return;
+    
+    const formatKey = `${project.id}-${shareFormat.platform}-${shareFormat.format}`;
+    setProcessingFormat(formatKey);
+
+    try {
+      toast.info(`Przygotowywanie ${shareFormat.label} (${shareFormat.width}x${shareFormat.height})...`);
+
+      if (project.content_type === 'image') {
+        const resizedBlob = await resizeImage(project.result_url, {
+          width: shareFormat.width,
+          height: shareFormat.height,
+          fit: 'cover',
+          background: '#000000',
+        });
+
+        const filename = `${project.name}-${shareFormat.platform}-${shareFormat.format}.png`;
+        downloadBlob(resizedBlob, filename);
+        toast.success(`Obraz przeskalowany do ${shareFormat.width}x${shareFormat.height} i pobrany!`);
+      } else {
+        const result = await resizeVideo(project.result_url, {
+          width: shareFormat.width,
+          height: shareFormat.height,
+          fit: 'cover',
+          background: '#000000',
+        });
+
+        const filename = `${project.name}-${shareFormat.platform}-${shareFormat.format}.mp4`;
+        downloadBlob(result.blob, filename);
+        toast.success(`Wideo pobrane! Zalecane wymiary: ${shareFormat.width}x${shareFormat.height}`);
+      }
+    } catch (error) {
+      console.error('Share error:', error);
+      toast.error('Nie udało się przygotować pliku');
+    } finally {
+      setProcessingFormat(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Preview Dialog */}
+      <Dialog open={!!previewProject} onOpenChange={(open) => !open && setPreviewProject(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {previewProject?.content_type === 'video' ? (
+                <Video className="w-5 h-5" />
+              ) : (
+                <ImageIcon className="w-5 h-5" />
+              )}
+              {previewProject?.name}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="relative flex-1 min-h-[300px] max-h-[60vh] rounded-lg overflow-hidden bg-muted">
+            {previewProject?.result_url && (
+              previewProject.content_type === 'video' ? (
+                <video
+                  src={previewProject.result_url}
+                  className="w-full h-full object-contain"
+                  controls
+                  autoPlay
+                  loop
+                />
+              ) : (
+                <img
+                  src={previewProject.result_url}
+                  alt={previewProject.name}
+                  className="w-full h-full object-contain"
+                />
+              )
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => previewProject && downloadProject(previewProject)}
+              className="flex-1"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Pobierz oryginał
+            </Button>
+            
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button className="flex-1 bg-gradient-to-r from-primary to-accent">
+                  {processingFormat ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Przetwarzanie...
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-4 h-4 mr-2" />
+                      Udostępnij
+                    </>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  Plik zostanie przeskalowany do wybranego formatu
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                
+                <DropdownMenuLabel className="flex items-center gap-2 text-sm">
+                  <Instagram className="w-4 h-4" />
+                  Instagram
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[0])}
+                  className="cursor-pointer pl-8"
+                >
+                  <span className="flex-1">Post</span>
+                  <span className="text-xs text-muted-foreground">1080×1080</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[1])}
+                  className="cursor-pointer pl-8"
+                >
+                  <span className="flex-1">Story</span>
+                  <span className="text-xs text-muted-foreground">1080×1920</span>
+                </DropdownMenuItem>
+                {previewProject?.content_type === 'video' && (
+                  <DropdownMenuItem
+                    onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[2])}
+                    className="cursor-pointer pl-8"
+                  >
+                    <span className="flex-1">Reel</span>
+                    <span className="text-xs text-muted-foreground">1080×1920</span>
+                  </DropdownMenuItem>
+                )}
+                
+                <DropdownMenuSeparator />
+                
+                <DropdownMenuLabel className="flex items-center gap-2 text-sm">
+                  <Music2 className="w-4 h-4" />
+                  TikTok
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[3])}
+                  className="cursor-pointer pl-8"
+                >
+                  <span className="flex-1">Video</span>
+                  <span className="text-xs text-muted-foreground">1080×1920</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="text-sm text-muted-foreground pt-2">
+            <p><strong>Prompt:</strong> {previewProject?.prompt}</p>
+            <p className="flex items-center gap-1 mt-1">
+              <Calendar className="w-3 h-3" />
+              {previewProject && format(new Date(previewProject.created_at), 'd MMMM yyyy, HH:mm', { locale: pl })}
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Folder navigation */}
       <div className="flex gap-2 overflow-x-auto pb-2">
         <button
@@ -218,7 +404,8 @@ export const ProjectLibrary = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              className="group relative aspect-square rounded-xl overflow-hidden border border-border bg-card"
+              className="group relative aspect-square rounded-xl overflow-hidden border border-border bg-card cursor-pointer"
+              onClick={() => setPreviewProject(project)}
             >
               {/* Thumbnail */}
               {project.result_url ? (
@@ -278,22 +465,80 @@ export const ProjectLibrary = () => {
               </div>
 
               {/* Actions menu */}
-              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div 
+                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="secondary" size="icon" className="h-8 w-8">
                       <MoreVertical className="w-4 h-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem onClick={() => setPreviewProject(project)}>
+                      <Eye className="w-4 h-4 mr-2" />
+                      Podgląd
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => downloadProject(project)}>
                       <Download className="w-4 h-4 mr-2" />
                       Pobierz
                     </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Share2 className="w-4 h-4 mr-2" />
-                      Udostępnij
-                    </DropdownMenuItem>
+                    
+                    <DropdownMenuSeparator />
+                    
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger>
+                        <Share2 className="w-4 h-4 mr-2" />
+                        Udostępnij
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent className="w-48">
+                        <DropdownMenuLabel className="flex items-center gap-2 text-xs">
+                          <Instagram className="w-3 h-3" />
+                          Instagram
+                        </DropdownMenuLabel>
+                        <DropdownMenuItem 
+                          onClick={() => handleShare(project, SHARE_FORMATS[0])}
+                          className="cursor-pointer pl-6"
+                        >
+                          <span className="flex-1">Post</span>
+                          <span className="text-xs text-muted-foreground">1080×1080</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => handleShare(project, SHARE_FORMATS[1])}
+                          className="cursor-pointer pl-6"
+                        >
+                          <span className="flex-1">Story</span>
+                          <span className="text-xs text-muted-foreground">1080×1920</span>
+                        </DropdownMenuItem>
+                        {project.content_type === 'video' && (
+                          <DropdownMenuItem 
+                            onClick={() => handleShare(project, SHARE_FORMATS[2])}
+                            className="cursor-pointer pl-6"
+                          >
+                            <span className="flex-1">Reel</span>
+                            <span className="text-xs text-muted-foreground">1080×1920</span>
+                          </DropdownMenuItem>
+                        )}
+                        
+                        <DropdownMenuSeparator />
+                        
+                        <DropdownMenuLabel className="flex items-center gap-2 text-xs">
+                          <Music2 className="w-3 h-3" />
+                          TikTok
+                        </DropdownMenuLabel>
+                        <DropdownMenuItem 
+                          onClick={() => handleShare(project, SHARE_FORMATS[3])}
+                          className="cursor-pointer pl-6"
+                        >
+                          <span className="flex-1">Video</span>
+                          <span className="text-xs text-muted-foreground">1080×1920</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                    
+                    <DropdownMenuSeparator />
+                    
                     <DropdownMenuItem
                       onClick={() => deleteProject(project.id)}
                       className="text-destructive focus:text-destructive"
