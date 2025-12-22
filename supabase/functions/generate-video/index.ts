@@ -48,7 +48,7 @@ serve(async (req) => {
       runwayPayload.promptImage = sourceImageUrl;
     }
 
-    const response = await fetch("https://api.runwayml.com/v1/image_to_video", {
+    const response = await fetch("https://api.dev.runwayml.com/v1/image_to_video", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${RUNWAY_API_KEY}`,
