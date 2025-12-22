@@ -1,18 +1,54 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, LogOut, Video, Wand2, Clock, Plus, Image as ImageIcon } from "lucide-react";
+import { Sparkles, LogOut, Video, Wand2, Clock, Plus, Image as ImageIcon, Play } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+import { pl } from "date-fns/locale";
+
+interface Project {
+  id: string;
+  name: string;
+  content_type: "image" | "video";
+  result_url: string | null;
+  thumbnail_url: string | null;
+  created_at: string;
+}
 const Dashboard = () => {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
+  const [recentProjects, setRecentProjects] = useState<Project[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(true);
 
   useEffect(() => {
     if (!loading && !user) {
       navigate("/auth");
     }
   }, [user, loading, navigate]);
+
+  useEffect(() => {
+    const loadRecentProjects = async () => {
+      if (!user) return;
+      
+      const { data, error } = await supabase
+        .from("projects")
+        .select("id, name, content_type, result_url, thumbnail_url, created_at")
+        .eq("status", "completed")
+        .order("created_at", { ascending: false })
+        .limit(6);
+      
+      if (!error && data) {
+        setRecentProjects(data);
+      }
+      setProjectsLoading(false);
+    };
+
+    if (user) {
+      loadRecentProjects();
+    }
+  }, [user]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -127,24 +163,81 @@ const Dashboard = () => {
 
           {/* Recent projects */}
           <div>
-            <div className="flex items-center gap-2 mb-6">
-              <Clock className="w-5 h-5 text-muted-foreground" />
-              <h2 className="text-xl font-display font-semibold">Recent Projects</h2>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <Clock className="w-5 h-5 text-muted-foreground" />
+                <h2 className="text-xl font-display font-semibold">Ostatnie projekty</h2>
+              </div>
+              {recentProjects.length > 0 && (
+                <Link to="/studio" className="text-sm text-primary hover:underline">
+                  Zobacz wszystkie
+                </Link>
+              )}
             </div>
 
-            <div className="bg-card/30 backdrop-blur-sm rounded-2xl border border-border/50 p-12 text-center">
-              <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">Brak projektów</h3>
-              <p className="text-muted-foreground mb-6">
-                Zacznij tworzyć, aby zobaczyć swoje projekty
-              </p>
-              <Link to="/studio">
-                <Button className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground font-semibold">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Przejdź do studia
-                </Button>
-              </Link>
-            </div>
+            {projectsLoading ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="aspect-square rounded-xl bg-card/50 animate-pulse" />
+                ))}
+              </div>
+            ) : recentProjects.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                {recentProjects.map((project) => (
+                  <Link key={project.id} to="/studio">
+                    <motion.div
+                      whileHover={{ scale: 1.03 }}
+                      className="relative aspect-square rounded-xl overflow-hidden bg-card/50 border border-border/50 group cursor-pointer"
+                    >
+                      {project.thumbnail_url || project.result_url ? (
+                        <img
+                          src={project.thumbnail_url || project.result_url || ""}
+                          alt={project.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-muted">
+                          {project.content_type === "video" ? (
+                            <Video className="w-8 h-8 text-muted-foreground" />
+                          ) : (
+                            <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                          )}
+                        </div>
+                      )}
+                      
+                      {/* Video indicator */}
+                      {project.content_type === "video" && (
+                        <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center">
+                          <Play className="w-3 h-3 text-foreground fill-current" />
+                        </div>
+                      )}
+                      
+                      {/* Hover overlay */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                        <p className="text-sm font-medium text-foreground truncate">{project.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {format(new Date(project.created_at), "d MMM", { locale: pl })}
+                        </p>
+                      </div>
+                    </motion.div>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-card/30 backdrop-blur-sm rounded-2xl border border-border/50 p-12 text-center">
+                <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">Brak projektów</h3>
+                <p className="text-muted-foreground mb-6">
+                  Zacznij tworzyć, aby zobaczyć swoje projekty
+                </p>
+                <Link to="/studio">
+                  <Button className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground font-semibold">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Przejdź do studia
+                  </Button>
+                </Link>
+              </div>
+            )}
           </div>
         </motion.div>
       </main>
