@@ -1,0 +1,115 @@
+import { useState, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+interface ImageUploadProps {
+  onUpload: (url: string) => void;
+  currentImage?: string | null;
+  onRemove?: () => void;
+}
+
+export const ImageUpload = ({ onUpload, currentImage, onRemove }: ImageUploadProps) => {
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Proszę wybrać plik obrazu');
+      return;
+    }
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Plik jest za duży (max 10MB)');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('user-uploads')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('user-uploads')
+        .getPublicUrl(fileName);
+
+      onUpload(publicUrl);
+      toast.success('Obraz został przesłany');
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error('Nie udało się przesłać obrazu');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  return (
+    <div className="relative">
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleUpload}
+        accept="image/*"
+        className="hidden"
+      />
+      
+      {currentImage ? (
+        <div className="relative group">
+          <img
+            src={currentImage}
+            alt="Uploaded"
+            className="w-full h-40 object-cover rounded-xl border border-border"
+          />
+          {onRemove && (
+            <button
+              onClick={onRemove}
+              className="absolute top-2 right-2 p-1.5 bg-background/80 hover:bg-destructive rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploading}
+          className="w-full h-40 border-dashed border-2 flex flex-col items-center justify-center gap-3 hover:border-primary/50 hover:bg-primary/5 transition-colors"
+        >
+          {uploading ? (
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+          ) : (
+            <>
+              <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
+                <Upload className="w-6 h-6 text-muted-foreground" />
+              </div>
+              <div className="text-center">
+                <p className="font-medium">Przeciągnij obraz lub kliknij</p>
+                <p className="text-sm text-muted-foreground">PNG, JPG do 10MB</p>
+              </div>
+            </>
+          )}
+        </Button>
+      )}
+    </div>
+  );
+};

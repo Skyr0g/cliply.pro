@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      folders: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -41,6 +68,114 @@ export type Database = {
         }
         Relationships: []
       }
+      projects: {
+        Row: {
+          content_type: Database["public"]["Enums"]["content_type"]
+          created_at: string
+          error_message: string | null
+          folder_id: string | null
+          id: string
+          metadata: Json | null
+          name: string
+          prompt: string
+          result_url: string | null
+          source_image_url: string | null
+          status: Database["public"]["Enums"]["generation_status"]
+          style_id: string | null
+          thumbnail_url: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content_type: Database["public"]["Enums"]["content_type"]
+          created_at?: string
+          error_message?: string | null
+          folder_id?: string | null
+          id?: string
+          metadata?: Json | null
+          name: string
+          prompt: string
+          result_url?: string | null
+          source_image_url?: string | null
+          status?: Database["public"]["Enums"]["generation_status"]
+          style_id?: string | null
+          thumbnail_url?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content_type?: Database["public"]["Enums"]["content_type"]
+          created_at?: string
+          error_message?: string | null
+          folder_id?: string | null
+          id?: string
+          metadata?: Json | null
+          name?: string
+          prompt?: string
+          result_url?: string | null
+          source_image_url?: string | null
+          status?: Database["public"]["Enums"]["generation_status"]
+          style_id?: string | null
+          thumbnail_url?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "folders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_style_id_fkey"
+            columns: ["style_id"]
+            isOneToOne: false
+            referencedRelation: "styles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      styles: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          is_predefined: boolean
+          name: string
+          prompt_modifier: string
+          thumbnail_url: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_predefined?: boolean
+          name: string
+          prompt_modifier: string
+          thumbnail_url?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_predefined?: boolean
+          name?: string
+          prompt_modifier?: string
+          thumbnail_url?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -49,7 +184,8 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      content_type: "image" | "video"
+      generation_status: "pending" | "processing" | "completed" | "failed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -176,6 +312,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      content_type: ["image", "video"],
+      generation_status: ["pending", "processing", "completed", "failed"],
+    },
   },
 } as const
