@@ -27,7 +27,7 @@ serve(async (req) => {
 
     console.log('Checking status for task:', taskId);
 
-    const response = await fetch(`https://api.dev.runwayml.com/v1/tasks/${taskId}`, {
+    const response = await fetch(`https://api.runwayml.com/v1/tasks/${taskId}`, {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${RUNWAY_API_KEY}`,
