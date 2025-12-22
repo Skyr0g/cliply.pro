@@ -34,21 +34,21 @@ serve(async (req) => {
     console.log('Source image URL:', sourceImageUrl || 'none');
     console.log('Duration:', duration);
 
-    // Runway API Gen-3 Alpha Turbo endpoint
+    // Runway API Gen-3 Alpha Turbo - image_to_video endpoint
     const runwayPayload: any = {
-      promptText: fullPrompt,
       model: "gen3a_turbo",
+      promptText: fullPrompt,
       duration: duration,
       ratio: "16:9",
       watermark: false
     };
 
-    // If source image is provided, use image-to-video
+    // If source image is provided, add it to the payload
     if (sourceImageUrl) {
       runwayPayload.promptImage = sourceImageUrl;
     }
 
-    const response = await fetch("https://api.dev.runwayml.com/v1/tasks", {
+    const response = await fetch("https://api.runwayml.com/v1/image_to_video", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${RUNWAY_API_KEY}`,
