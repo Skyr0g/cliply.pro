@@ -25,28 +25,32 @@ serve(async (req) => {
       );
     }
 
+    if (!sourceImageUrl) {
+      return new Response(
+        JSON.stringify({ error: 'Source image is required for video generation' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Combine prompt with style modifier
     const fullPrompt = styleModifier 
       ? `${prompt}, ${styleModifier}`
       : prompt;
 
     console.log('Generating video with prompt:', fullPrompt);
-    console.log('Source image URL:', sourceImageUrl || 'none');
+    console.log('Source image URL:', sourceImageUrl);
     console.log('Duration:', duration);
 
     // Runway API Gen-3 Alpha Turbo - image_to_video endpoint
-    const runwayPayload: any = {
+    // ratio must be 1280:768 (landscape) or 768:1280 (portrait)
+    const runwayPayload = {
       model: "gen3a_turbo",
       promptText: fullPrompt,
+      promptImage: sourceImageUrl,
       duration: duration,
-      ratio: "16:9",
+      ratio: "1280:768",
       watermark: false
     };
-
-    // If source image is provided, add it to the payload
-    if (sourceImageUrl) {
-      runwayPayload.promptImage = sourceImageUrl;
-    }
 
     const response = await fetch("https://api.dev.runwayml.com/v1/image_to_video", {
       method: "POST",
