@@ -8,13 +8,16 @@ import { StyleSelector } from './StyleSelector';
 import { ResultActions } from './ResultActions';
 import { FolderSelector } from './FolderSelector';
 import { VideoPlayer } from './VideoPlayer';
+import { NarrationPanel } from './NarrationPanel';
+import { CaptionConfig } from './CaptionSettings';
 import { 
   Image as ImageIcon, 
   Video, 
   Sparkles, 
   Loader2,
   AlertCircle,
-  Play
+  Play,
+  Mic2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -46,6 +49,9 @@ export const StudioCreator = () => {
   const [videoTaskId, setVideoTaskId] = useState<string | null>(null);
   const [videoProgress, setVideoProgress] = useState(0);
   const [showFolderSelector, setShowFolderSelector] = useState(false);
+  const [narrationAudio, setNarrationAudio] = useState<string | null>(null);
+  const [narrationScript, setNarrationScript] = useState<string>('');
+  const [captionConfig, setCaptionConfig] = useState<CaptionConfig | null>(null);
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -298,6 +304,17 @@ export const StudioCreator = () => {
               onSelect={setSelectedStyle}
             />
           </div>
+
+          {/* Narration Panel - for video only */}
+          {contentType === 'video' && (
+            <NarrationPanel
+              onAudioGenerated={(audioUrl, script, config) => {
+                setNarrationAudio(audioUrl);
+                setNarrationScript(script);
+                setCaptionConfig(config);
+              }}
+            />
+          )}
 
           {/* Generate button */}
           <Button
