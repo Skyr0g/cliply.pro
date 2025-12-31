@@ -155,25 +155,66 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
             </div>
           </div>
 
-          {/* Preview */}
-          <div 
-            className="p-4 rounded-xl bg-muted/50 flex items-center justify-center"
-            style={{ minHeight: '80px' }}
-          >
-            <span
-              className={cn(
-                'transition-all',
-                config.style === 'bold' && 'font-bold drop-shadow-lg',
-                config.style === 'highlight' && 'bg-black/50 px-2 py-1 rounded',
-                config.style === 'karaoke' && 'font-bold'
-              )}
-              style={{
-                fontSize: `${Math.min(config.fontSize, 24)}px`,
-                color: config.color,
-              }}
+          {/* Live Preview */}
+          <div>
+            <label className="text-sm font-medium mb-2 block text-muted-foreground">
+              Podgląd na żywo
+            </label>
+            <div 
+              className="relative rounded-xl overflow-hidden bg-gradient-to-br from-zinc-900 to-zinc-800"
+              style={{ aspectRatio: '16/9' }}
             >
-              Przykładowy tekst napisów
-            </span>
+              {/* Simulated video background */}
+              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiMyMjIiIGZpbGwtb3BhY2l0eT0iMC4zIj48cGF0aCBkPSJNMCAwaDIwdjIwSDB6Ii8+PHBhdGggZD0iTTIwIDIwaDIwdjIwSDIweiIvPjwvZz48L2c+PC9zdmc+')] opacity-50" />
+              
+              {/* Caption container with position */}
+              <div 
+                className={cn(
+                  'absolute left-0 right-0 flex justify-center px-4 transition-all duration-300',
+                  config.position === 'top' && 'top-4',
+                  config.position === 'center' && 'top-1/2 -translate-y-1/2',
+                  config.position === 'bottom' && 'bottom-4'
+                )}
+              >
+                <div
+                  className={cn(
+                    'text-center transition-all duration-300 max-w-[90%]',
+                    config.style === 'bold' && 'font-bold',
+                    config.style === 'highlight' && 'bg-black/70 px-3 py-1.5 rounded-lg',
+                    config.style === 'karaoke' && 'font-bold',
+                    config.style === 'minimal' && 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]'
+                  )}
+                  style={{
+                    fontSize: `${Math.min(config.fontSize * 0.6, 20)}px`,
+                    color: config.color,
+                    textShadow: config.style === 'bold' 
+                      ? '2px 2px 4px rgba(0,0,0,0.9), -1px -1px 2px rgba(0,0,0,0.5)' 
+                      : config.style !== 'highlight' 
+                        ? '1px 1px 2px rgba(0,0,0,0.8)' 
+                        : 'none',
+                  }}
+                >
+                  {config.style === 'karaoke' ? (
+                    <span>
+                      <span style={{ color: config.color, opacity: 1 }}>Przykładowy </span>
+                      <span style={{ color: config.color, opacity: 0.4 }}>tekst napisów</span>
+                    </span>
+                  ) : config.style === 'highlight' ? (
+                    <span>
+                      <span className="bg-primary/80 px-1 rounded">Przykładowy</span>
+                      {' '}tekst napisów
+                    </span>
+                  ) : (
+                    'Przykładowy tekst napisów'
+                  )}
+                </div>
+              </div>
+
+              {/* Video simulation overlay */}
+              <div className="absolute bottom-2 right-2 text-xs text-white/50 font-mono">
+                16:9 Preview
+              </div>
+            </div>
           </div>
         </div>
       )}
