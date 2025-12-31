@@ -114,29 +114,14 @@ const Dashboard = () => {
           </div>
 
           {/* Quick actions */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
             <Link to="/studio">
               <motion.div
                 whileHover={{ scale: 1.02 }}
                 className="bg-gradient-to-br from-primary/20 to-secondary/20 rounded-2xl p-6 border border-primary/30 cursor-pointer group h-full"
               >
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <ImageIcon className="w-6 h-6 text-primary-foreground" />
-                </div>
-                <h3 className="text-xl font-heading font-semibold mb-2">Generuj obraz</h3>
-                <p className="text-muted-foreground">
-                  Twórz obrazy AI z promptu lub zdjęcia
-                </p>
-              </motion.div>
-            </Link>
-
-            <Link to="/studio">
-              <motion.div
-                whileHover={{ scale: 1.02 }}
-                className="bg-card/50 backdrop-blur-sm rounded-2xl p-6 border border-border/50 cursor-pointer group h-full"
-              >
-                <div className="w-12 h-12 rounded-xl bg-secondary/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <Video className="w-6 h-6 text-secondary" />
+                  <Video className="w-6 h-6 text-primary-foreground" />
                 </div>
                 <h3 className="text-xl font-heading font-semibold mb-2">Generuj wideo</h3>
                 <p className="text-muted-foreground">
@@ -150,12 +135,12 @@ const Dashboard = () => {
                 whileHover={{ scale: 1.02 }}
                 className="bg-card/50 backdrop-blur-sm rounded-2xl p-6 border border-border/50 cursor-pointer group h-full"
               >
-                <div className="w-12 h-12 rounded-xl bg-accent/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <Wand2 className="w-6 h-6 text-accent" />
+                <div className="w-12 h-12 rounded-xl bg-secondary/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <ImageIcon className="w-6 h-6 text-secondary" />
                 </div>
-                <h3 className="text-xl font-heading font-semibold mb-2">Wybierz styl</h3>
+                <h3 className="text-xl font-heading font-semibold mb-2">Generuj obraz</h3>
                 <p className="text-muted-foreground">
-                  10 gotowych stylów lub własne
+                  Twórz obrazy AI z promptu lub zdjęcia
                 </p>
               </motion.div>
             </Link>
