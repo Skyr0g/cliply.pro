@@ -3,9 +3,10 @@ import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, LogOut, Video, Wand2, Clock, Plus, Image as ImageIcon, Play } from "lucide-react";
+import { Sparkles, LogOut, Video, Clock, Plus, Image as ImageIcon, Play, History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
 
 interface Project {
   id: string;
@@ -79,6 +80,13 @@ const Dashboard = () => {
           </Link>
 
           <div className="flex items-center gap-4">
+            <CreditsDisplay />
+            <Link to="/usage">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+                <History className="w-4 h-4 mr-2" />
+                Usage
+              </Button>
+            </Link>
             <span className="text-sm text-muted-foreground hidden sm:block">
               {user.email}
             </span>
