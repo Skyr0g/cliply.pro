@@ -5,22 +5,136 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+type VideoProvider = 'runway' | 'luma' | 'kling';
+
+interface GenerateVideoRequest {
+  prompt: string;
+  styleModifier?: string;
+  sourceImageUrl: string;
+  duration?: number;
+  provider?: VideoProvider;
+}
+
+// Runway ML - Gen3a Turbo
+async function generateWithRunway(prompt: string, sourceImageUrl: string, duration: number): Promise<{ taskId: string; status: string }> {
+  const RUNWAY_API_KEY = Deno.env.get('RUNWAY_API_KEY');
+  if (!RUNWAY_API_KEY) {
+    throw new Error('RUNWAY_API_KEY is not configured');
+  }
+
+  const runwayPayload = {
+    model: "gen3a_turbo",
+    promptText: prompt,
+    promptImage: sourceImageUrl,
+    duration: duration,
+    ratio: "1280:768",
+    watermark: false
+  };
+
+  const response = await fetch("https://api.dev.runwayml.com/v1/image_to_video", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${RUNWAY_API_KEY}`,
+      "Content-Type": "application/json",
+      "X-Runway-Version": "2024-11-06"
+    },
+    body: JSON.stringify(runwayPayload),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Runway API error:', response.status, errorText);
+    throw new Error(`Runway API error: ${errorText}`);
+  }
+
+  const data = await response.json();
+  return { taskId: data.id, status: data.status };
+}
+
+// Luma AI - Dream Machine
+async function generateWithLuma(prompt: string, sourceImageUrl: string): Promise<{ taskId: string; status: string }> {
+  const LUMA_API_KEY = Deno.env.get('LUMA_API_KEY');
+  if (!LUMA_API_KEY) {
+    throw new Error('LUMA_API_KEY is not configured');
+  }
+
+  const lumaPayload = {
+    prompt: prompt,
+    keyframes: {
+      frame0: {
+        type: "image",
+        url: sourceImageUrl
+      }
+    },
+    aspect_ratio: "16:9",
+    loop: false
+  };
+
+  const response = await fetch("https://api.lumalabs.ai/dream-machine/v1/generations", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${LUMA_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(lumaPayload),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Luma API error:', response.status, errorText);
+    throw new Error(`Luma API error: ${errorText}`);
+  }
+
+  const data = await response.json();
+  return { taskId: data.id, status: data.state };
+}
+
+// Kling AI
+async function generateWithKling(prompt: string, sourceImageUrl: string, duration: number): Promise<{ taskId: string; status: string }> {
+  const KLING_API_KEY = Deno.env.get('KLING_API_KEY');
+  if (!KLING_API_KEY) {
+    throw new Error('KLING_API_KEY is not configured');
+  }
+
+  const klingPayload = {
+    prompt: prompt,
+    image_url: sourceImageUrl,
+    duration: duration <= 5 ? "5" : "10",
+    aspect_ratio: "16:9",
+    mode: "std"
+  };
+
+  const response = await fetch("https://api.klingai.com/v1/videos/image2video", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${KLING_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(klingPayload),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Kling API error:', response.status, errorText);
+    throw new Error(`Kling API error: ${errorText}`);
+  }
+
+  const data = await response.json();
+  return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const RUNWAY_API_KEY = Deno.env.get('RUNWAY_API_KEY');
-    if (!RUNWAY_API_KEY) {
-      throw new Error('RUNWAY_API_KEY is not configured');
-    }
-
-    const body = await req.json();
+    const body: GenerateVideoRequest = await req.json();
     const prompt = typeof body.prompt === 'string' ? body.prompt.slice(0, 1000) : '';
     const styleModifier = typeof body.styleModifier === 'string' ? body.styleModifier.slice(0, 500) : '';
     const sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
     const duration = typeof body.duration === 'number' && body.duration >= 5 && body.duration <= 10 ? body.duration : 5;
+    const provider: VideoProvider = body.provider || 'runway';
 
     if (!prompt || prompt.trim().length === 0) {
       return new Response(
@@ -41,46 +155,30 @@ serve(async (req) => {
       ? `${prompt}, ${styleModifier}`
       : prompt;
 
-    console.log('Video generation started, duration:', duration);
+    console.log(`Video generation started with provider: ${provider}, duration: ${duration}`);
 
-    // Runway API Gen-3 Alpha Turbo - image_to_video endpoint
-    // ratio must be 1280:768 (landscape) or 768:1280 (portrait)
-    const runwayPayload = {
-      model: "gen3a_turbo",
-      promptText: fullPrompt,
-      promptImage: sourceImageUrl,
-      duration: duration,
-      ratio: "1280:768",
-      watermark: false
-    };
+    let result: { taskId: string; status: string };
 
-    const response = await fetch("https://api.dev.runwayml.com/v1/image_to_video", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${RUNWAY_API_KEY}`,
-        "Content-Type": "application/json",
-        "X-Runway-Version": "2024-11-06"
-      },
-      body: JSON.stringify(runwayPayload),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Runway API error:', response.status, errorText);
-      
-      return new Response(
-        JSON.stringify({ error: 'Failed to start video generation', details: errorText }),
-        { status: response.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    switch (provider) {
+      case 'luma':
+        result = await generateWithLuma(fullPrompt, sourceImageUrl);
+        break;
+      case 'kling':
+        result = await generateWithKling(fullPrompt, sourceImageUrl, duration);
+        break;
+      case 'runway':
+      default:
+        result = await generateWithRunway(fullPrompt, sourceImageUrl, duration);
+        break;
     }
 
-    const data = await response.json();
-    console.log('Runway task created:', data);
+    console.log(`${provider} task created:`, result);
 
     return new Response(
       JSON.stringify({ 
-        taskId: data.id,
-        status: data.status,
+        taskId: result.taskId,
+        status: result.status,
+        provider: provider,
         message: 'Video generation started'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

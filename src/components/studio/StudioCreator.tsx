@@ -11,6 +11,7 @@ import { VideoPlayer } from './VideoPlayer';
 import { VideoWithNarration } from './VideoWithNarration';
 import { NarrationPanel } from './NarrationPanel';
 import { CaptionConfig } from './CaptionSettings';
+import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
 import { 
   Image as ImageIcon, 
   Video, 
@@ -53,6 +54,8 @@ export const StudioCreator = () => {
   const [narrationAudio, setNarrationAudio] = useState<string | null>(null);
   const [narrationScript, setNarrationScript] = useState<string>('');
   const [captionConfig, setCaptionConfig] = useState<CaptionConfig | null>(null);
+  const [videoProvider, setVideoProvider] = useState<VideoProvider>('runway');
+  const [activeProvider, setActiveProvider] = useState<VideoProvider>('runway');
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -99,6 +102,7 @@ export const StudioCreator = () => {
     setGenerating(true);
     setError(null);
     setVideoProgress(0);
+    setActiveProvider(videoProvider);
 
     try {
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
@@ -107,6 +111,7 @@ export const StudioCreator = () => {
           styleModifier: selectedStyle?.prompt_modifier || null,
           sourceImageUrl: sourceImage,
           duration: 5,
+          provider: videoProvider,
         },
       });
 
@@ -114,10 +119,10 @@ export const StudioCreator = () => {
       if (data.error) throw new Error(data.error);
 
       setVideoTaskId(data.taskId);
-      toast.info('Video generation started...');
+      toast.info(`Video generation started with ${videoProvider.charAt(0).toUpperCase() + videoProvider.slice(1)}...`);
       
       // Start polling for status
-      startVideoPolling(data.taskId);
+      startVideoPolling(data.taskId, videoProvider);
     } catch (err: any) {
       console.error('Generation error:', err);
       setError(err.message || 'Failed to start video generation');
@@ -126,11 +131,11 @@ export const StudioCreator = () => {
     }
   };
 
-  const startVideoPolling = (taskId: string) => {
+  const startVideoPolling = (taskId: string, provider: VideoProvider) => {
     pollingRef.current = setInterval(async () => {
       try {
         const { data, error: fnError } = await supabase.functions.invoke('check-video-status', {
-          body: { taskId },
+          body: { taskId, provider },
         });
 
         if (fnError) throw fnError;
@@ -305,6 +310,15 @@ export const StudioCreator = () => {
               onSelect={setSelectedStyle}
             />
           </div>
+
+          {/* Video Provider Selector - for video only */}
+          {contentType === 'video' && (
+            <VideoProviderSelector
+              value={videoProvider}
+              onChange={setVideoProvider}
+              disabled={generating}
+            />
+          )}
 
           {/* Narration Panel - for video only */}
           {contentType === 'video' && (
