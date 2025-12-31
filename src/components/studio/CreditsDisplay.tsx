@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Coins, TrendingDown, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -23,6 +24,7 @@ interface CreditsDisplayProps {
 }
 
 export const CreditsDisplay = ({ className, showDetails = false }: CreditsDisplayProps) => {
+  const navigate = useNavigate();
   const [balance, setBalance] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -101,12 +103,14 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <div
+          <button
+            onClick={() => navigate('/usage')}
             className={cn(
-              'flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors',
+              'flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all cursor-pointer',
+              'hover:scale-105 active:scale-95',
               isLow
-                ? 'border-destructive/50 bg-destructive/10 text-destructive'
-                : 'border-primary/30 bg-primary/10 text-primary',
+                ? 'border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20'
+                : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/20',
               className
             )}
           >
@@ -117,7 +121,7 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
             )}
             <span className="text-sm font-semibold">{balance ?? 0}</span>
             <span className="text-xs opacity-70">credits</span>
-          </div>
+          </button>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-[250px]">
           <p className="font-medium mb-2">Credit Costs</p>
