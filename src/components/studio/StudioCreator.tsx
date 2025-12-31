@@ -8,6 +8,7 @@ import { StyleSelector } from './StyleSelector';
 import { ResultActions } from './ResultActions';
 import { FolderSelector } from './FolderSelector';
 import { VideoPlayer } from './VideoPlayer';
+import { VideoWithNarration } from './VideoWithNarration';
 import { NarrationPanel } from './NarrationPanel';
 import { CaptionConfig } from './CaptionSettings';
 import { 
@@ -371,6 +372,14 @@ export const StudioCreator = () => {
                       src={result.url}
                       alt="Generated"
                       className="w-full h-full object-contain"
+                    />
+                  ) : narrationAudio ? (
+                    <VideoWithNarration
+                      videoSrc={result.url}
+                      audioSrc={narrationAudio}
+                      script={narrationScript}
+                      captionConfig={captionConfig}
+                      className="w-full h-full"
                     />
                   ) : (
                     <VideoPlayer
