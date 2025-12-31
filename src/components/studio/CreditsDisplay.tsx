@@ -107,12 +107,12 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
             onClick={() => navigate('/usage')}
             className={cn(
               'flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all cursor-pointer',
-              'shadow-sm',
+              'shadow-md backdrop-blur-sm',
               'hover:scale-105 active:scale-95',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               isLow
-                ? 'border-destructive/60 bg-destructive/20 text-destructive shadow-destructive/20 hover:bg-destructive/25 hover:shadow-destructive/35'
-                : 'border-primary/50 bg-primary/20 text-primary shadow-primary/20 hover:bg-primary/25 hover:shadow-primary/40',
+                ? 'border-destructive/60 bg-card/70 text-destructive shadow-destructive/20 hover:bg-card/80 hover:shadow-destructive/35'
+                : 'border-primary/55 bg-card/70 text-primary shadow-primary/20 hover:bg-card/80 hover:shadow-primary/40',
               className
             )}
           >
