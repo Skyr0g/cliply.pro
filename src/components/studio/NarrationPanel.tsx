@@ -152,36 +152,39 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
     <div className="space-y-4">
       {/* Script Section */}
       <div className="rounded-2xl border border-border bg-card/50 overflow-hidden">
+        <SectionHeader 
+          title="Generator skryptu" 
+          section="script"
+          icon={<span className="text-primary">📝</span>}
+        />
         <AnimatePresence initial={false}>
           {expandedSections.script && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="p-4"
+              className="p-4 pt-0"
             >
               <ScriptGenerator script={script} onScriptChange={setScript} />
             </motion.div>
           )}
         </AnimatePresence>
-        {!expandedSections.script && (
-          <SectionHeader 
-            title="Generator skryptu" 
-            section="script"
-            icon={<span className="text-primary">📝</span>}
-          />
-        )}
       </div>
 
       {/* Voice Section */}
       <div className="rounded-2xl border border-border bg-card/50 overflow-hidden">
+        <SectionHeader 
+          title="Narrator AI" 
+          section="voice"
+          icon={<span className="text-accent">🎙️</span>}
+        />
         <AnimatePresence initial={false}>
           {expandedSections.voice && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="p-4"
+              className="p-4 pt-0"
             >
               <VoiceSelector 
                 selectedVoiceId={selectedVoiceId} 
@@ -190,36 +193,27 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
             </motion.div>
           )}
         </AnimatePresence>
-        {!expandedSections.voice && (
-          <SectionHeader 
-            title="Narrator AI" 
-            section="voice"
-            icon={<span className="text-accent">🎙️</span>}
-          />
-        )}
       </div>
 
       {/* Captions Section */}
       <div className="rounded-2xl border border-border bg-card/50 overflow-hidden">
+        <SectionHeader 
+          title="Napisy" 
+          section="captions"
+          icon={<span className="text-secondary">💬</span>}
+        />
         <AnimatePresence initial={false}>
           {expandedSections.captions && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="p-4"
+              className="p-4 pt-0"
             >
               <CaptionSettings config={captionConfig} onChange={setCaptionConfig} />
             </motion.div>
           )}
         </AnimatePresence>
-        {!expandedSections.captions && (
-          <SectionHeader 
-            title="Napisy" 
-            section="captions"
-            icon={<span className="text-secondary">💬</span>}
-          />
-        )}
       </div>
 
       {/* Generate Audio Button */}
