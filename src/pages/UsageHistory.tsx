@@ -3,7 +3,7 @@ import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, LogOut, ArrowLeft, Coins, TrendingDown, Calendar, Filter, CreditCard, Plus } from "lucide-react";
+import { Sparkles, LogOut, ArrowLeft, Coins, TrendingDown, Calendar, Filter, CreditCard, Plus, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -30,9 +30,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
 import { CreditPackages } from "@/components/credits/CreditPackages";
+import { SubscriptionPlans } from "@/components/credits/SubscriptionPlans";
 
 interface UsageLog {
   id: string;
@@ -49,6 +56,13 @@ interface UsageStats {
   averagePerTransaction: number;
 }
 
+interface SubscriptionStatus {
+  subscribed: boolean;
+  tier: string | null;
+  credits_per_month: number;
+  subscription_end: string | null;
+}
+
 const PROVIDER_LABELS: Record<string, string> = {
   runway: "Runway ML",
   luma: "Luma AI",
@@ -63,6 +77,12 @@ const PROVIDER_COLORS: Record<string, string> = {
   image: "bg-orange-500/20 text-orange-400 border-orange-500/30",
 };
 
+const TIER_LABELS: Record<string, string> = {
+  basic: "Basic",
+  pro: "Pro",
+  unlimited: "Unlimited",
+};
+
 const UsageHistory = () => {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -71,6 +91,9 @@ const UsageHistory = () => {
   const [logsLoading, setLogsLoading] = useState(true);
   const [filter, setFilter] = useState<string>("all");
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  const [portalLoading, setPortalLoading] = useState(false);
   const [stats, setStats] = useState<UsageStats>({
     totalCreditsUsed: 0,
     totalTransactions: 0,
@@ -80,14 +103,43 @@ const UsageHistory = () => {
   // Handle payment success redirect
   useEffect(() => {
     const paymentStatus = searchParams.get("payment");
+    const subscriptionSuccess = searchParams.get("subscription");
     const credits = searchParams.get("credits");
     
     if (paymentStatus === "success") {
       toast.success(`Payment successful! ${credits ? `${credits} credits` : "Credits"} will be added to your account shortly.`);
-      // Clear the URL params
       setSearchParams({});
     }
+    
+    if (subscriptionSuccess === "success") {
+      toast.success("Subscription activated! Your credits will be added shortly.");
+      setSearchParams({});
+      // Refresh subscription status
+      checkSubscriptionStatus();
+    }
   }, [searchParams, setSearchParams]);
+
+  // Check subscription status
+  const checkSubscriptionStatus = async () => {
+    try {
+      setSubscriptionLoading(true);
+      const { data, error } = await supabase.functions.invoke('check-subscription');
+      
+      if (error) throw error;
+      
+      setSubscriptionStatus(data);
+    } catch (error) {
+      console.error('Failed to check subscription:', error);
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      checkSubscriptionStatus();
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -139,6 +191,24 @@ const UsageHistory = () => {
     navigate("/");
   };
 
+  const handleManageSubscription = async () => {
+    try {
+      setPortalLoading(true);
+      const { data, error } = await supabase.functions.invoke('customer-portal');
+      
+      if (error) throw error;
+      
+      if (data?.url) {
+        window.open(data.url, '_blank');
+      }
+    } catch (error: any) {
+      console.error('Portal error:', error);
+      toast.error(error.message || 'Failed to open customer portal');
+    } finally {
+      setPortalLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -172,20 +242,34 @@ const UsageHistory = () => {
                   className="bg-gradient-to-r from-primary to-accent text-primary-foreground shadow-lg shadow-primary/35 hover:shadow-primary/60 transition-all hover:brightness-110"
                 >
                   <Plus className="w-4 h-4 mr-2" />
-                  Buy Credits
+                  <span className="hidden sm:inline">Buy Credits</span>
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-3xl">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
                     <CreditCard className="w-5 h-5" />
-                    Purchase Credits
+                    Get More Credits
                   </DialogTitle>
                   <DialogDescription>
-                    Choose a credit package to continue creating amazing content
+                    Choose a subscription for recurring credits or buy a one-time package
                   </DialogDescription>
                 </DialogHeader>
-                <CreditPackages onPurchaseComplete={() => setPurchaseDialogOpen(false)} />
+                <Tabs defaultValue="subscription" className="mt-4">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="subscription">Monthly Plans</TabsTrigger>
+                    <TabsTrigger value="onetime">One-Time Purchase</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="subscription" className="mt-4">
+                    <SubscriptionPlans 
+                      currentTier={subscriptionStatus?.tier}
+                      onSubscribeComplete={() => setPurchaseDialogOpen(false)} 
+                    />
+                  </TabsContent>
+                  <TabsContent value="onetime" className="mt-4">
+                    <CreditPackages onPurchaseComplete={() => setPurchaseDialogOpen(false)} />
+                  </TabsContent>
+                </Tabs>
               </DialogContent>
             </Dialog>
             <span className="text-sm text-muted-foreground hidden sm:block">
@@ -223,9 +307,63 @@ const UsageHistory = () => {
               Usage History
             </h1>
             <p className="text-muted-foreground text-lg">
-              Track your credit usage and transaction history
+              Track your credit usage and manage your subscription
             </p>
           </div>
+
+          {/* Subscription status card */}
+          {!subscriptionLoading && subscriptionStatus && (
+            <div className="mb-8">
+              <div className={`bg-card/50 backdrop-blur-sm rounded-xl p-6 border ${
+                subscriptionStatus.subscribed 
+                  ? 'border-green-500/50 bg-green-500/5' 
+                  : 'border-border/50'
+              }`}>
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-lg font-semibold">Subscription Status</h3>
+                      {subscriptionStatus.subscribed ? (
+                        <Badge className="bg-green-500/20 text-green-400 border-green-500/30">
+                          Active
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline">No Active Subscription</Badge>
+                      )}
+                    </div>
+                    {subscriptionStatus.subscribed ? (
+                      <div className="text-muted-foreground">
+                        <p>
+                          Plan: <span className="text-foreground font-medium">
+                            {TIER_LABELS[subscriptionStatus.tier || ''] || subscriptionStatus.tier}
+                          </span> ({subscriptionStatus.credits_per_month} credits/month)
+                        </p>
+                        {subscriptionStatus.subscription_end && (
+                          <p className="text-sm">
+                            Renews: {format(new Date(subscriptionStatus.subscription_end), "MMMM d, yyyy")}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        Subscribe to a monthly plan and get recurring credits automatically
+                      </p>
+                    )}
+                  </div>
+                  {subscriptionStatus.subscribed && (
+                    <Button 
+                      variant="outline" 
+                      onClick={handleManageSubscription}
+                      disabled={portalLoading}
+                    >
+                      <Settings className="w-4 h-4 mr-2" />
+                      {portalLoading ? 'Loading...' : 'Manage Subscription'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Stats cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">

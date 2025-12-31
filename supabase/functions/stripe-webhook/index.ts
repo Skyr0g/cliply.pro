@@ -7,6 +7,13 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, stripe-signature",
 };
 
+// Subscription product to credits mapping
+const SUBSCRIPTION_CREDITS: Record<string, number> = {
+  "prod_ThymDHX5z2CRRE": 100,  // Basic
+  "prod_Thym7OyapP4aB5": 300,  // Pro
+  "prod_ThynwR2QdWQRJe": 800,  // Unlimited
+};
+
 const logStep = (step: string, details?: Record<string, unknown>) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
   console.log(`[STRIPE-WEBHOOK] ${step}${detailsStr}`);
@@ -33,8 +40,6 @@ serve(async (req) => {
     const body = await req.text();
     const signature = req.headers.get("stripe-signature");
 
-    // For now, we'll process without signature verification for simplicity
-    // In production, you should set up STRIPE_WEBHOOK_SECRET
     const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
     
     let event: Stripe.Event;
@@ -57,42 +62,63 @@ serve(async (req) => {
 
     logStep("Event type", { type: event.type });
 
+    // Handle one-time payment completion
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
-      const userId = session.metadata?.user_id;
-      const credits = parseInt(session.metadata?.credits || "0", 10);
+      
+      // Check if this is a subscription or one-time payment
+      if (session.mode === "subscription") {
+        logStep("Subscription checkout completed", { subscriptionId: session.subscription });
+        // For subscriptions, credits are added on invoice.paid event
+      } else if (session.mode === "payment") {
+        // One-time credit purchase
+        const userId = session.metadata?.user_id;
+        const credits = parseInt(session.metadata?.credits || "0", 10);
 
-      logStep("Processing completed checkout", { userId, credits });
+        logStep("Processing one-time payment", { userId, credits });
 
-      if (userId && credits > 0) {
-        // Get current balance
-        const { data: creditData, error: fetchError } = await supabaseAdmin
-          .from("user_credits")
-          .select("balance")
-          .eq("user_id", userId)
-          .single();
-
-        if (fetchError) {
-          logStep("Error fetching credits", { error: fetchError.message });
-          throw new Error(`Failed to fetch user credits: ${fetchError.message}`);
+        if (userId && credits > 0) {
+          await addCreditsToUser(supabaseAdmin, userId, credits);
         }
-
-        const currentBalance = creditData?.balance || 0;
-        const newBalance = currentBalance + credits;
-
-        // Update balance
-        const { error: updateError } = await supabaseAdmin
-          .from("user_credits")
-          .update({ balance: newBalance, updated_at: new Date().toISOString() })
-          .eq("user_id", userId);
-
-        if (updateError) {
-          logStep("Error updating credits", { error: updateError.message });
-          throw new Error(`Failed to update credits: ${updateError.message}`);
-        }
-
-        logStep("Credits added successfully", { userId, oldBalance: currentBalance, newBalance });
       }
+    }
+
+    // Handle subscription invoice paid (for recurring credit additions)
+    if (event.type === "invoice.paid") {
+      const invoice = event.data.object as Stripe.Invoice;
+      
+      // Only process subscription invoices
+      if (invoice.subscription) {
+        const customerId = invoice.customer as string;
+        logStep("Invoice paid for subscription", { customerId, subscriptionId: invoice.subscription });
+
+        // Get the subscription to find the product
+        const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+        const productId = subscription.items.data[0].price.product as string;
+        const credits = SUBSCRIPTION_CREDITS[productId];
+
+        if (credits) {
+          // Find user by customer email
+          const customer = await stripe.customers.retrieve(customerId) as Stripe.Customer;
+          if (customer.email) {
+            // Lookup by auth users
+            const { data: authUsers } = await supabaseAdmin.auth.admin.listUsers();
+            const matchedUser = authUsers.users.find((u: { email?: string }) => u.email === customer.email);
+
+            if (matchedUser) {
+              await addCreditsToUser(supabaseAdmin, matchedUser.id, credits);
+              logStep("Credits added for subscription renewal", { userId: matchedUser.id, credits });
+            }
+          }
+        }
+      }
+    }
+
+    // Handle subscription cancelled
+    if (event.type === "customer.subscription.deleted") {
+      const subscription = event.data.object as Stripe.Subscription;
+      logStep("Subscription cancelled", { subscriptionId: subscription.id });
+      // Optionally notify user or update status
     }
 
     return new Response(JSON.stringify({ received: true }), {
@@ -108,3 +134,34 @@ serve(async (req) => {
     });
   }
 });
+
+// deno-lint-ignore no-explicit-any
+async function addCreditsToUser(supabaseAdmin: any, userId: string, credits: number) {
+  // Get current balance
+  const { data: creditData, error: fetchError } = await supabaseAdmin
+    .from("user_credits")
+    .select("balance")
+    .eq("user_id", userId)
+    .single();
+
+  if (fetchError) {
+    logStep("Error fetching credits", { error: fetchError.message });
+    throw new Error(`Failed to fetch user credits: ${fetchError.message}`);
+  }
+
+  const currentBalance = creditData?.balance || 0;
+  const newBalance = currentBalance + credits;
+
+  // Update balance
+  const { error: updateError } = await supabaseAdmin
+    .from("user_credits")
+    .update({ balance: newBalance, updated_at: new Date().toISOString() })
+    .eq("user_id", userId);
+
+  if (updateError) {
+    logStep("Error updating credits", { error: updateError.message });
+    throw new Error(`Failed to update credits: ${updateError.message}`);
+  }
+
+  logStep("Credits added successfully", { userId, oldBalance: currentBalance, newBalance });
+}
