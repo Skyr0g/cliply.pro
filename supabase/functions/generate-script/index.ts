@@ -23,7 +23,7 @@ serve(async (req) => {
     const duration = typeof body.duration === "number" && body.duration >= 15 && body.duration <= 120 
       ? body.duration 
       : 30;
-    const language = typeof body.language === "string" ? body.language.slice(0, 10) : "pl";
+    const language = typeof body.language === "string" ? body.language.slice(0, 10) : "en";
 
     if (!topic || topic.trim().length === 0) {
       return new Response(
@@ -37,26 +37,26 @@ serve(async (req) => {
     // Calculate approximate word count based on duration (average speaking rate: ~150 words/min)
     const wordCount = Math.round((duration / 60) * 150);
 
-    const systemPrompt = `Jesteś profesjonalnym copywriterem tworzącym skrypty do krótkich filmów wideo dla mediów społecznościowych. 
-Twórz angażujące, dynamiczne skrypty, które:
-- Przyciągają uwagę od pierwszego zdania (hook)
-- Są zwięzłe i treściwe
-- Mają naturalny, konwersacyjny ton
-- Są dostosowane do czytania przez lektora
-- NIE zawierają emotikonów ani znaków specjalnych
-- NIE zawierają wskazówek scenicznych w nawiasach
+    const systemPrompt = `You are a professional copywriter creating scripts for short social media videos. 
+Create engaging, dynamic scripts that:
+- Capture attention from the first sentence (hook)
+- Are concise and substantive
+- Have a natural, conversational tone
+- Are designed to be read by a narrator
+- Do NOT contain emojis or special characters
+- Do NOT contain stage directions in brackets
 
-Język: ${language === "pl" ? "Polski" : "English"}
-Ton: ${tone}
-Docelowa długość: około ${wordCount} słów (${duration} sekund)`;
+Language: ${language === "pl" ? "Polish" : "English"}
+Tone: ${tone}
+Target length: approximately ${wordCount} words (${duration} seconds)`;
 
-    const userPrompt = `Napisz skrypt do krótkiego wideo na temat: "${topic}"
+    const userPrompt = `Write a script for a short video on the topic: "${topic}"
 
-Pamiętaj:
-1. Zacznij od mocnego hooka
-2. Podaj wartościową treść
-3. Zakończ wezwaniem do działania lub podsumowaniem
-4. Użyj ${wordCount} słów (około ${duration} sekund mówienia)`;
+Remember:
+1. Start with a strong hook
+2. Provide valuable content
+3. End with a call to action or summary
+4. Use ${wordCount} words (approximately ${duration} seconds of speaking)`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

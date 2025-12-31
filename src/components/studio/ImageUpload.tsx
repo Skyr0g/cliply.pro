@@ -20,13 +20,13 @@ export const ImageUpload = ({ onUpload, currentImage, onRemove }: ImageUploadPro
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast.error('Proszę wybrać plik obrazu');
+      toast.error('Please select an image file');
       return;
     }
 
     // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      toast.error('Plik jest za duży (max 10MB)');
+      toast.error('File is too large (max 10MB)');
       return;
     }
 
@@ -49,10 +49,10 @@ export const ImageUpload = ({ onUpload, currentImage, onRemove }: ImageUploadPro
         .getPublicUrl(fileName);
 
       onUpload(publicUrl);
-      toast.success('Obraz został przesłany');
+      toast.success('Image uploaded');
     } catch (error) {
       console.error('Upload error:', error);
-      toast.error('Nie udało się przesłać obrazu');
+      toast.error('Failed to upload image');
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
@@ -103,8 +103,8 @@ export const ImageUpload = ({ onUpload, currentImage, onRemove }: ImageUploadPro
                 <Upload className="w-6 h-6 text-muted-foreground" />
               </div>
               <div className="text-center">
-                <p className="font-medium">Przeciągnij obraz lub kliknij</p>
-                <p className="text-sm text-muted-foreground">PNG, JPG do 10MB</p>
+                <p className="font-medium">Drag image or click</p>
+                <p className="text-sm text-muted-foreground">PNG, JPG up to 10MB</p>
               </div>
             </>
           )}

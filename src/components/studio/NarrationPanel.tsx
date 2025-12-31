@@ -52,12 +52,12 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
 
   const generateAudio = async () => {
     if (!script.trim()) {
-      toast.error('Najpierw wygeneruj lub wpisz skrypt');
+      toast.error('Please generate or enter a script first');
       return;
     }
 
     if (!selectedVoiceId) {
-      toast.error('Wybierz głos narratora');
+      toast.error('Please select a narrator voice');
       return;
     }
 
@@ -94,9 +94,9 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
       
       setAudioUrl(url);
       onAudioGenerated?.(url, script, captionConfig);
-      toast.success('Narracja wygenerowana!');
+      toast.success('Narration generated!');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Błąd generowania narracji';
+      const message = err instanceof Error ? err.message : 'Failed to generate narration';
       toast.error(message);
     } finally {
       setGeneratingAudio(false);
@@ -153,7 +153,7 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
       {/* Script Section */}
       <div className="rounded-2xl border border-border bg-card/50 overflow-hidden">
         <SectionHeader 
-          title="Generator skryptu" 
+          title="Script Generator" 
           section="script"
           icon={<span className="text-primary">📝</span>}
         />
@@ -174,7 +174,7 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
       {/* Voice Section */}
       <div className="rounded-2xl border border-border bg-card/50 overflow-hidden">
         <SectionHeader 
-          title="Narrator AI" 
+          title="AI Narrator" 
           section="voice"
           icon={<span className="text-accent">🎙️</span>}
         />
@@ -198,7 +198,7 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
       {/* Captions Section */}
       <div className="rounded-2xl border border-border bg-card/50 overflow-hidden">
         <SectionHeader 
-          title="Napisy" 
+          title="Captions" 
           section="captions"
           icon={<span className="text-secondary">💬</span>}
         />
@@ -225,12 +225,12 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
         {generatingAudio ? (
           <>
             <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-            Generowanie narracji...
+            Generating narration...
           </>
         ) : (
           <>
             <Volume2 className="w-5 h-5 mr-2" />
-            Wygeneruj narrację
+            Generate Narration
           </>
         )}
       </Button>
@@ -266,9 +266,9 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
                   )}
                 </Button>
                 <div>
-                  <p className="font-medium text-sm">Narracja gotowa</p>
+                  <p className="font-medium text-sm">Narration ready</p>
                   <p className="text-xs text-muted-foreground">
-                    {script.split(/\s+/).filter(w => w.length > 0).length} słów
+                    {script.split(/\s+/).filter(w => w.length > 0).length} words
                   </p>
                 </div>
               </div>
@@ -279,7 +279,7 @@ export const NarrationPanel = ({ onAudioGenerated }: NarrationPanelProps) => {
                 onClick={downloadAudio}
               >
                 <Download className="w-4 h-4 mr-2" />
-                Pobierz MP3
+                Download MP3
               </Button>
             </div>
           </motion.div>

@@ -97,7 +97,7 @@ export const VoiceSelector = ({ selectedVoiceId, onSelect }: VoiceSelectorProps)
             'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
           },
           body: JSON.stringify({
-            text: 'Cześć! Jestem Twoim narratorem. Razem stworzymy niesamowite wideo.',
+            text: 'Hello! I am your narrator. Together we will create amazing videos.',
             voiceId,
           }),
         }
@@ -125,7 +125,7 @@ export const VoiceSelector = ({ selectedVoiceId, onSelect }: VoiceSelectorProps)
       audio.play();
       setPreviewPlaying(voiceId);
     } catch (err) {
-      toast.error('Nie udało się odtworzyć podglądu');
+      toast.error('Failed to play preview');
     } finally {
       setGeneratingPreview(null);
     }
@@ -139,19 +139,19 @@ export const VoiceSelector = ({ selectedVoiceId, onSelect }: VoiceSelectorProps)
         <div className="w-8 h-8 rounded-lg bg-accent/20 flex items-center justify-center">
           <Mic2 className="w-4 h-4 text-accent" />
         </div>
-        <h3 className="font-semibold">Narrator AI</h3>
+        <h3 className="font-semibold">AI Narrator</h3>
       </div>
 
       <div>
         <label className="text-sm font-medium mb-2 block text-muted-foreground">
-          Wybierz głos
+          Select Voice
         </label>
         <Select 
           value={selectedVoiceId || ''} 
           onValueChange={onSelect}
         >
           <SelectTrigger className="bg-muted/50">
-            <SelectValue placeholder="Wybierz narratora...">
+            <SelectValue placeholder="Choose a narrator...">
               {selectedVoice && (
                 <span className="flex items-center gap-2">
                   <Volume2 className="w-4 h-4" />
@@ -194,17 +194,17 @@ export const VoiceSelector = ({ selectedVoiceId, onSelect }: VoiceSelectorProps)
           {generatingPreview === selectedVoiceId ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Generowanie...
+              Generating...
             </>
           ) : previewPlaying === selectedVoiceId ? (
             <>
               <Pause className="w-4 h-4 mr-2" />
-              Zatrzymaj podgląd
+              Stop preview
             </>
           ) : (
             <>
               <Play className="w-4 h-4 mr-2" />
-              Odsłuchaj głos
+              Listen to voice
             </>
           )}
         </Button>
@@ -218,7 +218,7 @@ export const VoiceSelector = ({ selectedVoiceId, onSelect }: VoiceSelectorProps)
           )}
           {selectedVoice.labels?.gender && selectedVoice.labels?.accent && ' • '}
           {selectedVoice.labels?.gender && (
-            <span>{selectedVoice.labels.gender === 'male' ? 'Męski' : 'Żeński'}</span>
+            <span>{selectedVoice.labels.gender === 'male' ? 'Male' : 'Female'}</span>
           )}
         </div>
       )}

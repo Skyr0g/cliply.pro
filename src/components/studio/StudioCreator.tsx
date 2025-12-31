@@ -85,11 +85,11 @@ export const StudioCreator = () => {
         url: data.imageUrl,
         type: 'image',
       });
-      toast.success('Obraz został wygenerowany!');
+      toast.success('Image generated successfully!');
     } catch (err: any) {
       console.error('Generation error:', err);
-      setError(err.message || 'Nie udało się wygenerować obrazu');
-      toast.error(err.message || 'Błąd generowania');
+      setError(err.message || 'Failed to generate image');
+      toast.error(err.message || 'Generation error');
     } finally {
       setGenerating(false);
     }
@@ -114,14 +114,14 @@ export const StudioCreator = () => {
       if (data.error) throw new Error(data.error);
 
       setVideoTaskId(data.taskId);
-      toast.info('Generowanie wideo rozpoczęte...');
+      toast.info('Video generation started...');
       
       // Start polling for status
       startVideoPolling(data.taskId);
     } catch (err: any) {
       console.error('Generation error:', err);
-      setError(err.message || 'Nie udało się rozpocząć generowania wideo');
-      toast.error(err.message || 'Błąd generowania');
+      setError(err.message || 'Failed to start video generation');
+      toast.error(err.message || 'Generation error');
       setGenerating(false);
     }
   };
@@ -146,14 +146,14 @@ export const StudioCreator = () => {
             url: data.videoUrl,
             type: 'video',
           });
-          toast.success('Wideo zostało wygenerowane!');
+          toast.success('Video generated successfully!');
         } else if (data.status === 'FAILED') {
           clearInterval(pollingRef.current!);
           pollingRef.current = null;
           setVideoTaskId(null);
           setGenerating(false);
-          setError(data.error || 'Generowanie wideo nie powiodło się');
-          toast.error('Błąd generowania wideo');
+          setError(data.error || 'Video generation failed');
+          toast.error('Video generation failed');
         }
       } catch (err) {
         console.error('Polling error:', err);
@@ -163,7 +163,7 @@ export const StudioCreator = () => {
 
   const handleGenerate = () => {
     if (!prompt.trim()) {
-      toast.error('Wprowadź opis tego, co chcesz wygenerować');
+      toast.error('Please enter a description of what you want to generate');
       return;
     }
 
@@ -220,10 +220,10 @@ export const StudioCreator = () => {
 
       if (projectError) throw projectError;
 
-      toast.success('Projekt został zapisany');
+      toast.success('Project saved successfully');
     } catch (error) {
       console.error('Save error:', error);
-      toast.error('Nie udało się zapisać projektu');
+      toast.error('Failed to save project');
     }
   };
 
@@ -241,7 +241,7 @@ export const StudioCreator = () => {
           )}
         >
           <Video className="w-5 h-5" />
-          <span className="font-medium">Wideo</span>
+          <span className="font-medium">Video</span>
         </button>
         <button
           onClick={() => setContentType('image')}
@@ -253,7 +253,7 @@ export const StudioCreator = () => {
           )}
         >
           <ImageIcon className="w-5 h-5" />
-          <span className="font-medium">Obraz</span>
+          <span className="font-medium">Image</span>
         </button>
       </div>
 
@@ -263,15 +263,15 @@ export const StudioCreator = () => {
           {/* Prompt input */}
           <div>
             <label className="text-sm font-medium mb-2 block">
-              Opisz, co chcesz wygenerować
+              Describe what you want to generate
             </label>
             <Textarea
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
               placeholder={
                 contentType === 'image'
-                  ? 'np. Portret kobiety w stylu cyberpunk, neonowe światła, deszczowe miasto w tle...'
-                  : 'np. Kamera leci nad miastem o zachodzie słońca, złote światło odbija się od wieżowców...'
+                  ? 'e.g. Portrait of a woman in cyberpunk style, neon lights, rainy city in background...'
+                  : 'e.g. Camera flies over a city at sunset, golden light reflects off skyscrapers...'
               }
               rows={4}
               className="resize-none"
@@ -281,7 +281,7 @@ export const StudioCreator = () => {
           {/* Source image upload (optional) */}
           <div>
             <label className="text-sm font-medium mb-2 block">
-              Obraz źródłowy (opcjonalnie)
+              Source image (optional)
             </label>
             <ImageUpload
               currentImage={sourceImage}
@@ -290,15 +290,15 @@ export const StudioCreator = () => {
             />
             <p className="text-xs text-muted-foreground mt-2">
               {contentType === 'image'
-                ? 'Prześlij obraz do edycji lub jako inspirację'
-                : 'Prześlij obraz, który zostanie animowany'}
+                ? 'Upload an image to edit or use as inspiration'
+                : 'Upload an image to be animated'}
             </p>
           </div>
 
           {/* Style selector */}
           <div>
             <label className="text-sm font-medium mb-2 block">
-              Wybierz styl
+              Choose a style
             </label>
             <StyleSelector
               selectedStyleId={selectedStyle?.id || null}
@@ -326,12 +326,12 @@ export const StudioCreator = () => {
             {generating ? (
               <>
                 <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                {videoTaskId ? `Generowanie wideo... ${videoProgress}%` : 'Generowanie...'}
+                {videoTaskId ? `Generating video... ${videoProgress}%` : 'Generating...'}
               </>
             ) : (
               <>
                 <Sparkles className="w-5 h-5 mr-2" />
-                Generuj {contentType === 'image' ? 'obraz' : 'wideo'}
+                Generate {contentType === 'image' ? 'image' : 'video'}
               </>
             )}
           </Button>
@@ -356,7 +356,7 @@ export const StudioCreator = () => {
                     onClick={() => setError(null)}
                     className="mt-4"
                   >
-                    Spróbuj ponownie
+                    Try again
                   </Button>
                 </motion.div>
               ) : result ? (
@@ -406,7 +406,7 @@ export const StudioCreator = () => {
                       <Play className="w-8 h-8 text-primary-foreground" />
                     )}
                   </div>
-                  <p className="font-medium">Generowanie...</p>
+                  <p className="font-medium">Generating...</p>
                   {videoTaskId && (
                     <div className="mt-4 w-48 mx-auto">
                       <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -416,7 +416,7 @@ export const StudioCreator = () => {
                         />
                       </div>
                       <p className="text-sm text-muted-foreground mt-2">
-                        {videoProgress}% ukończono
+                        {videoProgress}% complete
                       </p>
                     </div>
                   )}
@@ -437,7 +437,7 @@ export const StudioCreator = () => {
                     )}
                   </div>
                   <p className="text-muted-foreground">
-                    Tutaj pojawi się wygenerowana treść
+                    Generated content will appear here
                   </p>
                 </motion.div>
               )}

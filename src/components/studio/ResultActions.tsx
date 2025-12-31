@@ -49,10 +49,10 @@ export const ResultActions = ({
       const response = await fetch(resultUrl);
       const blob = await response.blob();
       downloadBlob(blob, `reely-${Date.now()}.${contentType === 'video' ? 'mp4' : 'png'}`);
-      toast.success('Plik został pobrany');
+      toast.success('File downloaded');
     } catch (error) {
       console.error('Download error:', error);
-      toast.error('Nie udało się pobrać pliku');
+      toast.error('Failed to download file');
     }
   };
 
@@ -61,7 +61,7 @@ export const ResultActions = ({
     setProcessingFormat(formatKey);
 
     try {
-      toast.info(`Przygotowywanie ${format.label} (${format.width}x${format.height})...`);
+      toast.info(`Preparing ${format.label} (${format.width}x${format.height})...`);
 
       if (contentType === 'image') {
         // Resize image to target dimensions
@@ -79,7 +79,7 @@ export const ResultActions = ({
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 text-green-500" />
             <span>
-              Obraz przeskalowany do {format.width}x{format.height} i pobrany!
+              Image resized to {format.width}x{format.height} and downloaded!
             </span>
           </div>
         );
@@ -100,17 +100,17 @@ export const ResultActions = ({
           <div className="flex flex-col gap-1">
             <span className="flex items-center gap-2">
               <Check className="w-4 h-4 text-green-500" />
-              Wideo pobrane!
+              Video downloaded!
             </span>
             <span className="text-xs text-muted-foreground">
-              Zalecane wymiary: {format.width}x{format.height}
+              Recommended dimensions: {format.width}x{format.height}
             </span>
           </div>
         );
       }
     } catch (error) {
       console.error('Share error:', error);
-      toast.error('Nie udało się przygotować pliku');
+      toast.error('Failed to prepare file');
     } finally {
       setProcessingFormat(null);
     }
@@ -128,7 +128,7 @@ export const ResultActions = ({
         className="flex-1 min-w-[140px]"
       >
         <RefreshCw className={`w-4 h-4 mr-2 ${isRegenerating ? 'animate-spin' : ''}`} />
-        {isRegenerating ? 'Generowanie...' : 'Wygeneruj ponownie'}
+        {isRegenerating ? 'Generating...' : 'Regenerate'}
       </Button>
 
       {/* Download original */}
@@ -139,7 +139,7 @@ export const ResultActions = ({
         className="flex-1 min-w-[100px]"
       >
         <Download className="w-4 h-4 mr-2" />
-        Pobierz
+        Download
       </Button>
 
       {/* Save to folder */}
@@ -150,7 +150,7 @@ export const ResultActions = ({
         className="flex-1 min-w-[100px]"
       >
         <Save className="w-4 h-4 mr-2" />
-        Zapisz
+        Save
       </Button>
 
       {/* Share dropdown with resize options */}
@@ -163,19 +163,19 @@ export const ResultActions = ({
             {isProcessing ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Przetwarzanie...
+                Processing...
               </>
             ) : (
               <>
                 <Share2 className="w-4 h-4 mr-2" />
-                Udostępnij
+                Share
               </>
             )}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuLabel className="text-xs text-muted-foreground">
-            Obraz zostanie przeskalowany do wybranego formatu
+            Image will be resized to selected format
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           

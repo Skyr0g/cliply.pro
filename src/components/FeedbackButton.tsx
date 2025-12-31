@@ -44,8 +44,8 @@ export const FeedbackButton = () => {
 
     if (!message.trim()) {
       toast({
-        title: "Błąd",
-        description: "Wiadomość jest wymagana",
+        title: "Error",
+        description: "Message is required",
         variant: "destructive",
       });
       return;
@@ -53,8 +53,8 @@ export const FeedbackButton = () => {
 
     if (message.length > 1000) {
       toast({
-        title: "Błąd",
-        description: "Wiadomość nie może przekraczać 1000 znaków",
+        title: "Error",
+        description: "Message cannot exceed 1000 characters",
         variant: "destructive",
       });
       return;
@@ -75,8 +75,8 @@ export const FeedbackButton = () => {
       if (error) throw error;
 
       toast({
-        title: "Dziękujemy!",
-        description: "Twoja wiadomość została wysłana.",
+        title: "Thank you!",
+        description: "Your message has been sent.",
       });
 
       resetForm();
@@ -84,8 +84,8 @@ export const FeedbackButton = () => {
     } catch (error: any) {
       console.error("Error sending feedback:", error);
       toast({
-        title: "Błąd",
-        description: "Nie udało się wysłać wiadomości. Spróbuj ponownie.",
+        title: "Error",
+        description: "Failed to send message. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -98,7 +98,7 @@ export const FeedbackButton = () => {
       <button
         onClick={() => setIsOpen(true)}
         className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:scale-110 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-        aria-label="Wyślij feedback"
+        aria-label="Send feedback"
       >
         <MessageSquarePlus className="h-6 w-6" />
       </button>
@@ -108,31 +108,31 @@ export const FeedbackButton = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MessageSquarePlus className="h-5 w-5 text-primary" />
-              Podziel się opinią
+              Share Your Feedback
             </DialogTitle>
             <DialogDescription>
-              Twoja opinia pomoże nam ulepszyć Reely.ai
+              Your feedback helps us improve Reely.ai
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="name">Imię (opcjonalne)</Label>
+                <Label htmlFor="name">Name (optional)</Label>
                 <Input
                   id="name"
-                  placeholder="Twoje imię"
+                  placeholder="Your name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   maxLength={100}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email (opcjonalne)</Label>
+                <Label htmlFor="email">Email (optional)</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="twoj@email.com"
+                  placeholder="your@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   maxLength={255}
@@ -141,14 +141,14 @@ export const FeedbackButton = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="type">Typ zgłoszenia</Label>
+              <Label htmlFor="type">Feedback Type</Label>
               <Select value={type} onValueChange={(v) => setType(v as FeedbackType)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Wybierz typ" />
+                  <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="suggestion">💡 Uwaga</SelectItem>
-                  <SelectItem value="idea">🚀 Pomysł</SelectItem>
+                  <SelectItem value="suggestion">💡 Suggestion</SelectItem>
+                  <SelectItem value="idea">🚀 Idea</SelectItem>
                   <SelectItem value="problem">🐛 Problem</SelectItem>
                 </SelectContent>
               </Select>
@@ -156,11 +156,11 @@ export const FeedbackButton = () => {
 
             <div className="space-y-2">
               <Label htmlFor="message">
-                Wiadomość <span className="text-destructive">*</span>
+                Message <span className="text-destructive">*</span>
               </Label>
               <Textarea
                 id="message"
-                placeholder="Opisz swoją opinię, pomysł lub problem..."
+                placeholder="Describe your feedback, idea, or problem..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={4}
@@ -179,15 +179,15 @@ export const FeedbackButton = () => {
                 onClick={() => setIsOpen(false)}
                 disabled={isLoading}
               >
-                Anuluj
+                Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
                 {isLoading ? (
-                  "Wysyłanie..."
+                  "Sending..."
                 ) : (
                   <>
                     <Send className="mr-2 h-4 w-4" />
-                    Wyślij
+                    Send
                   </>
                 )}
               </Button>
