@@ -57,7 +57,7 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
 
   const createFolder = async () => {
     if (!newFolderName.trim()) {
-      toast.error('Nazwa folderu jest wymagana');
+      toast.error('Folder name is required');
       return;
     }
 
@@ -81,10 +81,10 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
       setNewFolderName('');
       setIsCreating(false);
       setSelectedId(data.id);
-      toast.success('Folder został utworzony');
+      toast.success('Folder created');
     } catch (error) {
       console.error('Error creating folder:', error);
-      toast.error('Nie udało się utworzyć folderu');
+      toast.error('Failed to create folder');
     } finally {
       setCreating(false);
     }
@@ -101,7 +101,7 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Zapisz do folderu</DialogTitle>
+          <DialogTitle>Save to Folder</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 pt-4">
@@ -117,7 +117,7 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
               <div className="space-y-2 max-h-[300px] overflow-y-auto">
                 {folders.length === 0 && !isCreating && (
                   <p className="text-center text-muted-foreground py-8">
-                    Nie masz jeszcze żadnych folderów
+                    You don't have any folders yet
                   </p>
                 )}
 
@@ -146,7 +146,7 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
                     <Input
                       value={newFolderName}
                       onChange={e => setNewFolderName(e.target.value)}
-                      placeholder="Nazwa folderu"
+                      placeholder="Folder name"
                       autoFocus
                     />
                     <div className="flex gap-2">
@@ -159,7 +159,7 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
                         }}
                         className="flex-1"
                       >
-                        Anuluj
+                        Cancel
                       </Button>
                       <Button
                         size="sm"
@@ -167,7 +167,7 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
                         disabled={creating}
                         className="flex-1"
                       >
-                        {creating ? 'Tworzenie...' : 'Utwórz'}
+                        {creating ? 'Creating...' : 'Create'}
                       </Button>
                     </div>
                   </div>
@@ -177,7 +177,7 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
                     className="w-full p-3 rounded-lg border-2 border-dashed border-border hover:border-primary/50 flex items-center justify-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <FolderPlus className="w-5 h-5" />
-                    <span>Nowy folder</span>
+                    <span>New folder</span>
                   </button>
                 )}
               </div>
@@ -188,7 +188,7 @@ export const FolderSelector = ({ isOpen, onClose, onSelect }: FolderSelectorProp
                 disabled={!selectedId}
                 className="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90"
               >
-                Zapisz do folderu
+                Save to folder
               </Button>
             </>
           )}

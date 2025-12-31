@@ -36,7 +36,6 @@ import {
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { pl } from 'date-fns/locale';
 import { resizeImage, resizeVideo, downloadBlob, SOCIAL_PRESETS } from '@/lib/imageUtils';
 import { VideoPlayer } from './VideoPlayer';
 
@@ -129,10 +128,10 @@ export const ProjectLibrary = () => {
       if (error) throw error;
 
       setProjects(projects.filter(p => p.id !== projectId));
-      toast.success('Projekt został usunięty');
+      toast.success('Project deleted');
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Nie udało się usunąć projektu');
+      toast.error('Failed to delete project');
     }
   };
 
@@ -149,10 +148,10 @@ export const ProjectLibrary = () => {
       if (selectedFolderId === folderId) {
         setSelectedFolderId(null);
       }
-      toast.success('Folder został usunięty');
+      toast.success('Folder deleted');
     } catch (error) {
       console.error('Delete error:', error);
-      toast.error('Nie udało się usunąć folderu');
+      toast.error('Failed to delete folder');
     }
   };
 
@@ -170,10 +169,10 @@ export const ProjectLibrary = () => {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-      toast.success('Plik został pobrany');
+      toast.success('File downloaded');
     } catch (error) {
       console.error('Download error:', error);
-      toast.error('Nie udało się pobrać pliku');
+      toast.error('Failed to download file');
     }
   };
 
@@ -184,7 +183,7 @@ export const ProjectLibrary = () => {
     setProcessingFormat(formatKey);
 
     try {
-      toast.info(`Przygotowywanie ${shareFormat.label} (${shareFormat.width}x${shareFormat.height})...`);
+      toast.info(`Preparing ${shareFormat.label} (${shareFormat.width}x${shareFormat.height})...`);
 
       if (project.content_type === 'image') {
         const resizedBlob = await resizeImage(project.result_url, {
@@ -196,7 +195,7 @@ export const ProjectLibrary = () => {
 
         const filename = `${project.name}-${shareFormat.platform}-${shareFormat.format}.png`;
         downloadBlob(resizedBlob, filename);
-        toast.success(`Obraz przeskalowany do ${shareFormat.width}x${shareFormat.height} i pobrany!`);
+        toast.success(`Image resized to ${shareFormat.width}x${shareFormat.height} and downloaded!`);
       } else {
         const result = await resizeVideo(project.result_url, {
           width: shareFormat.width,
@@ -207,11 +206,11 @@ export const ProjectLibrary = () => {
 
         const filename = `${project.name}-${shareFormat.platform}-${shareFormat.format}.mp4`;
         downloadBlob(result.blob, filename);
-        toast.success(`Wideo pobrane! Zalecane wymiary: ${shareFormat.width}x${shareFormat.height}`);
+        toast.success(`Video downloaded! Recommended dimensions: ${shareFormat.width}x${shareFormat.height}`);
       }
     } catch (error) {
       console.error('Share error:', error);
-      toast.error('Nie udało się przygotować pliku');
+      toast.error('Failed to prepare file');
     } finally {
       setProcessingFormat(null);
     }
@@ -260,7 +259,7 @@ export const ProjectLibrary = () => {
               className="flex-1"
             >
               <Download className="w-4 h-4 mr-2" />
-              Pobierz oryginał
+              Download original
             </Button>
             
             <DropdownMenu>
@@ -269,19 +268,19 @@ export const ProjectLibrary = () => {
                   {processingFormat ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Przetwarzanie...
+                      Processing...
                     </>
                   ) : (
                     <>
                       <Share2 className="w-4 h-4 mr-2" />
-                      Udostępnij
+                      Share
                     </>
                   )}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64">
                 <DropdownMenuLabel className="text-xs text-muted-foreground">
-                  Plik zostanie przeskalowany do wybranego formatu
+                  File will be resized to selected format
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 
@@ -334,7 +333,7 @@ export const ProjectLibrary = () => {
             <p><strong>Prompt:</strong> {previewProject?.prompt}</p>
             <p className="flex items-center gap-1 mt-1">
               <Calendar className="w-3 h-3" />
-              {previewProject && format(new Date(previewProject.created_at), 'd MMMM yyyy, HH:mm', { locale: pl })}
+              {previewProject && format(new Date(previewProject.created_at), 'd MMMM yyyy, HH:mm')}
             </p>
           </div>
         </DialogContent>
@@ -352,7 +351,7 @@ export const ProjectLibrary = () => {
           )}
         >
           <Folder className="w-4 h-4" />
-          Wszystkie
+          All
         </button>
         {folders.map(folder => (
           <div key={folder.id} className="relative group">
@@ -390,11 +389,11 @@ export const ProjectLibrary = () => {
           <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4 mx-auto">
             <ImageIcon className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-medium mb-2">Brak projektów</h3>
+          <h3 className="text-lg font-medium mb-2">No projects</h3>
           <p className="text-muted-foreground">
             {selectedFolderId
-              ? 'Ten folder jest pusty'
-              : 'Zacznij tworzyć, aby zobaczyć swoje projekty'}
+              ? 'This folder is empty'
+              : 'Start creating to see your projects here'}
           </p>
         </div>
       ) : (
@@ -445,12 +444,12 @@ export const ProjectLibrary = () => {
                   {project.content_type === 'video' ? (
                     <>
                       <Video className="w-3 h-3" />
-                      Wideo
+                      Video
                     </>
                   ) : (
                     <>
                       <ImageIcon className="w-3 h-3" />
-                      Obraz
+                      Image
                     </>
                   )}
                 </div>
@@ -461,7 +460,7 @@ export const ProjectLibrary = () => {
                 <p className="text-sm font-medium truncate mb-1">{project.name}</p>
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <Calendar className="w-3 h-3" />
-                  {format(new Date(project.created_at), 'd MMM yyyy', { locale: pl })}
+                  {format(new Date(project.created_at), 'd MMM yyyy')}
                 </p>
               </div>
 
@@ -479,11 +478,11 @@ export const ProjectLibrary = () => {
                   <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuItem onClick={() => setPreviewProject(project)}>
                       <Eye className="w-4 h-4 mr-2" />
-                      Podgląd
+                      Preview
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => downloadProject(project)}>
                       <Download className="w-4 h-4 mr-2" />
-                      Pobierz
+                      Download
                     </DropdownMenuItem>
                     
                     <DropdownMenuSeparator />
@@ -491,7 +490,7 @@ export const ProjectLibrary = () => {
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger>
                         <Share2 className="w-4 h-4 mr-2" />
-                        Udostępnij
+                        Share
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent className="w-48">
                         <DropdownMenuLabel className="flex items-center gap-2 text-xs">
@@ -545,7 +544,7 @@ export const ProjectLibrary = () => {
                       className="text-destructive focus:text-destructive"
                     >
                       <Trash2 className="w-4 h-4 mr-2" />
-                      Usuń
+                      Delete
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

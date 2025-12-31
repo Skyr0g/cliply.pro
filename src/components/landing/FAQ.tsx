@@ -7,34 +7,34 @@ import {
 
 const faqItems = [
   {
-    question: "Czym jest Reely.ai?",
+    question: "What is Reely.ai?",
     answer:
-      "Reely.ai to platforma do tworzenia treści wideo z wykorzystaniem sztucznej inteligencji. Pozwala generować skrypty, obrazy, wideo oraz dodawać profesjonalną narrację głosową i napisy - wszystko w jednym miejscu.",
+      "Reely.ai is an AI-powered video creation platform. It allows you to generate scripts, images, videos, and add professional voice narration and captions - all in one place.",
   },
   {
-    question: "Jak działa generowanie wideo?",
+    question: "How does video generation work?",
     answer:
-      "Proces jest prosty: wpisujesz opis lub prompt, wybierasz styl wizualny, a nasza AI generuje dla Ciebie obraz lub wideo. Możesz też przesłać własny obraz jako bazę. Cały proces trwa zaledwie kilka minut.",
+      "The process is simple: enter a description or prompt, choose a visual style, and our AI generates an image or video for you. You can also upload your own image as a base. The entire process takes just a few minutes.",
   },
   {
-    question: "Jakie platformy social media są wspierane?",
+    question: "Which social media platforms are supported?",
     answer:
-      "Wspieramy wszystkie popularne platformy: TikTok, Instagram Reels, YouTube Shorts, Facebook i Twitter/X. Automatycznie dostosowujemy format i proporcje wideo do wymagań każdej platformy.",
+      "We support all popular platforms: TikTok, Instagram Reels, YouTube Shorts, Facebook, and Twitter/X. We automatically adjust the format and aspect ratio to meet each platform's requirements.",
   },
   {
-    question: "Czy mogę używać własnych obrazów?",
+    question: "Can I use my own images?",
     answer:
-      "Tak! Możesz przesłać własne zdjęcia i obrazy, które posłużą jako baza do generowania wideo. To świetny sposób na animowanie produktów, portretów czy grafik marketingowych.",
+      "Yes! You can upload your own photos and images to use as a base for generating videos. This is a great way to animate products, portraits, or marketing graphics.",
   },
   {
-    question: "Jak działają napisy i narracja głosowa?",
+    question: "How do captions and voice narration work?",
     answer:
-      "Korzystamy z technologii ElevenLabs do generowania realistycznej narracji głosowej. Możesz wybrać spośród wielu głosów i języków. Napisy są automatycznie synchronizowane z dźwiękiem i w pełni konfigurowalne.",
+      "We use ElevenLabs technology to generate realistic voice narration. You can choose from many voices and languages. Captions are automatically synchronized with the audio and fully customizable.",
   },
   {
-    question: "Jaki jest koszt korzystania z platformy?",
+    question: "How much does the platform cost?",
     answer:
-      "Oferujemy elastyczne plany cenowe dostosowane do Twoich potrzeb. Plan Starter jest idealny dla początkujących twórców, Creator dla aktywnych użytkowników, a Business dla zespołów i agencji. Sprawdź sekcję cennika powyżej.",
+      "We offer flexible pricing plans tailored to your needs. The Starter plan is ideal for beginners, Creator for active users, and Business for teams and agencies. Check the pricing section above.",
   },
 ];
 
@@ -48,10 +48,10 @@ export const FAQ = () => {
             FAQ
           </span>
           <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
-            Często zadawane pytania
+            Frequently Asked Questions
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">
-            Znajdź odpowiedzi na najczęściej zadawane pytania o Reely.ai
+            Find answers to the most common questions about Reely.ai
           </p>
         </div>
 
@@ -78,15 +78,15 @@ export const FAQ = () => {
         {/* Contact CTA */}
         <div className="mt-12 text-center">
           <p className="text-muted-foreground">
-            Nie znalazłeś odpowiedzi na swoje pytanie?{" "}
+            Didn't find what you were looking for?{" "}
             <button
               onClick={() => {
-                const feedbackBtn = document.querySelector('[aria-label="Wyślij feedback"]') as HTMLButtonElement;
+                const feedbackBtn = document.querySelector('[aria-label="Send feedback"]') as HTMLButtonElement;
                 if (feedbackBtn) feedbackBtn.click();
               }}
               className="text-primary hover:underline font-medium"
             >
-              Skontaktuj się z nami
+              Contact us
             </button>
           </p>
         </div>

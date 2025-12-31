@@ -31,24 +31,24 @@ interface CaptionSettingsProps {
 }
 
 const CAPTION_STYLES = [
-  { value: 'minimal', label: 'Minimalistyczny', description: 'Prosty tekst' },
-  { value: 'bold', label: 'Pogrubiony', description: 'Grube litery z cieniem' },
-  { value: 'highlight', label: 'Podświetlony', description: 'Słowo po słowie' },
-  { value: 'karaoke', label: 'Karaoke', description: 'Animowane podświetlanie' },
+  { value: 'minimal', label: 'Minimal', description: 'Simple text' },
+  { value: 'bold', label: 'Bold', description: 'Bold letters with shadow' },
+  { value: 'highlight', label: 'Highlight', description: 'Word by word' },
+  { value: 'karaoke', label: 'Karaoke', description: 'Animated highlighting' },
 ];
 
 const POSITIONS = [
-  { value: 'top', label: 'Góra' },
-  { value: 'center', label: 'Środek' },
-  { value: 'bottom', label: 'Dół' },
+  { value: 'top', label: 'Top' },
+  { value: 'center', label: 'Center' },
+  { value: 'bottom', label: 'Bottom' },
 ];
 
 const COLORS = [
-  { value: '#FFFFFF', label: 'Biały' },
-  { value: '#FFD700', label: 'Złoty' },
+  { value: '#FFFFFF', label: 'White' },
+  { value: '#FFD700', label: 'Gold' },
   { value: '#00D4FF', label: 'Cyan' },
-  { value: '#FF6B6B', label: 'Koralowy' },
-  { value: '#A855F7', label: 'Fioletowy' },
+  { value: '#FF6B6B', label: 'Coral' },
+  { value: '#A855F7', label: 'Purple' },
 ];
 
 export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
@@ -63,7 +63,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
           <div className="w-8 h-8 rounded-lg bg-secondary/20 flex items-center justify-center">
             <Subtitles className="w-4 h-4 text-secondary" />
           </div>
-          <h3 className="font-semibold">Napisy</h3>
+          <h3 className="font-semibold">Captions</h3>
         </div>
         <Switch
           checked={config.enabled}
@@ -76,7 +76,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
           {/* Style */}
           <div>
             <label className="text-sm font-medium mb-2 block text-muted-foreground">
-              Styl napisów
+              Caption Style
             </label>
             <div className="grid grid-cols-2 gap-2">
               {CAPTION_STYLES.map(style => (
@@ -100,7 +100,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
           {/* Position */}
           <div>
             <label className="text-sm font-medium mb-2 block text-muted-foreground">
-              Pozycja
+              Position
             </label>
             <Select
               value={config.position}
@@ -122,7 +122,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
           {/* Font Size */}
           <div>
             <label className="text-sm font-medium mb-2 block text-muted-foreground">
-              Rozmiar: {config.fontSize}px
+              Size: {config.fontSize}px
             </label>
             <Slider
               value={[config.fontSize]}
@@ -136,7 +136,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
           {/* Color */}
           <div>
             <label className="text-sm font-medium mb-2 block text-muted-foreground">
-              Kolor tekstu
+              Text Color
             </label>
             <div className="flex gap-2">
               {COLORS.map(color => (
@@ -159,7 +159,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
           {/* Live Preview */}
           <div>
             <label className="text-sm font-medium mb-2 block text-muted-foreground">
-              Podgląd na żywo
+              Live Preview
             </label>
             <div 
               className="relative rounded-xl overflow-hidden bg-gradient-to-br from-zinc-900 to-zinc-800"
@@ -211,7 +211,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
                           transition={{ duration: 0.8, repeat: Infinity, repeatType: 'reverse' }}
                           style={{ color: config.color }}
                         >
-                          Przykładowy
+                          Sample
                         </motion.span>
                         {' '}
                         <motion.span 
@@ -220,7 +220,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
                           transition={{ duration: 0.8, repeat: Infinity, repeatType: 'reverse' }}
                           style={{ color: config.color }}
                         >
-                          tekst napisów
+                          caption text
                         </motion.span>
                       </span>
                     ) : config.style === 'highlight' ? (
@@ -231,9 +231,9 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
                           animate={{ backgroundColor: 'hsl(var(--primary) / 0.8)' }}
                           transition={{ duration: 0.5, repeat: Infinity, repeatType: 'reverse', repeatDelay: 0.5 }}
                         >
-                          Przykładowy
+                          Sample
                         </motion.span>
-                        {' '}tekst napisów
+                        {' '}caption text
                       </span>
                     ) : (
                       <motion.span
@@ -241,7 +241,7 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.3 }}
                       >
-                        Przykładowy tekst napisów
+                        Sample caption text
                       </motion.span>
                     )}
                   </motion.div>

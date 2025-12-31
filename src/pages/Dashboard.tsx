@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, LogOut, Video, Wand2, Clock, Plus, Image as ImageIcon, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { pl } from "date-fns/locale";
 
 interface Project {
   id: string;
@@ -123,9 +122,9 @@ const Dashboard = () => {
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                   <Video className="w-6 h-6 text-primary-foreground" />
                 </div>
-                <h3 className="text-xl font-heading font-semibold mb-2">Generuj wideo</h3>
+                <h3 className="text-xl font-heading font-semibold mb-2">Generate Video</h3>
                 <p className="text-muted-foreground">
-                  Twórz wideo AI z Runway ML
+                  Create AI videos with Runway ML
                 </p>
               </motion.div>
             </Link>
@@ -138,9 +137,9 @@ const Dashboard = () => {
                 <div className="w-12 h-12 rounded-xl bg-secondary/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                   <ImageIcon className="w-6 h-6 text-secondary" />
                 </div>
-                <h3 className="text-xl font-heading font-semibold mb-2">Generuj obraz</h3>
+                <h3 className="text-xl font-heading font-semibold mb-2">Generate Image</h3>
                 <p className="text-muted-foreground">
-                  Twórz obrazy AI z promptu lub zdjęcia
+                  Create AI images from prompts or photos
                 </p>
               </motion.div>
             </Link>
@@ -151,11 +150,11 @@ const Dashboard = () => {
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
                 <Clock className="w-5 h-5 text-muted-foreground" />
-                <h2 className="text-xl font-display font-semibold">Ostatnie projekty</h2>
+                <h2 className="text-xl font-display font-semibold">Recent Projects</h2>
               </div>
               {recentProjects.length > 0 && (
                 <Link to="/studio" className="text-sm text-primary hover:underline">
-                  Zobacz wszystkie
+                  View all
                 </Link>
               )}
             </div>
@@ -201,7 +200,7 @@ const Dashboard = () => {
                       <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
                         <p className="text-sm font-medium text-foreground truncate">{project.name}</p>
                         <p className="text-xs text-muted-foreground">
-                          {format(new Date(project.created_at), "d MMM", { locale: pl })}
+                          {format(new Date(project.created_at), "d MMM")}
                         </p>
                       </div>
                     </motion.div>
@@ -211,14 +210,14 @@ const Dashboard = () => {
             ) : (
               <div className="bg-card/30 backdrop-blur-sm rounded-2xl border border-border/50 p-12 text-center">
                 <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-medium mb-2">Brak projektów</h3>
+                <h3 className="text-lg font-medium mb-2">No projects yet</h3>
                 <p className="text-muted-foreground mb-6">
-                  Zacznij tworzyć, aby zobaczyć swoje projekty
+                  Start creating to see your projects here
                 </p>
                 <Link to="/studio">
                   <Button className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground font-semibold">
                     <Plus className="w-4 h-4 mr-2" />
-                    Przejdź do studia
+                    Go to Studio
                   </Button>
                 </Link>
               </div>

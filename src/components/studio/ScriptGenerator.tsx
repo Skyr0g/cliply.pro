@@ -29,12 +29,12 @@ interface ScriptGeneratorProps {
 }
 
 const TONES = [
-  { value: 'professional', label: 'Profesjonalny' },
-  { value: 'casual', label: 'Swobodny' },
-  { value: 'energetic', label: 'Energiczny' },
-  { value: 'educational', label: 'Edukacyjny' },
-  { value: 'inspiring', label: 'Inspirujący' },
-  { value: 'humorous', label: 'Humorystyczny' },
+  { value: 'professional', label: 'Professional' },
+  { value: 'casual', label: 'Casual' },
+  { value: 'energetic', label: 'Energetic' },
+  { value: 'educational', label: 'Educational' },
+  { value: 'inspiring', label: 'Inspiring' },
+  { value: 'humorous', label: 'Humorous' },
 ];
 
 export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps) => {
@@ -48,7 +48,7 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
 
   const handleGenerate = async () => {
     if (!topic.trim()) {
-      toast.error('Wprowadź temat skryptu');
+      toast.error('Please enter a script topic');
       return;
     }
 
@@ -59,7 +59,7 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
           topic,
           tone,
           duration: duration[0],
-          language: 'pl',
+          language: 'en',
         },
       });
 
@@ -69,9 +69,9 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
       onScriptChange(data.script);
       setWordCount(data.wordCount);
       setEstimatedDuration(data.estimatedDuration);
-      toast.success('Skrypt wygenerowany!');
+      toast.success('Script generated!');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Błąd generowania skryptu';
+      const message = err instanceof Error ? err.message : 'Failed to generate script';
       toast.error(message);
     } finally {
       setGenerating(false);
@@ -82,7 +82,7 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
     if (!script) return;
     await navigator.clipboard.writeText(script);
     setCopied(true);
-    toast.success('Skopiowano do schowka');
+    toast.success('Copied to clipboard');
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -99,18 +99,18 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
         <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
           <FileText className="w-4 h-4 text-primary" />
         </div>
-        <h3 className="font-semibold">Generator skryptu AI</h3>
+        <h3 className="font-semibold">AI Script Generator</h3>
       </div>
 
       {/* Topic input */}
       <div>
         <label className="text-sm font-medium mb-2 block text-muted-foreground">
-          Temat wideo
+          Video Topic
         </label>
         <Input
           value={topic}
           onChange={e => setTopic(e.target.value)}
-          placeholder="np. 5 trików produktywności, które zmienią Twoje życie"
+          placeholder="e.g. 5 productivity hacks that will change your life"
           className="bg-muted/50"
         />
       </div>
@@ -119,7 +119,7 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="text-sm font-medium mb-2 block text-muted-foreground">
-            Ton
+            Tone
           </label>
           <Select value={tone} onValueChange={setTone}>
             <SelectTrigger className="bg-muted/50">
@@ -137,7 +137,7 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
 
         <div>
           <label className="text-sm font-medium mb-2 block text-muted-foreground">
-            Długość: {duration[0]}s
+            Duration: {duration[0]}s
           </label>
           <Slider
             value={duration}
@@ -160,12 +160,12 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
         {generating ? (
           <>
             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            Generowanie...
+            Generating...
           </>
         ) : (
           <>
             <Wand2 className="w-4 h-4 mr-2" />
-            Wygeneruj skrypt
+            Generate Script
           </>
         )}
       </Button>
@@ -173,12 +173,12 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
       {/* Script editor */}
       <div className="relative">
         <label className="text-sm font-medium mb-2 block text-muted-foreground">
-          Skrypt do narracji
+          Narration Script
         </label>
         <Textarea
           value={script}
           onChange={e => handleScriptEdit(e.target.value)}
-          placeholder="Tutaj pojawi się wygenerowany skrypt lub wpisz własny..."
+          placeholder="Generated script will appear here or type your own..."
           rows={6}
           className="resize-none pr-10 bg-muted/50"
         />
@@ -205,7 +205,7 @@ export const ScriptGenerator = ({ script, onScriptChange }: ScriptGeneratorProps
             exit={{ opacity: 0, height: 0 }}
             className="flex items-center gap-4 text-sm text-muted-foreground"
           >
-            <span>{wordCount} słów</span>
+            <span>{wordCount} words</span>
             <span className="flex items-center gap-1">
               <Clock className="w-3 h-3" />
               ~{estimatedDuration}s

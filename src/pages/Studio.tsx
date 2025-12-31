@@ -62,7 +62,7 @@ const Studio = () => {
               className="text-muted-foreground hover:text-foreground"
             >
               <LogOut className="w-4 h-4 mr-2" />
-              Wyloguj
+              Sign out
             </Button>
           </div>
         </div>
@@ -82,7 +82,7 @@ const Studio = () => {
               )}
             >
               <Wand2 className="w-4 h-4" />
-              Twórz
+              Create
             </button>
             <button
               onClick={() => setActiveTab('library')}
@@ -94,7 +94,7 @@ const Studio = () => {
               )}
             >
               <FolderOpen className="w-4 h-4" />
-              Biblioteka
+              Library
             </button>
           </div>
         </div>
