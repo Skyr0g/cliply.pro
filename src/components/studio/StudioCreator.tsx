@@ -40,7 +40,7 @@ interface GenerationResult {
 }
 
 export const StudioCreator = () => {
-  const [contentType, setContentType] = useState<ContentType>('image');
+  const [contentType, setContentType] = useState<ContentType>('video');
   const [prompt, setPrompt] = useState('');
   const [sourceImage, setSourceImage] = useState<string | null>(null);
   const [selectedStyle, setSelectedStyle] = useState<Style | null>(null);
