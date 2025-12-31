@@ -232,18 +232,6 @@ export const StudioCreator = () => {
       {/* Content type selector */}
       <div className="flex gap-3">
         <button
-          onClick={() => setContentType('image')}
-          className={cn(
-            'flex-1 p-4 rounded-2xl border-2 flex items-center justify-center gap-3 transition-all',
-            contentType === 'image'
-              ? 'border-primary bg-primary/10 text-primary'
-              : 'border-border hover:border-primary/50 text-muted-foreground'
-          )}
-        >
-          <ImageIcon className="w-5 h-5" />
-          <span className="font-medium">Obraz</span>
-        </button>
-        <button
           onClick={() => setContentType('video')}
           className={cn(
             'flex-1 p-4 rounded-2xl border-2 flex items-center justify-center gap-3 transition-all',
@@ -254,6 +242,18 @@ export const StudioCreator = () => {
         >
           <Video className="w-5 h-5" />
           <span className="font-medium">Wideo</span>
+        </button>
+        <button
+          onClick={() => setContentType('image')}
+          className={cn(
+            'flex-1 p-4 rounded-2xl border-2 flex items-center justify-center gap-3 transition-all',
+            contentType === 'image'
+              ? 'border-primary bg-primary/10 text-primary'
+              : 'border-border hover:border-primary/50 text-muted-foreground'
+          )}
+        >
+          <ImageIcon className="w-5 h-5" />
+          <span className="font-medium">Obraz</span>
         </button>
       </div>
 
