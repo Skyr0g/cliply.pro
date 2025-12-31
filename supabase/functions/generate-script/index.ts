@@ -58,7 +58,7 @@ Pamiętaj:
 3. Zakończ wezwaniem do działania lub podsumowaniem
 4. Użyj ${wordCount} słów (około ${duration} sekund mówienia)`;
 
-    const response = await fetch("https://api.lovable.dev/v1/chat/completions", {
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${LOVABLE_API_KEY}`,
@@ -70,8 +70,6 @@ Pamiętaj:
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ],
-        max_tokens: 1000,
-        temperature: 0.7,
       }),
     });
 
