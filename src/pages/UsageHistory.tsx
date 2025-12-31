@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, LogOut, ArrowLeft, Coins, TrendingDown, Calendar, Filter } from "lucide-react";
+import { Sparkles, LogOut, ArrowLeft, Coins, TrendingDown, Calendar, Filter, CreditCard, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -21,8 +22,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
+import { CreditPackages } from "@/components/credits/CreditPackages";
 
 interface UsageLog {
   id: string;
@@ -56,14 +66,28 @@ const PROVIDER_COLORS: Record<string, string> = {
 const UsageHistory = () => {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [usageLogs, setUsageLogs] = useState<UsageLog[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [filter, setFilter] = useState<string>("all");
+  const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
   const [stats, setStats] = useState<UsageStats>({
     totalCreditsUsed: 0,
     totalTransactions: 0,
     averagePerTransaction: 0,
   });
+
+  // Handle payment success redirect
+  useEffect(() => {
+    const paymentStatus = searchParams.get("payment");
+    const credits = searchParams.get("credits");
+    
+    if (paymentStatus === "success") {
+      toast.success(`Payment successful! ${credits ? `${credits} credits` : "Credits"} will be added to your account shortly.`);
+      // Clear the URL params
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -141,6 +165,26 @@ const UsageHistory = () => {
 
           <div className="flex items-center gap-4">
             <CreditsDisplay />
+            <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="bg-gradient-primary hover:opacity-90">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Buy Credits
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <CreditCard className="w-5 h-5" />
+                    Purchase Credits
+                  </DialogTitle>
+                  <DialogDescription>
+                    Choose a credit package to continue creating amazing content
+                  </DialogDescription>
+                </DialogHeader>
+                <CreditPackages onPurchaseComplete={() => setPurchaseDialogOpen(false)} />
+              </DialogContent>
+            </Dialog>
             <span className="text-sm text-muted-foreground hidden sm:block">
               {user.email}
             </span>

@@ -3,10 +3,19 @@ import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, LogOut, Video, Clock, Plus, Image as ImageIcon, Play, History } from "lucide-react";
+import { Sparkles, LogOut, Video, Clock, Plus, Image as ImageIcon, Play, History, CreditCard } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
+import { CreditPackages } from "@/components/credits/CreditPackages";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 interface Project {
   id: string;
@@ -21,6 +30,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [recentProjects, setRecentProjects] = useState<Project[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
+  const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -81,6 +91,26 @@ const Dashboard = () => {
 
           <div className="flex items-center gap-4">
             <CreditsDisplay />
+            <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="bg-gradient-primary hover:opacity-90">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Buy Credits
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <CreditCard className="w-5 h-5" />
+                    Purchase Credits
+                  </DialogTitle>
+                  <DialogDescription>
+                    Choose a credit package to continue creating amazing content
+                  </DialogDescription>
+                </DialogHeader>
+                <CreditPackages onPurchaseComplete={() => setPurchaseDialogOpen(false)} />
+              </DialogContent>
+            </Dialog>
             <Link to="/usage">
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
                 <History className="w-4 h-4 mr-2" />
