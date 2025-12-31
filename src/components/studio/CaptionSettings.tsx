@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { 
   Select,
@@ -14,6 +14,7 @@ import {
   Palette
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export interface CaptionConfig {
   enabled: boolean;
@@ -167,48 +168,85 @@ export const CaptionSettings = ({ config, onChange }: CaptionSettingsProps) => {
               {/* Simulated video background */}
               <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiMyMjIiIGZpbGwtb3BhY2l0eT0iMC4zIj48cGF0aCBkPSJNMCAwaDIwdjIwSDB6Ii8+PHBhdGggZD0iTTIwIDIwaDIwdjIwSDIweiIvPjwvZz48L2c+PC9zdmc+')] opacity-50" />
               
-              {/* Caption container with position */}
-              <div 
-                className={cn(
-                  'absolute left-0 right-0 flex justify-center px-4 transition-all duration-300',
-                  config.position === 'top' && 'top-4',
-                  config.position === 'center' && 'top-1/2 -translate-y-1/2',
-                  config.position === 'bottom' && 'bottom-4'
-                )}
-              >
-                <div
+              {/* Caption container with animated position */}
+              <AnimatePresence mode="wait">
+                <motion.div 
+                  key={`${config.position}-${config.style}`}
+                  initial={{ opacity: 0, y: config.position === 'top' ? -20 : config.position === 'bottom' ? 20 : 0, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 25 }}
                   className={cn(
-                    'text-center transition-all duration-300 max-w-[90%]',
-                    config.style === 'bold' && 'font-bold',
-                    config.style === 'highlight' && 'bg-black/70 px-3 py-1.5 rounded-lg',
-                    config.style === 'karaoke' && 'font-bold',
-                    config.style === 'minimal' && 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]'
+                    'absolute left-0 right-0 flex justify-center px-4',
+                    config.position === 'top' && 'top-4',
+                    config.position === 'center' && 'top-1/2 -translate-y-1/2',
+                    config.position === 'bottom' && 'bottom-4'
                   )}
-                  style={{
-                    fontSize: `${Math.min(config.fontSize * 0.6, 20)}px`,
-                    color: config.color,
-                    textShadow: config.style === 'bold' 
-                      ? '2px 2px 4px rgba(0,0,0,0.9), -1px -1px 2px rgba(0,0,0,0.5)' 
-                      : config.style !== 'highlight' 
-                        ? '1px 1px 2px rgba(0,0,0,0.8)' 
-                        : 'none',
-                  }}
                 >
-                  {config.style === 'karaoke' ? (
-                    <span>
-                      <span style={{ color: config.color, opacity: 1 }}>Przykładowy </span>
-                      <span style={{ color: config.color, opacity: 0.4 }}>tekst napisów</span>
-                    </span>
-                  ) : config.style === 'highlight' ? (
-                    <span>
-                      <span className="bg-primary/80 px-1 rounded">Przykładowy</span>
-                      {' '}tekst napisów
-                    </span>
-                  ) : (
-                    'Przykładowy tekst napisów'
-                  )}
-                </div>
-              </div>
+                  <motion.div
+                    layout
+                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                    className={cn(
+                      'text-center max-w-[90%]',
+                      config.style === 'bold' && 'font-bold',
+                      config.style === 'highlight' && 'bg-black/70 px-3 py-1.5 rounded-lg',
+                      config.style === 'karaoke' && 'font-bold',
+                      config.style === 'minimal' && 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]'
+                    )}
+                    style={{
+                      fontSize: `${Math.min(config.fontSize * 0.6, 20)}px`,
+                      color: config.color,
+                      textShadow: config.style === 'bold' 
+                        ? '2px 2px 4px rgba(0,0,0,0.9), -1px -1px 2px rgba(0,0,0,0.5)' 
+                        : config.style !== 'highlight' 
+                          ? '1px 1px 2px rgba(0,0,0,0.8)' 
+                          : 'none',
+                    }}
+                  >
+                    {config.style === 'karaoke' ? (
+                      <span>
+                        <motion.span 
+                          initial={{ opacity: 0.4 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.8, repeat: Infinity, repeatType: 'reverse' }}
+                          style={{ color: config.color }}
+                        >
+                          Przykładowy
+                        </motion.span>
+                        {' '}
+                        <motion.span 
+                          initial={{ opacity: 1 }}
+                          animate={{ opacity: 0.4 }}
+                          transition={{ duration: 0.8, repeat: Infinity, repeatType: 'reverse' }}
+                          style={{ color: config.color }}
+                        >
+                          tekst napisów
+                        </motion.span>
+                      </span>
+                    ) : config.style === 'highlight' ? (
+                      <span>
+                        <motion.span 
+                          className="px-1 rounded"
+                          initial={{ backgroundColor: 'transparent' }}
+                          animate={{ backgroundColor: 'hsl(var(--primary) / 0.8)' }}
+                          transition={{ duration: 0.5, repeat: Infinity, repeatType: 'reverse', repeatDelay: 0.5 }}
+                        >
+                          Przykładowy
+                        </motion.span>
+                        {' '}tekst napisów
+                      </span>
+                    ) : (
+                      <motion.span
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        Przykładowy tekst napisów
+                      </motion.span>
+                    )}
+                  </motion.div>
+                </motion.div>
+              </AnimatePresence>
 
               {/* Video simulation overlay */}
               <div className="absolute bottom-2 right-2 text-xs text-white/50 font-mono">
