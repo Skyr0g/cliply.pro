@@ -93,7 +93,10 @@ const Dashboard = () => {
             <CreditsDisplay />
             <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
               <DialogTrigger asChild>
-                <Button size="sm" className="bg-gradient-to-r from-primary to-accent text-primary-foreground hover:opacity-90">
+                <Button 
+                  size="sm" 
+                  className="bg-gradient-to-r from-primary to-accent text-primary-foreground hover:opacity-90 shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all animate-pulse"
+                >
                   <Plus className="w-4 h-4 sm:mr-2" />
                   <span className="hidden sm:inline">Buy Credits</span>
                 </Button>
