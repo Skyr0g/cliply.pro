@@ -176,6 +176,68 @@ export type Database = {
         }
         Relationships: []
       }
+      usage_logs: {
+        Row: {
+          content_type: string
+          created_at: string
+          credits_used: number
+          id: string
+          project_id: string | null
+          provider: string
+          user_id: string
+        }
+        Insert: {
+          content_type?: string
+          created_at?: string
+          credits_used: number
+          id?: string
+          project_id?: string | null
+          provider: string
+          user_id: string
+        }
+        Update: {
+          content_type?: string
+          created_at?: string
+          credits_used?: number
+          id?: string
+          project_id?: string | null
+          provider?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_logs_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_credits: {
+        Row: {
+          balance: number
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
