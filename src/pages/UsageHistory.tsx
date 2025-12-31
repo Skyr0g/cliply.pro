@@ -1,0 +1,294 @@
+import { useEffect, useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Sparkles, LogOut, ArrowLeft, Coins, TrendingDown, Calendar, Filter } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
+
+interface UsageLog {
+  id: string;
+  provider: string;
+  content_type: string;
+  credits_used: number;
+  created_at: string;
+  project_id: string | null;
+}
+
+interface UsageStats {
+  totalCreditsUsed: number;
+  totalTransactions: number;
+  averagePerTransaction: number;
+}
+
+const PROVIDER_LABELS: Record<string, string> = {
+  runway: "Runway ML",
+  luma: "Luma AI",
+  kling: "Kling AI",
+  image: "Image Generation",
+};
+
+const PROVIDER_COLORS: Record<string, string> = {
+  runway: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  luma: "bg-purple-500/20 text-purple-400 border-purple-500/30",
+  kling: "bg-green-500/20 text-green-400 border-green-500/30",
+  image: "bg-orange-500/20 text-orange-400 border-orange-500/30",
+};
+
+const UsageHistory = () => {
+  const { user, loading, signOut } = useAuth();
+  const navigate = useNavigate();
+  const [usageLogs, setUsageLogs] = useState<UsageLog[]>([]);
+  const [logsLoading, setLogsLoading] = useState(true);
+  const [filter, setFilter] = useState<string>("all");
+  const [stats, setStats] = useState<UsageStats>({
+    totalCreditsUsed: 0,
+    totalTransactions: 0,
+    averagePerTransaction: 0,
+  });
+
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate("/auth");
+    }
+  }, [user, loading, navigate]);
+
+  useEffect(() => {
+    const loadUsageLogs = async () => {
+      if (!user) return;
+
+      let query = supabase
+        .from("usage_logs")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (filter !== "all") {
+        query = query.eq("provider", filter);
+      }
+
+      const { data, error } = await query;
+
+      if (!error && data) {
+        setUsageLogs(data);
+        
+        // Calculate stats
+        const totalCreditsUsed = data.reduce((sum, log) => sum + log.credits_used, 0);
+        const totalTransactions = data.length;
+        const averagePerTransaction = totalTransactions > 0 
+          ? Math.round(totalCreditsUsed / totalTransactions) 
+          : 0;
+        
+        setStats({
+          totalCreditsUsed,
+          totalTransactions,
+          averagePerTransaction,
+        });
+      }
+      setLogsLoading(false);
+    };
+
+    if (user) {
+      loadUsageLogs();
+    }
+  }, [user, filter]);
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-50">
+        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-background" />
+            </div>
+            <span className="text-xl font-display font-bold bg-gradient-primary bg-clip-text text-transparent">
+              Reely.ai
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-4">
+            <CreditsDisplay />
+            <span className="text-sm text-muted-foreground hidden sm:block">
+              {user.email}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSignOut}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign out
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main content */}
+      <main className="container mx-auto px-4 py-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          {/* Back button and title */}
+          <div className="mb-8">
+            <Link to="/dashboard">
+              <Button variant="ghost" size="sm" className="mb-4 -ml-2">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Dashboard
+              </Button>
+            </Link>
+            <h1 className="text-3xl md:text-4xl font-display font-bold mb-2">
+              Usage History
+            </h1>
+            <p className="text-muted-foreground text-lg">
+              Track your credit usage and transaction history
+            </p>
+          </div>
+
+          {/* Stats cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div className="bg-card/50 backdrop-blur-sm rounded-xl p-6 border border-border/50">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                  <TrendingDown className="w-5 h-5 text-primary" />
+                </div>
+                <span className="text-sm text-muted-foreground">Total Credits Used</span>
+              </div>
+              <p className="text-3xl font-bold">{stats.totalCreditsUsed}</p>
+            </div>
+
+            <div className="bg-card/50 backdrop-blur-sm rounded-xl p-6 border border-border/50">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-lg bg-secondary/20 flex items-center justify-center">
+                  <Calendar className="w-5 h-5 text-secondary" />
+                </div>
+                <span className="text-sm text-muted-foreground">Total Transactions</span>
+              </div>
+              <p className="text-3xl font-bold">{stats.totalTransactions}</p>
+            </div>
+
+            <div className="bg-card/50 backdrop-blur-sm rounded-xl p-6 border border-border/50">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
+                  <Coins className="w-5 h-5 text-accent" />
+                </div>
+                <span className="text-sm text-muted-foreground">Avg. per Transaction</span>
+              </div>
+              <p className="text-3xl font-bold">{stats.averagePerTransaction}</p>
+            </div>
+          </div>
+
+          {/* Filter and table */}
+          <div className="bg-card/30 backdrop-blur-sm rounded-2xl border border-border/50 overflow-hidden">
+            <div className="p-4 border-b border-border/50 flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Transaction Log</h2>
+              <div className="flex items-center gap-2">
+                <Filter className="w-4 h-4 text-muted-foreground" />
+                <Select value={filter} onValueChange={setFilter}>
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Filter by provider" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Providers</SelectItem>
+                    <SelectItem value="runway">Runway ML</SelectItem>
+                    <SelectItem value="luma">Luma AI</SelectItem>
+                    <SelectItem value="kling">Kling AI</SelectItem>
+                    <SelectItem value="image">Image Generation</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {logsLoading ? (
+              <div className="p-8 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : usageLogs.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date & Time</TableHead>
+                    <TableHead>Provider</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead className="text-right">Credits Used</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {usageLogs.map((log) => (
+                    <TableRow key={log.id}>
+                      <TableCell className="font-medium">
+                        {format(new Date(log.created_at), "MMM d, yyyy 'at' h:mm a")}
+                      </TableCell>
+                      <TableCell>
+                        <Badge 
+                          variant="outline" 
+                          className={PROVIDER_COLORS[log.provider] || ""}
+                        >
+                          {PROVIDER_LABELS[log.provider] || log.provider}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="capitalize">{log.content_type}</TableCell>
+                      <TableCell className="text-right">
+                        <span className="font-semibold text-destructive">-{log.credits_used}</span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <div className="p-12 text-center">
+                <Coins className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">No transactions yet</h3>
+                <p className="text-muted-foreground mb-6">
+                  Your usage history will appear here once you start generating content
+                </p>
+                <Link to="/studio">
+                  <Button className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground font-semibold">
+                    Go to Studio
+                  </Button>
+                </Link>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      </main>
+    </div>
+  );
+};
+
+export default UsageHistory;
