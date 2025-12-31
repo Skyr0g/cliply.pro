@@ -12,6 +12,8 @@ import { VideoWithNarration } from './VideoWithNarration';
 import { NarrationPanel } from './NarrationPanel';
 import { CaptionConfig } from './CaptionSettings';
 import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
+import { useCredits, CreditProvider } from '@/hooks/useCredits';
+import { PROVIDER_COSTS } from './CreditsDisplay';
 import { 
   Image as ImageIcon, 
   Video, 
@@ -19,7 +21,7 @@ import {
   Loader2,
   AlertCircle,
   Play,
-  Mic2
+  Coins
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -58,6 +60,7 @@ export const StudioCreator = () => {
   const [activeProvider, setActiveProvider] = useState<VideoProvider>('runway');
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const { checkCredits, deductCredits } = useCredits();
 
   // Clean up polling on unmount
   useEffect(() => {
@@ -69,10 +72,21 @@ export const StudioCreator = () => {
   }, []);
 
   const generateImage = async () => {
+    // Check credits first
+    const hasCredits = await checkCredits('image');
+    if (!hasCredits) return;
+
     setGenerating(true);
     setError(null);
 
     try {
+      // Deduct credits before generation
+      const deducted = await deductCredits('image');
+      if (!deducted) {
+        setGenerating(false);
+        return;
+      }
+
       const { data, error: fnError } = await supabase.functions.invoke('generate-image', {
         body: {
           prompt,
@@ -99,12 +113,23 @@ export const StudioCreator = () => {
   };
 
   const generateVideo = async () => {
+    // Check credits first
+    const hasCredits = await checkCredits(videoProvider as CreditProvider);
+    if (!hasCredits) return;
+
     setGenerating(true);
     setError(null);
     setVideoProgress(0);
     setActiveProvider(videoProvider);
 
     try {
+      // Deduct credits before generation
+      const deducted = await deductCredits(videoProvider as CreditProvider);
+      if (!deducted) {
+        setGenerating(false);
+        return;
+      }
+
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
         body: {
           prompt,
@@ -346,6 +371,10 @@ export const StudioCreator = () => {
               <>
                 <Sparkles className="w-5 h-5 mr-2" />
                 Generate {contentType === 'image' ? 'image' : 'video'}
+                <span className="ml-2 text-sm opacity-80 flex items-center gap-1">
+                  <Coins className="w-3.5 h-3.5" />
+                  {contentType === 'image' ? PROVIDER_COSTS.image : PROVIDER_COSTS[videoProvider]}
+                </span>
               </>
             )}
           </Button>

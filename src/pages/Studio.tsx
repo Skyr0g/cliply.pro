@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Sparkles, LogOut, Wand2, FolderOpen } from 'lucide-react';
 import { StudioCreator } from '@/components/studio/StudioCreator';
 import { ProjectLibrary } from '@/components/studio/ProjectLibrary';
+import { CreditsDisplay } from '@/components/studio/CreditsDisplay';
 import { cn } from '@/lib/utils';
-import { useEffect } from 'react';
 
 type Tab = 'create' | 'library';
 
@@ -52,6 +52,7 @@ const Studio = () => {
           </Link>
 
           <div className="flex items-center gap-4">
+            <CreditsDisplay />
             <span className="text-sm text-muted-foreground hidden sm:block">
               {user.email}
             </span>
