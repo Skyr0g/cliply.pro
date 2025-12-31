@@ -89,13 +89,13 @@ const Dashboard = () => {
             </span>
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <CreditsDisplay />
             <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" className="bg-gradient-primary hover:opacity-90">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Buy Credits
+                  <Plus className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Buy Credits</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-3xl">
@@ -111,23 +111,22 @@ const Dashboard = () => {
                 <CreditPackages onPurchaseComplete={() => setPurchaseDialogOpen(false)} />
               </DialogContent>
             </Dialog>
-            <Link to="/usage">
+            <Link to="/usage" className="hidden sm:block">
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
                 <History className="w-4 h-4 mr-2" />
                 Usage
               </Button>
             </Link>
-            <span className="text-sm text-muted-foreground hidden sm:block">
+            <span className="text-sm text-muted-foreground hidden lg:block">
               {user.email}
             </span>
             <Button
               variant="ghost"
-              size="sm"
+              size="icon"
               onClick={handleSignOut}
               className="text-muted-foreground hover:text-foreground"
             >
-              <LogOut className="w-4 h-4 mr-2" />
-              Sign out
+              <LogOut className="w-4 h-4" />
             </Button>
           </div>
         </div>
