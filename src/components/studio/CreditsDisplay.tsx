@@ -100,58 +100,63 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
   }
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            onClick={() => navigate('/usage')}
-            className={cn(
-              'flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all cursor-pointer',
-              'shadow-md backdrop-blur-sm',
-              'hover:scale-105 active:scale-95',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-              isLow
-                ? 'border-destructive/60 bg-card/70 text-destructive shadow-destructive/20 hover:bg-card/80 hover:shadow-destructive/35'
-                : 'border-primary/55 bg-card/70 text-primary shadow-primary/20 hover:bg-card/80 hover:shadow-primary/40',
-              className
+    <div className="flex flex-col items-center gap-1">
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => navigate('/usage')}
+              className={cn(
+                'flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all cursor-pointer',
+                'shadow-md backdrop-blur-sm',
+                'hover:scale-105 active:scale-95',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                isLow
+                  ? 'border-destructive/60 bg-card/70 text-destructive shadow-destructive/20 hover:bg-card/80 hover:shadow-destructive/35'
+                  : 'border-primary/55 bg-card/70 text-primary shadow-primary/20 hover:bg-card/80 hover:shadow-primary/40',
+                className
+              )}
+            >
+              {isLow ? (
+                <TrendingDown className="w-4 h-4" />
+              ) : (
+                <Coins className="w-4 h-4" />
+              )}
+              <span className="text-sm font-semibold">{balance ?? 0}</span>
+              <span className="text-xs opacity-70">credits</span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="max-w-[250px]">
+            <p className="font-medium mb-2">Credit Costs</p>
+            <div className="space-y-1 text-xs">
+              <div className="flex justify-between">
+                <span>Image generation</span>
+                <span className="font-mono">{PROVIDER_COSTS.image} credits</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Video (Runway)</span>
+                <span className="font-mono">{PROVIDER_COSTS.runway} credits</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Video (Luma)</span>
+                <span className="font-mono">{PROVIDER_COSTS.luma} credits</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Video (Kling)</span>
+                <span className="font-mono">{PROVIDER_COSTS.kling} credits</span>
+              </div>
+            </div>
+            {isLow && (
+              <p className="mt-2 text-destructive text-xs">
+                Low balance! Consider upgrading your plan.
+              </p>
             )}
-          >
-            {isLow ? (
-              <TrendingDown className="w-4 h-4" />
-            ) : (
-              <Coins className="w-4 h-4" />
-            )}
-            <span className="text-sm font-semibold">{balance ?? 0}</span>
-            <span className="text-xs opacity-70">credits</span>
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="max-w-[250px]">
-          <p className="font-medium mb-2">Credit Costs</p>
-          <div className="space-y-1 text-xs">
-            <div className="flex justify-between">
-              <span>Image generation</span>
-              <span className="font-mono">{PROVIDER_COSTS.image} credits</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Video (Runway)</span>
-              <span className="font-mono">{PROVIDER_COSTS.runway} credits</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Video (Luma)</span>
-              <span className="font-mono">{PROVIDER_COSTS.luma} credits</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Video (Kling)</span>
-              <span className="font-mono">{PROVIDER_COSTS.kling} credits</span>
-            </div>
-          </div>
-          {isLow && (
-            <p className="mt-2 text-destructive text-xs">
-              Low balance! Consider upgrading your plan.
-            </p>
-          )}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+      <span className="hidden md:block text-xs text-muted-foreground">
+        Kliknij aby zobaczyć Usage
+      </span>
+    </div>
   );
 };
