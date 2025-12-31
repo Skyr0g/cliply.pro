@@ -95,7 +95,7 @@ const Dashboard = () => {
               <DialogTrigger asChild>
                 <Button 
                   size="sm" 
-                  className="bg-gradient-to-r from-primary to-accent text-primary-foreground hover:opacity-90 shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all animate-pulse"
+                  className="bg-gradient-to-r from-primary to-accent text-primary-foreground shadow-lg shadow-primary/35 hover:shadow-primary/60 transition-all hover:brightness-110"
                 >
                   <Plus className="w-4 h-4 sm:mr-2" />
                   <span className="hidden sm:inline">Buy Credits</span>
