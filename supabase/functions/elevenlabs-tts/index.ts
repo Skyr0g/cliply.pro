@@ -41,7 +41,7 @@ serve(async (req) => {
     console.log("Generating TTS audio");
 
     const response = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
       {
         method: "POST",
         headers: {
@@ -51,7 +51,6 @@ serve(async (req) => {
         body: JSON.stringify({
           text,
           model_id: modelId,
-          output_format: "mp3_44100_128",
           voice_settings: {
             stability: 0.5,
             similarity_boost: 0.75,
@@ -61,6 +60,8 @@ serve(async (req) => {
         }),
       }
     );
+
+    console.log("ElevenLabs response status:", response.status);
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
