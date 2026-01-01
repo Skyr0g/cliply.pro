@@ -13,6 +13,7 @@ import {
   Heart,
   Star,
   Search,
+  Tag,
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -124,15 +125,17 @@ export const VideoCategorySelector = ({
   const [favorites, setFavorites] = useState<string[]>([]);
   const [dialogTab, setDialogTab] = useState<'all' | 'favorites'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   useEffect(() => {
     setFavorites(loadFavorites());
   }, []);
 
-  // Reset search when dialog closes
+  // Reset search and tags when dialog closes
   useEffect(() => {
     if (!showAllExamples) {
       setSearchQuery('');
+      setSelectedTags([]);
     }
   }, [showAllExamples]);
 
@@ -143,9 +146,32 @@ export const VideoCategorySelector = ({
     return allExamplesByCategory[selectedCategory] || [];
   }, [selectedCategory]);
 
+  // Extract all unique tags from examples
+  const allTags = useMemo(() => {
+    const tagSet = new Set<string>();
+    allExamples.forEach(ex => {
+      ex.tags?.forEach(tag => tagSet.add(tag));
+    });
+    return Array.from(tagSet).sort();
+  }, [allExamples]);
+
   const displayedExamples = useMemo(() => {
-    return searchExamples(allExamples, searchQuery);
-  }, [allExamples, searchQuery]);
+    let filtered = searchExamples(allExamples, searchQuery);
+    if (selectedTags.length > 0) {
+      filtered = filtered.filter(ex => 
+        selectedTags.some(tag => ex.tags?.includes(tag))
+      );
+    }
+    return filtered;
+  }, [allExamples, searchQuery, selectedTags]);
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags(prev => 
+      prev.includes(tag) 
+        ? prev.filter(t => t !== tag) 
+        : [...prev, tag]
+    );
+  };
 
   const previewExamples = useMemo(() => {
     return allExamples.slice(0, 3);
@@ -178,8 +204,14 @@ export const VideoCategorySelector = ({
   }, [allExamples, favorites]);
 
   const filteredFavorites = useMemo(() => {
-    return searchExamples(favoriteExamples, searchQuery);
-  }, [favoriteExamples, searchQuery]);
+    let filtered = searchExamples(favoriteExamples, searchQuery);
+    if (selectedTags.length > 0) {
+      filtered = filtered.filter(ex => 
+        selectedTags.some(tag => ex.tags?.includes(tag))
+      );
+    }
+    return filtered;
+  }, [favoriteExamples, searchQuery, selectedTags]);
 
   return (
     <div className="space-y-4">
@@ -331,6 +363,42 @@ export const VideoCategorySelector = ({
               </button>
             )}
           </div>
+
+          {/* Tag Filter Chips */}
+          {allTags.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Tag className="w-3.5 h-3.5" />
+                <span>Filter by tags</span>
+                {selectedTags.length > 0 && (
+                  <button
+                    onClick={() => setSelectedTags([])}
+                    className="text-primary hover:underline ml-auto"
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
+              <ScrollArea className="w-full">
+                <div className="flex gap-1.5 pb-2 flex-wrap max-h-20">
+                  {allTags.map(tag => (
+                    <button
+                      key={tag}
+                      onClick={() => toggleTag(tag)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-xs font-medium transition-all whitespace-nowrap",
+                        selectedTags.includes(tag)
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+          )}
           
           <Tabs value={dialogTab} onValueChange={(v) => setDialogTab(v as 'all' | 'favorites')} className="w-full">
             <TabsList className="mb-4">
@@ -345,13 +413,13 @@ export const VideoCategorySelector = ({
             </TabsList>
             
             <TabsContent value="all" className="mt-0">
-              <ScrollArea className="h-[calc(85vh-220px)] pr-4">
+              <ScrollArea className={cn("pr-4", selectedTags.length > 0 ? "h-[calc(85vh-300px)]" : "h-[calc(85vh-260px)]")}>
                 {displayedExamples.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16 text-center">
                     <Search className="w-12 h-12 text-muted-foreground/30 mb-4" />
                     <p className="text-muted-foreground text-sm">No examples found</p>
                     <p className="text-muted-foreground/70 text-xs mt-1">
-                      Try a different search term
+                      Try a different search term or tag
                     </p>
                   </div>
                 ) : (
@@ -415,22 +483,22 @@ export const VideoCategorySelector = ({
             </TabsContent>
             
             <TabsContent value="favorites" className="mt-0">
-              <ScrollArea className="h-[calc(85vh-220px)] pr-4">
-                {(searchQuery ? filteredFavorites : favoriteExamples).length === 0 ? (
+              <ScrollArea className={cn("pr-4", selectedTags.length > 0 ? "h-[calc(85vh-300px)]" : "h-[calc(85vh-260px)]")}>
+                {(searchQuery || selectedTags.length > 0 ? filteredFavorites : favoriteExamples).length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16 text-center">
                     <Heart className="w-12 h-12 text-muted-foreground/30 mb-4" />
                     <p className="text-muted-foreground text-sm">
-                      {searchQuery ? 'No matching favorites' : 'No favorites yet'}
+                      {searchQuery || selectedTags.length > 0 ? 'No matching favorites' : 'No favorites yet'}
                     </p>
                     <p className="text-muted-foreground/70 text-xs mt-1">
-                      {searchQuery 
-                        ? 'Try a different search term'
+                      {searchQuery || selectedTags.length > 0
+                        ? 'Try a different search term or tag'
                         : 'Click the heart icon on any example to save it here'}
                     </p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {(searchQuery ? filteredFavorites : favoriteExamples).map((example, index) => (
+                    {(searchQuery || selectedTags.length > 0 ? filteredFavorites : favoriteExamples).map((example, index) => (
                       <motion.button
                         key={example.id}
                         initial={{ opacity: 0, scale: 0.95 }}
