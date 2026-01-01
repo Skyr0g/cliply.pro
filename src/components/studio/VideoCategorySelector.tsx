@@ -17,7 +17,11 @@ import {
   X,
   Plus,
   Trash2,
-  User
+  User,
+  ArrowUpDown,
+  Clock,
+  SortAsc,
+  TrendingUp
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +33,13 @@ import {
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { 
   allExamplesByCategory, 
   searchExamples,
@@ -37,6 +48,8 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { CustomExampleForm } from './CustomExampleForm';
 import { toast } from '@/hooks/use-toast';
+
+type SortOption = 'default' | 'alphabetical' | 'popularity' | 'newest';
 
 export type VideoCategory = 
   | 'prompt-to-video' 
@@ -135,6 +148,7 @@ export const VideoCategorySelector = ({
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [customExamples, setCustomExamples] = useState<VideoExample[]>([]);
   const [isLoadingCustom, setIsLoadingCustom] = useState(false);
+  const [sortOption, setSortOption] = useState<SortOption>('default');
 
   const fetchCustomExamples = useCallback(async () => {
     if (!selectedCategory) return;
@@ -177,13 +191,48 @@ export const VideoCategorySelector = ({
     }
   }, [selectedCategory, fetchCustomExamples]);
 
-  // Reset search and tags when dialog closes
+  // Reset search, tags, and sort when dialog closes
   useEffect(() => {
     if (!showAllExamples) {
       setSearchQuery('');
       setSelectedTags([]);
+      setSortOption('default');
     }
   }, [showAllExamples]);
+
+  // Sort function for examples
+  const sortExamples = useCallback((examples: VideoExample[], sort: SortOption): VideoExample[] => {
+    if (sort === 'default') return examples;
+    
+    const sorted = [...examples];
+    switch (sort) {
+      case 'alphabetical':
+        return sorted.sort((a, b) => a.title.localeCompare(b.title));
+      case 'popularity':
+        // Sort by favorites first, then by title
+        return sorted.sort((a, b) => {
+          const aFav = favorites.includes(a.id) ? 1 : 0;
+          const bFav = favorites.includes(b.id) ? 1 : 0;
+          if (bFav !== aFav) return bFav - aFav;
+          return a.title.localeCompare(b.title);
+        });
+      case 'newest':
+        // For custom examples, sort by id (which contains timestamp info)
+        // For built-in examples, keep original order (already sorted by default)
+        return sorted.sort((a, b) => {
+          const aIsCustom = a.id.startsWith('custom-');
+          const bIsCustom = b.id.startsWith('custom-');
+          if (aIsCustom && bIsCustom) {
+            return b.id.localeCompare(a.id); // Newer first
+          }
+          if (aIsCustom) return -1; // Custom examples first
+          if (bIsCustom) return 1;
+          return 0;
+        });
+      default:
+        return sorted;
+    }
+  }, [favorites]);
 
   const selectedConfig = categories.find(c => c.id === selectedCategory);
 
@@ -208,8 +257,8 @@ export const VideoCategorySelector = ({
         selectedTags.some(tag => ex.tags?.includes(tag))
       );
     }
-    return filtered;
-  }, [allExamples, searchQuery, selectedTags]);
+    return sortExamples(filtered, sortOption);
+  }, [allExamples, searchQuery, selectedTags, sortOption, sortExamples]);
 
   const displayedCustomExamples = useMemo(() => {
     let filtered = searchExamples(customExamples, searchQuery);
@@ -218,8 +267,8 @@ export const VideoCategorySelector = ({
         selectedTags.some(tag => ex.tags?.includes(tag))
       );
     }
-    return filtered;
-  }, [customExamples, searchQuery, selectedTags]);
+    return sortExamples(filtered, sortOption);
+  }, [customExamples, searchQuery, selectedTags, sortOption, sortExamples]);
 
   const handleDeleteCustomExample = async (exampleId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -293,8 +342,8 @@ export const VideoCategorySelector = ({
         selectedTags.some(tag => ex.tags?.includes(tag))
       );
     }
-    return filtered;
-  }, [favoriteExamples, searchQuery, selectedTags]);
+    return sortExamples(filtered, sortOption);
+  }, [favoriteExamples, searchQuery, selectedTags, sortOption, sortExamples]);
 
   return (
     <div className="space-y-4">
@@ -427,24 +476,58 @@ export const VideoCategorySelector = ({
             </DialogTitle>
           </DialogHeader>
           
-          {/* Search Input */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search examples by title, description, or tags..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-10"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-muted transition-colors"
-              >
-                <X className="w-4 h-4 text-muted-foreground" />
-              </button>
-            )}
+          {/* Search and Sort Row */}
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search examples by title, description, or tags..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 pr-10"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-muted transition-colors"
+                >
+                  <X className="w-4 h-4 text-muted-foreground" />
+                </button>
+              )}
+            </div>
+            <Select value={sortOption} onValueChange={(v) => setSortOption(v as SortOption)}>
+              <SelectTrigger className="w-[160px]">
+                <ArrowUpDown className="w-4 h-4 mr-2 text-muted-foreground" />
+                <SelectValue placeholder="Sort by" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default">
+                  <div className="flex items-center gap-2">
+                    <ArrowUpDown className="w-3.5 h-3.5" />
+                    Default
+                  </div>
+                </SelectItem>
+                <SelectItem value="alphabetical">
+                  <div className="flex items-center gap-2">
+                    <SortAsc className="w-3.5 h-3.5" />
+                    Alphabetical
+                  </div>
+                </SelectItem>
+                <SelectItem value="popularity">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    Popularity
+                  </div>
+                </SelectItem>
+                <SelectItem value="newest">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-3.5 h-3.5" />
+                    Newest
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Tag Filter Chips */}
