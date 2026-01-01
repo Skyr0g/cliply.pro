@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { 
@@ -10,7 +10,8 @@ import {
   UserCircle,
   Sparkles,
   ChevronDown,
-  X
+  Heart,
+  Star
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export type VideoCategory = 
   | 'prompt-to-video' 
@@ -456,12 +458,33 @@ interface VideoCategorySelectorProps {
   onExampleSelect: (example: CategoryExample) => void;
 }
 
+const FAVORITES_STORAGE_KEY = 'video-example-favorites';
+
+const loadFavorites = (): string[] => {
+  try {
+    const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveFavorites = (favorites: string[]) => {
+  localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+};
+
 export const VideoCategorySelector = ({
   selectedCategory,
   onCategoryChange,
   onExampleSelect
 }: VideoCategorySelectorProps) => {
   const [showAllExamples, setShowAllExamples] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [dialogTab, setDialogTab] = useState<'all' | 'favorites'>('all');
+
+  useEffect(() => {
+    setFavorites(loadFavorites());
+  }, []);
 
   const selectedConfig = categories.find(c => c.id === selectedCategory);
 
@@ -474,9 +497,24 @@ export const VideoCategorySelector = ({
     setShowAllExamples(false);
   };
 
+  const toggleFavorite = (exampleId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFavorites(prev => {
+      const newFavorites = prev.includes(exampleId)
+        ? prev.filter(id => id !== exampleId)
+        : [...prev, exampleId];
+      saveFavorites(newFavorites);
+      return newFavorites;
+    });
+  };
+
+  const isFavorite = (exampleId: string) => favorites.includes(exampleId);
+
   const allExamples = selectedConfig 
     ? [...selectedConfig.examples, ...selectedConfig.extendedExamples]
     : [];
+
+  const favoriteExamples = allExamples.filter(ex => isFavorite(ex.id));
 
   return (
     <div className="space-y-4">
@@ -563,7 +601,20 @@ export const VideoCategorySelector = ({
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={(e) => toggleFavorite(example.id, e)}
+                        className="absolute top-1.5 right-1.5 z-10 p-1 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                      >
+                        <Heart 
+                          className={cn(
+                            "w-3.5 h-3.5 transition-colors",
+                            isFavorite(example.id) 
+                              ? "fill-red-500 text-red-500" 
+                              : "text-white/70 hover:text-white"
+                          )} 
+                        />
+                      </button>
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                         <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
                           <Sparkles className="w-5 h-5 text-primary-foreground" />
                         </div>
@@ -595,42 +646,125 @@ export const VideoCategorySelector = ({
               )}
             </DialogTitle>
           </DialogHeader>
-          <ScrollArea className="h-[calc(85vh-120px)] pr-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {allExamples.map((example, index) => (
-                <motion.button
-                  key={example.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.02 }}
-                  onClick={() => handleExampleClick(example)}
-                  className="group relative overflow-hidden rounded-lg border border-border hover:border-primary transition-all text-left"
-                >
-                  <div className="aspect-video relative">
-                    <img
-                      src={example.thumbnail}
-                      alt={example.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
-                        <Sparkles className="w-5 h-5 text-primary-foreground" />
+          <Tabs value={dialogTab} onValueChange={(v) => setDialogTab(v as 'all' | 'favorites')} className="w-full">
+            <TabsList className="mb-4">
+              <TabsTrigger value="all" className="gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                All Examples
+              </TabsTrigger>
+              <TabsTrigger value="favorites" className="gap-1.5">
+                <Star className="w-3.5 h-3.5" />
+                Favorites ({favoriteExamples.length})
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="all" className="mt-0">
+              <ScrollArea className="h-[calc(85vh-180px)] pr-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {allExamples.map((example, index) => (
+                    <motion.button
+                      key={example.id}
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: index * 0.02 }}
+                      onClick={() => handleExampleClick(example)}
+                      className="group relative overflow-hidden rounded-lg border border-border hover:border-primary transition-all text-left"
+                    >
+                      <div className="aspect-video relative">
+                        <img
+                          src={example.thumbnail}
+                          alt={example.title}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                        <button
+                          onClick={(e) => toggleFavorite(example.id, e)}
+                          className="absolute top-1.5 right-1.5 z-10 p-1.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                        >
+                          <Heart 
+                            className={cn(
+                              "w-4 h-4 transition-colors",
+                              isFavorite(example.id) 
+                                ? "fill-red-500 text-red-500" 
+                                : "text-white/70 hover:text-white"
+                            )} 
+                          />
+                        </button>
+                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                          <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
+                            <Sparkles className="w-5 h-5 text-primary-foreground" />
+                          </div>
+                        </div>
+                        <div className="absolute bottom-0 left-0 right-0 p-2">
+                          <p className="text-white text-xs font-medium truncate">
+                            {example.title}
+                          </p>
+                          <p className="text-white/70 text-[10px] truncate">
+                            {example.description}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="absolute bottom-0 left-0 right-0 p-2">
-                      <p className="text-white text-xs font-medium truncate">
-                        {example.title}
-                      </p>
-                      <p className="text-white/70 text-[10px] truncate">
-                        {example.description}
-                      </p>
-                    </div>
+                    </motion.button>
+                  ))}
+                </div>
+              </ScrollArea>
+            </TabsContent>
+            
+            <TabsContent value="favorites" className="mt-0">
+              <ScrollArea className="h-[calc(85vh-180px)] pr-4">
+                {favoriteExamples.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-16 text-center">
+                    <Heart className="w-12 h-12 text-muted-foreground/30 mb-4" />
+                    <p className="text-muted-foreground text-sm">No favorites yet</p>
+                    <p className="text-muted-foreground/70 text-xs mt-1">
+                      Click the heart icon on any example to save it here
+                    </p>
                   </div>
-                </motion.button>
-              ))}
-            </div>
-          </ScrollArea>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {favoriteExamples.map((example, index) => (
+                      <motion.button
+                        key={example.id}
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: index * 0.02 }}
+                        onClick={() => handleExampleClick(example)}
+                        className="group relative overflow-hidden rounded-lg border border-border hover:border-primary transition-all text-left"
+                      >
+                        <div className="aspect-video relative">
+                          <img
+                            src={example.thumbnail}
+                            alt={example.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                          <button
+                            onClick={(e) => toggleFavorite(example.id, e)}
+                            className="absolute top-1.5 right-1.5 z-10 p-1.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                          >
+                            <Heart className="w-4 h-4 fill-red-500 text-red-500" />
+                          </button>
+                          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                            <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
+                              <Sparkles className="w-5 h-5 text-primary-foreground" />
+                            </div>
+                          </div>
+                          <div className="absolute bottom-0 left-0 right-0 p-2">
+                            <p className="text-white text-xs font-medium truncate">
+                              {example.title}
+                            </p>
+                            <p className="text-white/70 text-[10px] truncate">
+                              {example.description}
+                            </p>
+                          </div>
+                        </div>
+                      </motion.button>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
     </div>
