@@ -154,9 +154,6 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
-      <span className="hidden md:block text-xs text-muted-foreground">
-        Kliknij aby zobaczyć Usage
-      </span>
     </div>
   );
 };
