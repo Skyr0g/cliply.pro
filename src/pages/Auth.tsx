@@ -272,12 +272,13 @@ const Auth = () => {
 
               <Button
                 type="submit"
-                className="w-full bg-gradient-primary hover:opacity-90 text-background font-semibold"
+                variant="glow"
+                className="w-full font-semibold"
                 disabled={isLoading}
               >
                 {isLoading ? (
                   <div className="flex items-center gap-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-background"></div>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current"></div>
                     {isLogin ? "Signing in..." : "Creating account..."}
                   </div>
                 ) : (
