@@ -33,6 +33,7 @@ import {
   allImageExamplesByCategory,
   searchImageExamples,
 } from '@/data/imageExamplesDatabase';
+import { CustomImageExampleForm } from './CustomImageExampleForm';
 
 export type { ImageCategory, ImageExample };
 export { imageCategoryLabels };
@@ -85,6 +86,7 @@ export const ImageCategorySelector = ({
   const [customExamples, setCustomExamples] = useState<CustomExample[]>([]);
   const [sortOption, setSortOption] = useState<SortOption>('default');
   const [previewExample, setPreviewExample] = useState<ImageExample | CustomExample | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
 
   // Load favorites from localStorage
   useEffect(() => {
@@ -120,6 +122,29 @@ export const ImageCategorySelector = ({
     };
 
     loadCustomExamples();
+  }, []);
+
+  const refreshCustomExamples = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data, error } = await supabase
+      .from('custom_video_examples')
+      .select('*')
+      .eq('user_id', user.id)
+      .like('category', 'image-%')
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      setCustomExamples(data.map(item => ({
+        id: item.id,
+        title: item.title,
+        description: item.description,
+        prompt: item.prompt || '',
+        tags: item.tags || [],
+        category: item.category,
+      })));
+    }
   }, []);
 
   const toggleFavorite = useCallback((exampleId: string) => {
@@ -312,6 +337,16 @@ export const ImageCategorySelector = ({
             >
               <Star className="w-3.5 h-3.5" />
               My Examples ({customExamples.length})
+            </Button>
+            <div className="flex-1" />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowCreateForm(true)}
+              className="flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create
             </Button>
           </div>
 
@@ -551,6 +586,16 @@ export const ImageCategorySelector = ({
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Custom Example Form */}
+      {dialogCategory && (
+        <CustomImageExampleForm
+          open={showCreateForm}
+          onOpenChange={setShowCreateForm}
+          category={dialogCategory}
+          onSuccess={refreshCustomExamples}
+        />
+      )}
     </div>
   );
 };
