@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { 
@@ -14,7 +14,10 @@ import {
   Star,
   Search,
   Tag,
-  X
+  X,
+  Plus,
+  Trash2,
+  User
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +34,9 @@ import {
   searchExamples,
   type VideoExample 
 } from '@/data/videoExamplesDatabase';
+import { supabase } from '@/integrations/supabase/client';
+import { CustomExampleForm } from './CustomExampleForm';
+import { toast } from '@/hooks/use-toast';
 
 export type VideoCategory = 
   | 'prompt-to-video' 
@@ -123,13 +129,53 @@ export const VideoCategorySelector = ({
 }: VideoCategorySelectorProps) => {
   const [showAllExamples, setShowAllExamples] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [dialogTab, setDialogTab] = useState<'all' | 'favorites'>('all');
+  const [dialogTab, setDialogTab] = useState<'all' | 'favorites' | 'custom'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [showCustomForm, setShowCustomForm] = useState(false);
+  const [customExamples, setCustomExamples] = useState<VideoExample[]>([]);
+  const [isLoadingCustom, setIsLoadingCustom] = useState(false);
+
+  const fetchCustomExamples = useCallback(async () => {
+    if (!selectedCategory) return;
+    
+    setIsLoadingCustom(true);
+    try {
+      const { data, error } = await supabase
+        .from('custom_video_examples')
+        .select('*')
+        .eq('category', selectedCategory)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const mapped: VideoExample[] = (data || []).map(ex => ({
+        id: `custom-${ex.id}`,
+        title: ex.title,
+        description: ex.description,
+        thumbnail: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&h=200&fit=crop',
+        prompt: ex.prompt || undefined,
+        script: ex.script || undefined,
+        tags: ex.tags || []
+      }));
+
+      setCustomExamples(mapped);
+    } catch (error) {
+      console.error('Error fetching custom examples:', error);
+    } finally {
+      setIsLoadingCustom(false);
+    }
+  }, [selectedCategory]);
 
   useEffect(() => {
     setFavorites(loadFavorites());
   }, []);
+
+  useEffect(() => {
+    if (selectedCategory) {
+      fetchCustomExamples();
+    }
+  }, [selectedCategory, fetchCustomExamples]);
 
   // Reset search and tags when dialog closes
   useEffect(() => {
@@ -146,14 +192,14 @@ export const VideoCategorySelector = ({
     return allExamplesByCategory[selectedCategory] || [];
   }, [selectedCategory]);
 
-  // Extract all unique tags from examples
+  // Extract all unique tags from examples (including custom)
   const allTags = useMemo(() => {
     const tagSet = new Set<string>();
-    allExamples.forEach(ex => {
+    [...allExamples, ...customExamples].forEach(ex => {
       ex.tags?.forEach(tag => tagSet.add(tag));
     });
     return Array.from(tagSet).sort();
-  }, [allExamples]);
+  }, [allExamples, customExamples]);
 
   const displayedExamples = useMemo(() => {
     let filtered = searchExamples(allExamples, searchQuery);
@@ -164,6 +210,43 @@ export const VideoCategorySelector = ({
     }
     return filtered;
   }, [allExamples, searchQuery, selectedTags]);
+
+  const displayedCustomExamples = useMemo(() => {
+    let filtered = searchExamples(customExamples, searchQuery);
+    if (selectedTags.length > 0) {
+      filtered = filtered.filter(ex => 
+        selectedTags.some(tag => ex.tags?.includes(tag))
+      );
+    }
+    return filtered;
+  }, [customExamples, searchQuery, selectedTags]);
+
+  const handleDeleteCustomExample = async (exampleId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const dbId = exampleId.replace('custom-', '');
+    
+    try {
+      const { error } = await supabase
+        .from('custom_video_examples')
+        .delete()
+        .eq('id', dbId);
+
+      if (error) throw error;
+
+      setCustomExamples(prev => prev.filter(ex => ex.id !== exampleId));
+      toast({
+        title: "Example deleted",
+        description: "Your custom example has been removed."
+      });
+    } catch (error) {
+      console.error('Error deleting example:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete example.",
+        variant: "destructive"
+      });
+    }
+  };
 
   const toggleTag = (tag: string) => {
     setSelectedTags(prev => 
@@ -400,15 +483,19 @@ export const VideoCategorySelector = ({
             </div>
           )}
           
-          <Tabs value={dialogTab} onValueChange={(v) => setDialogTab(v as 'all' | 'favorites')} className="w-full">
+          <Tabs value={dialogTab} onValueChange={(v) => setDialogTab(v as 'all' | 'favorites' | 'custom')} className="w-full">
             <TabsList className="mb-4">
               <TabsTrigger value="all" className="gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                All Examples {searchQuery && `(${displayedExamples.length})`}
+                All {searchQuery && `(${displayedExamples.length})`}
               </TabsTrigger>
               <TabsTrigger value="favorites" className="gap-1.5">
                 <Star className="w-3.5 h-3.5" />
-                Favorites ({searchQuery ? filteredFavorites.length : favoriteExamples.length})
+                Favorites ({searchQuery || selectedTags.length > 0 ? filteredFavorites.length : favoriteExamples.length})
+              </TabsTrigger>
+              <TabsTrigger value="custom" className="gap-1.5">
+                <User className="w-3.5 h-3.5" />
+                My Examples ({displayedCustomExamples.length})
               </TabsTrigger>
             </TabsList>
             
@@ -548,9 +635,98 @@ export const VideoCategorySelector = ({
                 )}
               </ScrollArea>
             </TabsContent>
+            
+            <TabsContent value="custom" className="mt-0">
+              <div className="mb-3">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowCustomForm(true)}
+                  className="gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Custom Example
+                </Button>
+              </div>
+              <ScrollArea className={cn("pr-4", selectedTags.length > 0 ? "h-[calc(85vh-340px)]" : "h-[calc(85vh-300px)]")}>
+                {isLoadingCustom ? (
+                  <div className="flex items-center justify-center py-16">
+                    <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
+                  </div>
+                ) : displayedCustomExamples.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-16 text-center">
+                    <User className="w-12 h-12 text-muted-foreground/30 mb-4" />
+                    <p className="text-muted-foreground text-sm">
+                      {searchQuery || selectedTags.length > 0 ? 'No matching examples' : 'No custom examples yet'}
+                    </p>
+                    <p className="text-muted-foreground/70 text-xs mt-1">
+                      {searchQuery || selectedTags.length > 0
+                        ? 'Try a different search term or tag'
+                        : 'Create your own reusable prompts and scripts'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {displayedCustomExamples.map((example, index) => (
+                      <motion.button
+                        key={example.id}
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: Math.min(index * 0.01, 0.3) }}
+                        onClick={() => handleExampleClick(example)}
+                        className="group relative overflow-hidden rounded-lg border border-border hover:border-primary transition-all text-left"
+                      >
+                        <div className="aspect-video relative bg-gradient-to-br from-primary/20 to-primary/5">
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <User className="w-8 h-8 text-primary/40" />
+                          </div>
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                          <button
+                            onClick={(e) => handleDeleteCustomExample(example.id, e)}
+                            className="absolute top-1.5 right-1.5 z-10 p-1.5 rounded-full bg-black/40 hover:bg-destructive/80 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4 text-white/70 hover:text-white" />
+                          </button>
+                          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                            <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
+                              <Sparkles className="w-5 h-5 text-primary-foreground" />
+                            </div>
+                          </div>
+                          <div className="absolute bottom-0 left-0 right-0 p-2">
+                            <p className="text-white text-xs font-medium truncate">
+                              {example.title}
+                            </p>
+                            <p className="text-white/70 text-[10px] truncate">
+                              {example.description}
+                            </p>
+                          </div>
+                        </div>
+                        {example.tags && example.tags.length > 0 && (
+                          <div className="absolute top-1.5 left-1.5 flex gap-1 max-w-[60%] overflow-hidden">
+                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-black/50 text-white/80 truncate">
+                              {example.tags[0]}
+                            </span>
+                          </div>
+                        )}
+                      </motion.button>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </TabsContent>
           </Tabs>
         </DialogContent>
       </Dialog>
+
+      {/* Custom Example Form */}
+      {selectedCategory && (
+        <CustomExampleForm
+          open={showCustomForm}
+          onOpenChange={setShowCustomForm}
+          category={selectedCategory}
+          onSuccess={fetchCustomExamples}
+        />
+      )}
     </div>
   );
 };

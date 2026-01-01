@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      custom_video_examples: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          prompt: string | null
+          script: string | null
+          tags: string[] | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          id?: string
+          prompt?: string | null
+          script?: string | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          prompt?: string | null
+          script?: string | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       folders: {
         Row: {
           created_at: string
