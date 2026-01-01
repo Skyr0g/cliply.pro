@@ -21,7 +21,9 @@ import {
   ArrowUpDown,
   Clock,
   SortAsc,
-  TrendingUp
+  TrendingUp,
+  Eye,
+  Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -149,6 +151,7 @@ export const VideoCategorySelector = ({
   const [customExamples, setCustomExamples] = useState<VideoExample[]>([]);
   const [isLoadingCustom, setIsLoadingCustom] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('default');
+  const [previewExample, setPreviewExample] = useState<VideoExample | null>(null);
 
   const fetchCustomExamples = useCallback(async () => {
     if (!selectedCategory) return;
@@ -314,8 +317,15 @@ export const VideoCategorySelector = ({
   };
 
   const handleExampleClick = (example: VideoExample) => {
-    onExampleSelect(example);
-    setShowAllExamples(false);
+    setPreviewExample(example);
+  };
+
+  const handleConfirmSelect = () => {
+    if (previewExample) {
+      onExampleSelect(previewExample);
+      setPreviewExample(null);
+      setShowAllExamples(false);
+    }
   };
 
   const toggleFavorite = (exampleId: string, e: React.MouseEvent) => {
@@ -810,6 +820,95 @@ export const VideoCategorySelector = ({
           onSuccess={fetchCustomExamples}
         />
       )}
+
+      {/* Example Preview Modal */}
+      <Dialog open={!!previewExample} onOpenChange={(open) => !open && setPreviewExample(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="w-5 h-5 text-primary" />
+              Preview Example
+            </DialogTitle>
+          </DialogHeader>
+          
+          {previewExample && (
+            <div className="space-y-4">
+              {/* Thumbnail and Title */}
+              <div className="relative rounded-lg overflow-hidden">
+                {previewExample.id.startsWith('custom-') ? (
+                  <div className="aspect-video bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                    <User className="w-16 h-16 text-primary/40" />
+                  </div>
+                ) : (
+                  <img
+                    src={previewExample.thumbnail}
+                    alt={previewExample.title}
+                    className="w-full aspect-video object-cover"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 p-4">
+                  <h3 className="text-white text-lg font-semibold">{previewExample.title}</h3>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="space-y-1">
+                <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
+                <p className="text-sm text-foreground">{previewExample.description}</p>
+              </div>
+
+              {/* Tags */}
+              {previewExample.tags && previewExample.tags.length > 0 && (
+                <div className="space-y-1">
+                  <h4 className="text-sm font-medium text-muted-foreground">Tags</h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {previewExample.tags.map(tag => (
+                      <span
+                        key={tag}
+                        className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Prompt */}
+              {previewExample.prompt && (
+                <div className="space-y-1">
+                  <h4 className="text-sm font-medium text-muted-foreground">Prompt</h4>
+                  <div className="bg-muted/50 rounded-lg p-3 max-h-32 overflow-y-auto">
+                    <p className="text-sm text-foreground whitespace-pre-wrap">{previewExample.prompt}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Script */}
+              {previewExample.script && (
+                <div className="space-y-1">
+                  <h4 className="text-sm font-medium text-muted-foreground">Script</h4>
+                  <div className="bg-muted/50 rounded-lg p-3 max-h-40 overflow-y-auto">
+                    <p className="text-sm text-foreground whitespace-pre-wrap">{previewExample.script}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setPreviewExample(null)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleConfirmSelect} className="gap-1.5">
+                  <Check className="w-4 h-4" />
+                  Use This Example
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
