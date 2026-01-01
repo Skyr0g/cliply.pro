@@ -13,6 +13,7 @@ import { NarrationPanel } from './NarrationPanel';
 import { CaptionConfig } from './CaptionSettings';
 import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
 import { VideoCategorySelector, VideoCategory, CategoryExample } from './VideoCategorySelector';
+import { ImageCategorySelector, ImageCategory, CategoryImageExample } from './ImageCategorySelector';
 import { useCredits, CreditProvider } from '@/hooks/useCredits';
 import { PROVIDER_COSTS } from './CreditsDisplay';
 import { 
@@ -46,6 +47,7 @@ interface GenerationResult {
 export const StudioCreator = () => {
   const [contentType, setContentType] = useState<ContentType>('video');
   const [videoCategory, setVideoCategory] = useState<VideoCategory | null>('prompt-to-video');
+  const [imageCategory, setImageCategory] = useState<ImageCategory | null>(null);
   const [prompt, setPrompt] = useState('');
   const [sourceImage, setSourceImage] = useState<string | null>(null);
   const [selectedStyle, setSelectedStyle] = useState<Style | null>(null);
@@ -64,12 +66,19 @@ export const StudioCreator = () => {
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const { checkCredits, deductCredits } = useCredits();
 
-  const handleExampleSelect = (example: CategoryExample) => {
+  const handleVideoExampleSelect = (example: CategoryExample) => {
     if (example.prompt) {
       setPrompt(example.prompt);
     }
     if (example.script) {
       setPrompt(example.script);
+    }
+    toast.success(`Example "${example.title}" loaded`);
+  };
+
+  const handleImageExampleSelect = (example: CategoryImageExample) => {
+    if (example.prompt) {
+      setPrompt(example.prompt);
     }
     toast.success(`Example "${example.title}" loaded`);
   };
@@ -307,7 +316,16 @@ export const StudioCreator = () => {
             <VideoCategorySelector
               selectedCategory={videoCategory}
               onCategoryChange={setVideoCategory}
-              onExampleSelect={handleExampleSelect}
+              onExampleSelect={handleVideoExampleSelect}
+            />
+          )}
+
+          {/* Image Category Selector - for image only */}
+          {contentType === 'image' && (
+            <ImageCategorySelector
+              selectedCategory={imageCategory}
+              onCategoryChange={setImageCategory}
+              onExampleSelect={handleImageExampleSelect}
             />
           )}
 
