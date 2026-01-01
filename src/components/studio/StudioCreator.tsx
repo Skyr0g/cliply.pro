@@ -12,6 +12,7 @@ import { VideoWithNarration } from './VideoWithNarration';
 import { NarrationPanel } from './NarrationPanel';
 import { CaptionConfig } from './CaptionSettings';
 import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
+import { VideoCategorySelector, VideoCategory, CategoryExample } from './VideoCategorySelector';
 import { useCredits, CreditProvider } from '@/hooks/useCredits';
 import { PROVIDER_COSTS } from './CreditsDisplay';
 import { 
@@ -44,6 +45,7 @@ interface GenerationResult {
 
 export const StudioCreator = () => {
   const [contentType, setContentType] = useState<ContentType>('video');
+  const [videoCategory, setVideoCategory] = useState<VideoCategory | null>('prompt-to-video');
   const [prompt, setPrompt] = useState('');
   const [sourceImage, setSourceImage] = useState<string | null>(null);
   const [selectedStyle, setSelectedStyle] = useState<Style | null>(null);
@@ -61,6 +63,16 @@ export const StudioCreator = () => {
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const { checkCredits, deductCredits } = useCredits();
+
+  const handleExampleSelect = (example: CategoryExample) => {
+    if (example.prompt) {
+      setPrompt(example.prompt);
+    }
+    if (example.script) {
+      setPrompt(example.script);
+    }
+    toast.success(`Example "${example.title}" loaded`);
+  };
 
   // Clean up polling on unmount
   useEffect(() => {
@@ -290,10 +302,21 @@ export const StudioCreator = () => {
       <div className="grid lg:grid-cols-2 gap-8">
         {/* Left column - inputs */}
         <div className="space-y-6">
+          {/* Video Category Selector - for video only */}
+          {contentType === 'video' && (
+            <VideoCategorySelector
+              selectedCategory={videoCategory}
+              onCategoryChange={setVideoCategory}
+              onExampleSelect={handleExampleSelect}
+            />
+          )}
+
           {/* Prompt input */}
           <div>
             <label className="text-sm font-medium mb-2 block">
-              Describe what you want to generate
+              {videoCategory === 'script-to-video' 
+                ? 'Enter your script' 
+                : 'Describe what you want to generate'}
             </label>
             <Textarea
               value={prompt}
@@ -301,7 +324,11 @@ export const StudioCreator = () => {
               placeholder={
                 contentType === 'image'
                   ? 'e.g. Portrait of a woman in cyberpunk style, neon lights, rainy city in background...'
-                  : 'e.g. Camera flies over a city at sunset, golden light reflects off skyscrapers...'
+                  : videoCategory === 'script-to-video'
+                    ? 'Write your script here. This will be converted into a narrated video...'
+                    : videoCategory === 'music-to-video'
+                      ? 'Describe the visual style you want to create for your music...'
+                      : 'e.g. Camera flies over a city at sunset, golden light reflects off skyscrapers...'
               }
               rows={4}
               className="resize-none"
