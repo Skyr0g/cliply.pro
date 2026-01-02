@@ -1,3 +1,4 @@
+import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Navbar } from '@/components/landing/Navbar';
 import { Footer } from '@/components/landing/Footer';
@@ -9,17 +10,19 @@ import {
   Sparkles, 
   Zap,
   FileText,
-  Music,
-  User,
   Palette,
   FolderOpen,
   CreditCard,
   Shield,
   Globe,
   Layers,
-  ArrowRight
+  ArrowRight,
+  Download,
+  FileDown,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 
 const features = [
@@ -158,6 +161,122 @@ const pricingTiers = [
 ];
 
 const Documentation = () => {
+  const [exporting, setExporting] = useState<string | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const downloadMarkdown = async () => {
+    setExporting('md');
+    try {
+      const response = await fetch('/docs/reely-documentation.md');
+      const text = await response.text();
+      const blob = new Blob([text], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Reely-Dokumentacja.md';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('Pobrano plik Markdown');
+    } catch (error) {
+      toast.error('Błąd podczas pobierania');
+    }
+    setExporting(null);
+  };
+
+  const downloadPDF = async () => {
+    setExporting('pdf');
+    try {
+      const html2pdf = (await import('html2pdf.js')).default;
+      const element = contentRef.current;
+      if (!element) return;
+      
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: 'Reely-Dokumentacja.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+      
+      await html2pdf().set(opt).from(element).save();
+      toast.success('Pobrano plik PDF');
+    } catch (error) {
+      console.error('PDF error:', error);
+      toast.error('Błąd podczas generowania PDF');
+    }
+    setExporting(null);
+  };
+
+  const downloadWord = async () => {
+    setExporting('docx');
+    try {
+      const response = await fetch('/docs/reely-documentation.md');
+      const markdown = await response.text();
+      
+      // Convert markdown to HTML-like content for Word
+      const htmlContent = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" 
+              xmlns:w="urn:schemas-microsoft-com:office:word" 
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8">
+          <title>Reely.ai - Dokumentacja</title>
+          <style>
+            body { font-family: Calibri, sans-serif; font-size: 11pt; line-height: 1.5; }
+            h1 { font-size: 24pt; color: #7c3aed; margin-top: 24pt; }
+            h2 { font-size: 18pt; color: #7c3aed; margin-top: 18pt; border-bottom: 1px solid #e5e7eb; padding-bottom: 6pt; }
+            h3 { font-size: 14pt; color: #1f2937; margin-top: 14pt; }
+            table { border-collapse: collapse; width: 100%; margin: 12pt 0; }
+            th, td { border: 1px solid #d1d5db; padding: 8pt; text-align: left; }
+            th { background-color: #f3f4f6; font-weight: bold; }
+            ul, ol { margin-left: 20pt; }
+            li { margin: 4pt 0; }
+            strong { font-weight: bold; }
+            code { background-color: #f3f4f6; padding: 2pt 4pt; font-family: Consolas, monospace; }
+          </style>
+        </head>
+        <body>
+          ${markdown
+            .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+            .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+            .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/^- (.*$)/gm, '<li>$1</li>')
+            .replace(/^(\d+)\. (.*$)/gm, '<li>$2</li>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\|(.+)\|/g, (match) => {
+              const cells = match.split('|').filter(c => c.trim());
+              return '<tr>' + cells.map(c => `<td>${c.trim()}</td>`).join('') + '</tr>';
+            })
+            .replace(/---/g, '<hr>')
+            .replace(/✅/g, '✓')
+          }
+        </body>
+        </html>
+      `;
+      
+      const blob = new Blob([htmlContent], { 
+        type: 'application/msword;charset=utf-8' 
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Reely-Dokumentacja.doc';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('Pobrano plik Word');
+    } catch (error) {
+      toast.error('Błąd podczas generowania Word');
+    }
+    setExporting(null);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -182,7 +301,7 @@ const Documentation = () => {
                 Kompletny przewodnik po platformie do tworzenia treści wideo i obrazów 
                 z wykorzystaniem sztucznej inteligencji.
               </p>
-              <div className="flex flex-wrap justify-center gap-4">
+              <div className="flex flex-wrap justify-center gap-4 mb-8">
                 <Button asChild size="lg" variant="glow">
                   <Link to="/studio">
                     Rozpocznij tworzenie
@@ -195,11 +314,62 @@ const Documentation = () => {
                   </a>
                 </Button>
               </div>
+              
+              {/* Download Buttons */}
+              <div className="flex flex-wrap justify-center gap-3">
+                <span className="text-sm text-muted-foreground self-center mr-2">
+                  <Download className="h-4 w-4 inline mr-1" />
+                  Pobierz dokumentację:
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={downloadMarkdown}
+                  disabled={exporting !== null}
+                  className="gap-2"
+                >
+                  {exporting === 'md' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileDown className="h-4 w-4" />
+                  )}
+                  Markdown
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={downloadPDF}
+                  disabled={exporting !== null}
+                  className="gap-2"
+                >
+                  {exporting === 'pdf' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileDown className="h-4 w-4" />
+                  )}
+                  PDF
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={downloadWord}
+                  disabled={exporting !== null}
+                  className="gap-2"
+                >
+                  {exporting === 'docx' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileDown className="h-4 w-4" />
+                  )}
+                  Word
+                </Button>
+              </div>
             </motion.div>
           </div>
         </section>
 
-        {/* What is Reely Section */}
+        {/* What is Reely Section - Content for PDF */}
+        <div ref={contentRef}>
         <section className="py-20 bg-card/30">
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto">
@@ -481,6 +651,7 @@ const Documentation = () => {
             </motion.div>
           </div>
         </section>
+        </div>
       </main>
 
       <Footer />
