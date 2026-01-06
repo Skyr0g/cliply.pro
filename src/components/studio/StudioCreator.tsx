@@ -14,6 +14,7 @@ import { CaptionConfig } from './CaptionSettings';
 import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
 import { VideoCategorySelector, VideoCategory, CategoryExample } from './VideoCategorySelector';
 import { ImageCategorySelector, ImageCategory, CategoryImageExample } from './ImageCategorySelector';
+import { MagicEraser } from './MagicEraser';
 import { useCredits, CreditProvider } from '@/hooks/useCredits';
 import { PROVIDER_COSTS } from './CreditsDisplay';
 import { 
@@ -62,6 +63,7 @@ export const StudioCreator = () => {
   const [captionConfig, setCaptionConfig] = useState<CaptionConfig | null>(null);
   const [videoProvider, setVideoProvider] = useState<VideoProvider>('runway');
   const [activeProvider, setActiveProvider] = useState<VideoProvider>('runway');
+  const [showMagicEraser, setShowMagicEraser] = useState(false);
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const { checkCredits, deductCredits } = useCredits();
@@ -544,6 +546,7 @@ export const StudioCreator = () => {
                 contentType={result.type}
                 onRegenerate={handleRegenerate}
                 onSaveToFolder={() => setShowFolderSelector(true)}
+                onMagicEraser={result.type === 'image' ? () => setShowMagicEraser(true) : undefined}
                 isRegenerating={generating}
               />
             </motion.div>
@@ -557,6 +560,20 @@ export const StudioCreator = () => {
         onClose={() => setShowFolderSelector(false)}
         onSelect={handleSaveToFolder}
       />
+
+      {/* Magic Eraser modal */}
+      <AnimatePresence>
+        {showMagicEraser && result?.type === 'image' && (
+          <MagicEraser
+            imageUrl={result.url}
+            onComplete={(newImageUrl) => {
+              setResult({ url: newImageUrl, type: 'image' });
+              setShowMagicEraser(false);
+            }}
+            onCancel={() => setShowMagicEraser(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

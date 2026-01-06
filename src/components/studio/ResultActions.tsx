@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, Share2, RefreshCw, Save, Instagram, Music2, Check, Loader2 } from 'lucide-react';
+import { Download, Share2, RefreshCw, Save, Instagram, Music2, Check, Loader2, Eraser } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,7 @@ interface ResultActionsProps {
   contentType: 'image' | 'video';
   onRegenerate: () => void;
   onSaveToFolder: () => void;
+  onMagicEraser?: () => void;
   isRegenerating?: boolean;
 }
 
@@ -40,6 +41,7 @@ export const ResultActions = ({
   contentType,
   onRegenerate,
   onSaveToFolder,
+  onMagicEraser,
   isRegenerating,
 }: ResultActionsProps) => {
   const [processingFormat, setProcessingFormat] = useState<string | null>(null);
@@ -141,6 +143,19 @@ export const ResultActions = ({
         <Download className="w-4 h-4 mr-2" />
         Download
       </Button>
+
+      {/* Magic Eraser - for images only */}
+      {contentType === 'image' && onMagicEraser && (
+        <Button
+          variant="outline"
+          onClick={onMagicEraser}
+          disabled={isProcessing || isRegenerating}
+          className="flex-1 min-w-[130px]"
+        >
+          <Eraser className="w-4 h-4 mr-2" />
+          Magic Eraser
+        </Button>
+      )}
 
       {/* Save to folder */}
       <Button
