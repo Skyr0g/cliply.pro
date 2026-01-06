@@ -29,19 +29,37 @@ export const MagicEraser: React.FC<MagicEraserProps> = ({
   const [zoom, setZoom] = useState(1);
   const [originalImage, setOriginalImage] = useState<HTMLImageElement | null>(null);
 
-  // Load the image
+  // Load the image - fetch as blob to avoid CORS issues
   useEffect(() => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      setOriginalImage(img);
-      initializeCanvases(img);
-      setImageLoaded(true);
+    const loadImage = async () => {
+      try {
+        // Fetch image as blob to bypass CORS restrictions
+        const response = await fetch(imageUrl);
+        if (!response.ok) throw new Error('Failed to fetch image');
+        
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        
+        const img = new Image();
+        img.onload = () => {
+          setOriginalImage(img);
+          initializeCanvases(img);
+          setImageLoaded(true);
+          // Clean up blob URL after image is loaded
+          URL.revokeObjectURL(blobUrl);
+        };
+        img.onerror = () => {
+          toast.error('Failed to load image');
+          URL.revokeObjectURL(blobUrl);
+        };
+        img.src = blobUrl;
+      } catch (error) {
+        console.error('Error loading image:', error);
+        toast.error('Failed to load image');
+      }
     };
-    img.onerror = () => {
-      toast.error('Failed to load image');
-    };
-    img.src = imageUrl;
+    
+    loadImage();
   }, [imageUrl]);
 
   const initializeCanvases = (img: HTMLImageElement) => {
