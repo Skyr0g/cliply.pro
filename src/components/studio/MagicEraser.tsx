@@ -12,11 +12,8 @@ interface MagicEraserProps {
   onCancel: () => void;
 }
 
-export const MagicEraser: React.FC<MagicEraserProps> = ({
-  imageUrl,
-  onComplete,
-  onCancel,
-}) => {
+export const MagicEraser = React.forwardRef<HTMLDivElement, MagicEraserProps>(
+  ({ imageUrl, onComplete, onCancel }, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const maskCanvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -25,41 +22,81 @@ export const MagicEraser: React.FC<MagicEraserProps> = ({
   const [brushSize, setBrushSize] = useState(30);
   const [isProcessing, setIsProcessing] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageLoadError, setImageLoadError] = useState<string | null>(null);
   const [history, setHistory] = useState<ImageData[]>([]);
   const [zoom, setZoom] = useState(1);
   const [originalImage, setOriginalImage] = useState<HTMLImageElement | null>(null);
 
-  // Load the image - fetch as blob to avoid CORS issues
+  // Load the image
   useEffect(() => {
+    let cancelled = false;
+
+    const loadIntoImageElement = (src: string, revokeObjectUrl?: string) => {
+      const img = new Image();
+      img.onload = () => {
+        if (cancelled) return;
+        setOriginalImage(img);
+        initializeCanvases(img);
+        setImageLoaded(true);
+        if (revokeObjectUrl) URL.revokeObjectURL(revokeObjectUrl);
+      };
+      img.onerror = () => {
+        if (cancelled) return;
+        setImageLoadError('Nie udało się załadować obrazu do edycji.');
+        setImageLoaded(false);
+        toast.error('Failed to load image');
+        if (revokeObjectUrl) URL.revokeObjectURL(revokeObjectUrl);
+      };
+      img.src = src;
+    };
+
     const loadImage = async () => {
+      setImageLoaded(false);
+      setImageLoadError(null);
+
+      // If we already have a data URL, load directly (no CORS)
+      if (imageUrl.startsWith('data:')) {
+        loadIntoImageElement(imageUrl);
+        return;
+      }
+
+      // 1) Try direct fetch (works when CORS allows it)
       try {
-        // Fetch image as blob to bypass CORS restrictions
         const response = await fetch(imageUrl);
-        if (!response.ok) throw new Error('Failed to fetch image');
-        
+        if (!response.ok) throw new Error(`Failed to fetch image (${response.status})`);
+
         const blob = await response.blob();
         const blobUrl = URL.createObjectURL(blob);
-        
-        const img = new Image();
-        img.onload = () => {
-          setOriginalImage(img);
-          initializeCanvases(img);
-          setImageLoaded(true);
-          // Clean up blob URL after image is loaded
-          URL.revokeObjectURL(blobUrl);
-        };
-        img.onerror = () => {
-          toast.error('Failed to load image');
-          URL.revokeObjectURL(blobUrl);
-        };
-        img.src = blobUrl;
+        loadIntoImageElement(blobUrl, blobUrl);
+        return;
+      } catch (error) {
+        console.warn('Direct image fetch failed, falling back to backend proxy:', error);
+      }
+
+      // 2) Fallback: fetch through backend proxy (avoids browser CORS)
+      try {
+        const { data, error } = await supabase.functions.invoke('fetch-image', {
+          body: { url: imageUrl },
+        });
+
+        if (error) throw error;
+        if (!data?.dataUrl || typeof data.dataUrl !== 'string') {
+          throw new Error('No image returned from proxy');
+        }
+
+        loadIntoImageElement(data.dataUrl);
       } catch (error) {
         console.error('Error loading image:', error);
+        setImageLoadError('Nie udało się załadować obrazu do edycji.');
         toast.error('Failed to load image');
       }
     };
-    
+
     loadImage();
+
+    return () => {
+      cancelled = true;
+    };
   }, [imageUrl]);
 
   const initializeCanvases = (img: HTMLImageElement) => {
@@ -283,6 +320,7 @@ export const MagicEraser: React.FC<MagicEraserProps> = ({
 
   return (
     <motion.div
+      ref={ref}
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
@@ -307,21 +345,23 @@ export const MagicEraser: React.FC<MagicEraserProps> = ({
 
         {/* Canvas Area */}
         <div className="flex-1 overflow-auto p-4 bg-muted/30">
-          <div 
+          <div
             ref={containerRef}
             className="relative mx-auto flex items-center justify-center"
             style={{ transform: `scale(${zoom})`, transformOrigin: 'center' }}
           >
-            {!imageLoaded ? (
-              <div className="flex items-center justify-center h-96">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            {imageLoadError ? (
+              <div className="flex items-center justify-center h-96 text-sm text-muted-foreground">
+                {imageLoadError}
               </div>
             ) : (
               <div className="relative inline-block">
                 {/* Main canvas with image */}
                 <canvas
                   ref={canvasRef}
-                  className="rounded-lg shadow-lg cursor-crosshair"
+                  className={`rounded-lg shadow-lg cursor-crosshair ${
+                    !imageLoaded ? 'opacity-0 pointer-events-none' : ''
+                  }`}
                   onMouseDown={handleMouseDown}
                   onMouseMove={handleMouseMove}
                   onMouseUp={handleMouseUp}
@@ -333,13 +373,21 @@ export const MagicEraser: React.FC<MagicEraserProps> = ({
                 {/* Mask overlay - semi-transparent red */}
                 <canvas
                   ref={maskCanvasRef}
-                  className="absolute inset-0 pointer-events-none rounded-lg"
-                  style={{ 
+                  className={`absolute inset-0 pointer-events-none rounded-lg ${
+                    !imageLoaded ? 'opacity-0' : ''
+                  }`}
+                  style={{
                     mixBlendMode: 'multiply',
                     opacity: 0.5,
                     filter: 'hue-rotate(320deg) saturate(3)',
                   }}
                 />
+
+                {!imageLoaded && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/20">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -430,4 +478,7 @@ export const MagicEraser: React.FC<MagicEraserProps> = ({
       </div>
     </motion.div>
   );
-};
+  }
+);
+
+MagicEraser.displayName = 'MagicEraser';
