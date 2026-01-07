@@ -9,6 +9,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Studio from "./pages/Studio";
+import Editor from "./pages/Editor";
 import UsageHistory from "./pages/UsageHistory";
 import Documentation from "./pages/Documentation";
 import NotFound from "./pages/NotFound";
@@ -27,6 +28,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/studio" element={<Studio />} />
+            <Route path="/editor" element={<Editor />} />
             <Route path="/usage" element={<UsageHistory />} />
             <Route path="/docs" element={<Documentation />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
