@@ -96,12 +96,17 @@ async function checkRunwayStatus(taskId: string): Promise<{ status: string; prog
   }
 
   const data = await response.json();
+  console.log("[Runway] Full status response:", JSON.stringify(data));
+  
+  // Extract error message from various possible locations
+  const errorMessage = data.failure || data.failureCode || data.error || 
+    (data.status === 'FAILED' ? 'Video generation failed (no specific error)' : undefined);
   
   return {
     status: data.status,
     progress: data.progress || 0,
     videoUrl: data.output?.[0] || undefined,
-    error: data.failure || undefined
+    error: errorMessage
   };
 }
 
