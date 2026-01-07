@@ -84,15 +84,19 @@ async function generateWithRunway(prompt: string, sourceImageUrl: string, durati
     throw new Error('RUNWAY_API_KEY is not configured');
   }
 
+  // Runway supports 5s or 10s only
+  const runwayDuration = duration <= 5 ? 5 : 10;
+
   const runwayPayload = {
     model: "gen3a_turbo",
     promptText: prompt,
     promptImage: sourceImageUrl,
-    position: "first",
-    duration: duration,
-    ratio: "1280:720",
+    duration: runwayDuration,
+    ratio: "1280:768",  // Valid Runway ratio (16:9)
     watermark: false,
   };
+
+  console.log("[Runway] Sending payload:", JSON.stringify(runwayPayload));
 
   const response = await fetchWithRetry(
     "https://api.dev.runwayml.com/v1/image_to_video",
@@ -115,11 +119,12 @@ async function generateWithRunway(prompt: string, sourceImageUrl: string, durati
   }
 
   const data = await response.json();
+  console.log("[Runway] Response:", JSON.stringify(data));
   return { taskId: data.id, status: data.status };
 }
 
 // Luma AI - Dream Machine (supports text-to-video and image-to-video)
-async function generateWithLuma(prompt: string, sourceImageUrl?: string): Promise<{ taskId: string; status: string }> {
+async function generateWithLuma(prompt: string, sourceImageUrl?: string, duration?: number): Promise<{ taskId: string; status: string }> {
   const LUMA_API_KEY = Deno.env.get('LUMA_API_KEY');
   if (!LUMA_API_KEY) {
     throw new Error('LUMA_API_KEY is not configured');
@@ -142,15 +147,7 @@ async function generateWithLuma(prompt: string, sourceImageUrl?: string): Promis
     };
   }
 
-  // Ensure required model field is present (Luma API requirement)
-  if (!(lumaPayload as any).model) {
-    (lumaPayload as any).model = "ray-2";
-  }
-
-  console.log("[Luma] payload meta", {
-    model: (lumaPayload as any).model,
-    hasKeyframes: Boolean((lumaPayload as any).keyframes),
-  });
+  console.log("[Luma] Sending payload:", JSON.stringify(lumaPayload));
 
   const response = await fetchWithRetry(
     "https://api.lumalabs.ai/dream-machine/v1/generations",
@@ -172,6 +169,7 @@ async function generateWithLuma(prompt: string, sourceImageUrl?: string): Promis
   }
 
   const data = await response.json();
+  console.log("[Luma] Response:", JSON.stringify(data));
   return { taskId: data.id, status: data.state };
 }
 
@@ -182,13 +180,18 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
     throw new Error('KLING_API_KEY is not configured');
   }
 
+  // Kling supports 5s or 10s only
+  const klingDuration = duration <= 5 ? "5" : "10";
+
   const klingPayload = {
     prompt: prompt,
     image_url: sourceImageUrl,
-    duration: duration <= 5 ? "5" : "10",
+    duration: klingDuration,
     aspect_ratio: "16:9",
     mode: "std"
   };
+
+  console.log("[Kling] Sending payload:", JSON.stringify(klingPayload));
 
   const response = await fetchWithRetry(
     "https://api.klingai.com/v1/videos/image2video",
@@ -210,6 +213,7 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   }
 
   const data = await response.json();
+  console.log("[Kling] Response:", JSON.stringify(data));
   return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
 }
 
@@ -223,7 +227,7 @@ serve(async (req) => {
     const prompt = typeof body.prompt === 'string' ? body.prompt.slice(0, 1000) : '';
     const styleModifier = typeof body.styleModifier === 'string' ? body.styleModifier.slice(0, 500) : '';
     const sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
-    const duration = typeof body.duration === 'number' && body.duration >= 5 && body.duration <= 10 ? body.duration : 5;
+    const duration = typeof body.duration === 'number' && body.duration >= 5 && body.duration <= 180 ? body.duration : 5;
     const provider: VideoProvider = body.provider || 'runway';
 
     if (!prompt || prompt.trim().length === 0) {
@@ -254,7 +258,7 @@ serve(async (req) => {
 
     switch (provider) {
       case 'luma':
-        result = await generateWithLuma(fullPrompt, sourceImageUrl || undefined);
+        result = await generateWithLuma(fullPrompt, sourceImageUrl || undefined, duration);
         break;
       case 'kling':
         result = await generateWithKling(fullPrompt, sourceImageUrl!, duration);
