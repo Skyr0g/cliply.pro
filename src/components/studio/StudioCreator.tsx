@@ -186,10 +186,11 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         : videoDuration;
 
       // Auto-switch to Luma if no source image (only Luma supports text-to-video)
-      const effectiveProvider = !sourceImage ? 'luma' : videoProvider;
-      
+      let effectiveProvider = videoProvider;
       if (!sourceImage && videoProvider !== 'luma') {
-        toast.info('Switched to Luma (only Luma supports text-to-video without image)');
+        effectiveProvider = 'luma';
+        setVideoProvider('luma');
+        toast.info('Automatycznie wybrano Luma (tylko Luma obsługuje generowanie wideo bez obrazu)');
       }
 
       // Start video generation
