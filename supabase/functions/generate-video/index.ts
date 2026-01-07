@@ -60,6 +60,7 @@ async function generateWithLuma(prompt: string, sourceImageUrl?: string): Promis
 
   const lumaPayload: Record<string, unknown> = {
     prompt: prompt,
+    model: "luma-ray-2",
     aspect_ratio: "16:9",
     loop: false
   };
