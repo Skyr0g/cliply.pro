@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { CaptionConfig } from './CaptionSettings';
 import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
 import { VideoCategorySelector, VideoCategory, CategoryExample } from './VideoCategorySelector';
 import { ImageCategorySelector, ImageCategory, CategoryImageExample } from './ImageCategorySelector';
+import { VideoDurationSelector } from './VideoDurationSelector';
 import { MagicEraser } from './MagicEraser';
 import { useCredits, CreditProvider } from '@/hooks/useCredits';
 import { PROVIDER_COSTS } from './CreditsDisplay';
@@ -64,6 +65,17 @@ export const StudioCreator = () => {
   const [videoProvider, setVideoProvider] = useState<VideoProvider>('runway');
   const [activeProvider, setActiveProvider] = useState<VideoProvider>('runway');
   const [showMagicEraser, setShowMagicEraser] = useState(false);
+  const [videoDuration, setVideoDuration] = useState(10);
+
+  // Estimate script duration based on word count (~150 words per minute for narration)
+  const estimatedScriptDuration = useMemo(() => {
+    if (videoCategory !== 'script-to-video' || !prompt.trim()) return null;
+    const wordCount = prompt.trim().split(/\s+/).length;
+    const wordsPerMinute = 150;
+    const seconds = Math.ceil((wordCount / wordsPerMinute) * 60);
+    // Clamp between 5 and 180 seconds
+    return Math.max(5, Math.min(180, seconds));
+  }, [videoCategory, prompt]);
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const { checkCredits, deductCredits } = useCredits();
@@ -153,12 +165,17 @@ export const StudioCreator = () => {
         return;
       }
 
+      // Use script-based duration for script-to-video, otherwise use manual selection
+      const durationToUse = videoCategory === 'script-to-video' && estimatedScriptDuration 
+        ? estimatedScriptDuration 
+        : videoDuration;
+
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
         body: {
           prompt,
           styleModifier: selectedStyle?.prompt_modifier || null,
           sourceImageUrl: sourceImage,
-          duration: 5,
+          duration: durationToUse,
           provider: videoProvider,
         },
       });
@@ -398,8 +415,19 @@ export const StudioCreator = () => {
             />
           )}
 
-          {/* Narration Panel - for video only */}
+          {/* Video Duration Selector - for video only */}
           {contentType === 'video' && (
+            <VideoDurationSelector
+              value={videoDuration}
+              onChange={setVideoDuration}
+              disabled={generating}
+              maxDuration={180}
+              scriptBasedDuration={videoCategory === 'script-to-video' ? estimatedScriptDuration : null}
+            />
+          )}
+
+          {/* Narration Panel - only for script-to-video */}
+          {contentType === 'video' && videoCategory === 'script-to-video' && (
             <NarrationPanel
               onAudioGenerated={(audioUrl, script, config) => {
                 setNarrationAudio(audioUrl);
