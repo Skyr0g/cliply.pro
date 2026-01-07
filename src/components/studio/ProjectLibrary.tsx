@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,8 @@ import {
   Eye,
   Instagram,
   Music2,
-  Loader2
+  Loader2,
+  Pencil
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -57,12 +59,17 @@ interface ProjectType {
 }
 
 export const ProjectLibrary = () => {
+  const navigate = useNavigate();
   const [folders, setFolders] = useState<FolderType[]>([]);
   const [projects, setProjects] = useState<ProjectType[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [previewProject, setPreviewProject] = useState<ProjectType | null>(null);
   const [processingFormat, setProcessingFormat] = useState<string | null>(null);
+
+  const openEditor = (projectId: string) => {
+    navigate(`/editor?project=${projectId}`);
+  };
 
   const SHARE_FORMATS = [
     { platform: 'instagram', format: 'post', ...SOCIAL_PRESETS.instagram.post },
@@ -484,6 +491,13 @@ export const ProjectLibrary = () => {
                       <Download className="w-4 h-4 mr-2" />
                       Download
                     </DropdownMenuItem>
+                    
+                    {project.content_type === 'video' && (
+                      <DropdownMenuItem onClick={() => openEditor(project.id)}>
+                        <Pencil className="w-4 h-4 mr-2" />
+                        Edytuj
+                      </DropdownMenuItem>
+                    )}
                     
                     <DropdownMenuSeparator />
                     
