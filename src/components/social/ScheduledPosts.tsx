@@ -1,0 +1,307 @@
+import { useState, useEffect } from 'react';
+import { format } from 'date-fns';
+import { pl } from 'date-fns/locale';
+import { Calendar, Clock, Trash2, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from '@/hooks/use-toast';
+
+interface ScheduledPost {
+  id: string;
+  caption: string | null;
+  scheduled_at: string;
+  status: 'scheduled' | 'publishing' | 'published' | 'failed';
+  error_message: string | null;
+  created_at: string;
+  project: {
+    id: string;
+    name: string;
+    thumbnail_url: string | null;
+  } | null;
+  social_account: {
+    platform: 'instagram' | 'tiktok' | 'facebook';
+    platform_username: string | null;
+  } | null;
+}
+
+const platformIcons = {
+  instagram: Instagram,
+  tiktok: () => (
+    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+    </svg>
+  ),
+  facebook: Facebook,
+};
+
+const statusConfig = {
+  scheduled: {
+    label: 'Zaplanowany',
+    variant: 'secondary' as const,
+    icon: Clock,
+  },
+  publishing: {
+    label: 'Publikowanie...',
+    variant: 'default' as const,
+    icon: Loader2,
+  },
+  published: {
+    label: 'Opublikowany',
+    variant: 'default' as const,
+    icon: CheckCircle2,
+  },
+  failed: {
+    label: 'Błąd',
+    variant: 'destructive' as const,
+    icon: AlertCircle,
+  },
+};
+
+export function ScheduledPosts() {
+  const { user } = useAuth();
+  const [posts, setPosts] = useState<ScheduledPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [deletePostId, setDeletePostId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const fetchPosts = async () => {
+    if (!user) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('scheduled_posts')
+        .select(`
+          id,
+          caption,
+          scheduled_at,
+          status,
+          error_message,
+          created_at,
+          project:projects(id, name, thumbnail_url),
+          social_account:social_accounts(platform, platform_username)
+        `)
+        .eq('user_id', user.id)
+        .order('scheduled_at', { ascending: true });
+
+      if (error) throw error;
+      setPosts((data as unknown as ScheduledPost[]) || []);
+    } catch (error) {
+      console.error('Error fetching scheduled posts:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPosts();
+
+    // Subscribe to realtime updates
+    const channel = supabase
+      .channel('scheduled-posts-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'scheduled_posts',
+          filter: `user_id=eq.${user?.id}`,
+        },
+        () => {
+          fetchPosts();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
+
+  const handleDelete = async () => {
+    if (!deletePostId) return;
+    
+    setIsDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('scheduled_posts')
+        .delete()
+        .eq('id', deletePostId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Usunięto',
+        description: 'Zaplanowany post został usunięty',
+      });
+      fetchPosts();
+    } catch (error) {
+      console.error('Error deleting post:', error);
+      toast({
+        title: 'Błąd',
+        description: 'Nie udało się usunąć posta',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeleting(false);
+      setDeletePostId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calendar className="w-5 h-5" />
+            Zaplanowane posty
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center py-8">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const upcomingPosts = posts.filter(p => p.status === 'scheduled' || p.status === 'publishing');
+  const pastPosts = posts.filter(p => p.status === 'published' || p.status === 'failed');
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calendar className="w-5 h-5" />
+            Zaplanowane posty
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {posts.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Calendar className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <p className="font-medium">Brak zaplanowanych postów</p>
+              <p className="text-sm">Zaplanuj publikację z biblioteki projektów</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {upcomingPosts.length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="text-sm font-medium text-muted-foreground">Nadchodzące</h4>
+                  {upcomingPosts.map((post) => (
+                    <PostCard 
+                      key={post.id} 
+                      post={post} 
+                      onDelete={() => setDeletePostId(post.id)} 
+                    />
+                  ))}
+                </div>
+              )}
+
+              {pastPosts.length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="text-sm font-medium text-muted-foreground">Historia</h4>
+                  {pastPosts.slice(0, 5).map((post) => (
+                    <PostCard 
+                      key={post.id} 
+                      post={post} 
+                      onDelete={() => setDeletePostId(post.id)} 
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={!!deletePostId} onOpenChange={() => setDeletePostId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Usuń zaplanowany post?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Czy na pewno chcesz usunąć ten zaplanowany post? Tej akcji nie można cofnąć.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anuluj</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? 'Usuwanie...' : 'Usuń'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function PostCard({ post, onDelete }: { post: ScheduledPost; onDelete: () => void }) {
+  const status = statusConfig[post.status];
+  const StatusIcon = status.icon;
+  const PlatformIcon = post.social_account ? platformIcons[post.social_account.platform] : null;
+
+  return (
+    <div className="flex gap-3 p-3 rounded-lg border border-border bg-card">
+      {post.project?.thumbnail_url && (
+        <div className="w-16 h-16 rounded-md overflow-hidden bg-muted flex-shrink-0">
+          <img 
+            src={post.project.thumbnail_url} 
+            alt={post.project.name}
+            className="w-full h-full object-cover"
+          />
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-medium truncate">{post.project?.name || 'Projekt usunięty'}</p>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              {PlatformIcon && <PlatformIcon />}
+              <span>{post.social_account?.platform_username}</span>
+            </div>
+          </div>
+          <Badge variant={status.variant} className="flex items-center gap-1 flex-shrink-0">
+            <StatusIcon className={`w-3 h-3 ${post.status === 'publishing' ? 'animate-spin' : ''}`} />
+            {status.label}
+          </Badge>
+        </div>
+        <div className="flex items-center justify-between mt-2">
+          <p className="text-xs text-muted-foreground">
+            {format(new Date(post.scheduled_at), 'PPp', { locale: pl })}
+          </p>
+          {post.status === 'scheduled' && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-7 text-destructive hover:text-destructive"
+              onClick={onDelete}
+            >
+              <Trash2 className="w-3 h-3" />
+            </Button>
+          )}
+        </div>
+        {post.error_message && (
+          <p className="text-xs text-destructive mt-1">{post.error_message}</p>
+        )}
+      </div>
+    </div>
+  );
+}

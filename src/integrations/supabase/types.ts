@@ -80,6 +80,56 @@ export type Database = {
         }
         Relationships: []
       }
+      post_statistics: {
+        Row: {
+          comments: number | null
+          created_at: string
+          fetched_at: string
+          id: string
+          likes: number | null
+          new_followers: number | null
+          reach: number | null
+          scheduled_post_id: string
+          shares: number | null
+          user_id: string
+          views: number | null
+        }
+        Insert: {
+          comments?: number | null
+          created_at?: string
+          fetched_at?: string
+          id?: string
+          likes?: number | null
+          new_followers?: number | null
+          reach?: number | null
+          scheduled_post_id: string
+          shares?: number | null
+          user_id: string
+          views?: number | null
+        }
+        Update: {
+          comments?: number | null
+          created_at?: string
+          fetched_at?: string
+          id?: string
+          likes?: number | null
+          new_followers?: number | null
+          reach?: number | null
+          scheduled_post_id?: string
+          shares?: number | null
+          user_id?: string
+          views?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_statistics_scheduled_post_id_fkey"
+            columns: ["scheduled_post_id"]
+            isOneToOne: false
+            referencedRelation: "scheduled_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -175,6 +225,105 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      scheduled_posts: {
+        Row: {
+          caption: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          platform_post_id: string | null
+          project_id: string | null
+          scheduled_at: string
+          social_account_id: string
+          status: Database["public"]["Enums"]["scheduled_post_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          platform_post_id?: string | null
+          project_id?: string | null
+          scheduled_at: string
+          social_account_id: string
+          status?: Database["public"]["Enums"]["scheduled_post_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          platform_post_id?: string | null
+          project_id?: string | null
+          scheduled_at?: string
+          social_account_id?: string
+          status?: Database["public"]["Enums"]["scheduled_post_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_posts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_posts_social_account_id_fkey"
+            columns: ["social_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_accounts: {
+        Row: {
+          access_token: string
+          created_at: string
+          id: string
+          platform: Database["public"]["Enums"]["social_platform"]
+          platform_user_id: string
+          platform_username: string | null
+          profile_picture_url: string | null
+          refresh_token: string | null
+          token_expires_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access_token: string
+          created_at?: string
+          id?: string
+          platform: Database["public"]["Enums"]["social_platform"]
+          platform_user_id: string
+          platform_username?: string | null
+          profile_picture_url?: string | null
+          refresh_token?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token?: string
+          created_at?: string
+          id?: string
+          platform?: Database["public"]["Enums"]["social_platform"]
+          platform_user_id?: string
+          platform_username?: string | null
+          profile_picture_url?: string | null
+          refresh_token?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       styles: {
         Row: {
@@ -287,6 +436,8 @@ export type Database = {
     Enums: {
       content_type: "image" | "video"
       generation_status: "pending" | "processing" | "completed" | "failed"
+      scheduled_post_status: "scheduled" | "publishing" | "published" | "failed"
+      social_platform: "instagram" | "tiktok" | "facebook"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -416,6 +567,8 @@ export const Constants = {
     Enums: {
       content_type: ["image", "video"],
       generation_status: ["pending", "processing", "completed", "failed"],
+      scheduled_post_status: ["scheduled", "publishing", "published", "failed"],
+      social_platform: ["instagram", "tiktok", "facebook"],
     },
   },
 } as const

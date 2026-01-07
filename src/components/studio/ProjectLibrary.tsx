@@ -16,7 +16,8 @@ import {
   Instagram,
   Music2,
   Loader2,
-  Pencil
+  Pencil,
+  Clock
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -42,6 +43,7 @@ import { format } from 'date-fns';
 import { resizeImage, resizeVideo, downloadBlob, SOCIAL_PRESETS } from '@/lib/imageUtils';
 import { VideoPlayer } from './VideoPlayer';
 import { VideoWithNarration } from './VideoWithNarration';
+import { SchedulePostDialog } from '@/components/social/SchedulePostDialog';
 
 interface FolderType {
   id: string;
@@ -80,6 +82,7 @@ export const ProjectLibrary = () => {
   const [previewProject, setPreviewProject] = useState<ProjectType | null>(null);
   const [processingFormat, setProcessingFormat] = useState<string | null>(null);
   const [processingProgress, setProcessingProgress] = useState<Record<string, number>>({});
+  const [scheduleProject, setScheduleProject] = useState<ProjectType | null>(null);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
   const openEditor = (projectId: string) => {
@@ -365,10 +368,20 @@ export const ProjectLibrary = () => {
             <Button
               variant="outline"
               onClick={() => previewProject && downloadProject(previewProject)}
-              className="flex-1"
             >
               <Download className="w-4 h-4 mr-2" />
-              Download original
+              Download
+            </Button>
+            
+            <Button
+              variant="outline"
+              onClick={() => {
+                setScheduleProject(previewProject);
+                setPreviewProject(null);
+              }}
+            >
+              <Clock className="w-4 h-4 mr-2" />
+              Zaplanuj
             </Button>
             
             {previewProject?.content_type === 'video' && (
@@ -462,7 +475,15 @@ export const ProjectLibrary = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Folder navigation */}
+      {/* Schedule Post Dialog */}
+      <SchedulePostDialog
+        open={!!scheduleProject}
+        onOpenChange={(open) => !open && setScheduleProject(null)}
+        projectId={scheduleProject?.id || ''}
+        projectName={scheduleProject?.name || ''}
+        thumbnailUrl={scheduleProject?.thumbnail_url || scheduleProject?.result_url || undefined}
+        onScheduled={() => setScheduleProject(null)}
+      />
       <div className="flex gap-2 overflow-x-auto pb-2">
         <button
           onClick={() => setSelectedFolderId(null)}

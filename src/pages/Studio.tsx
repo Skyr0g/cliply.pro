@@ -3,13 +3,14 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Sparkles, LogOut, Wand2, FolderOpen } from 'lucide-react';
+import { Sparkles, LogOut, Wand2, FolderOpen, Share2 } from 'lucide-react';
 import { StudioCreator } from '@/components/studio/StudioCreator';
 import { ProjectLibrary } from '@/components/studio/ProjectLibrary';
 import { CreditsDisplay } from '@/components/studio/CreditsDisplay';
+import { SocialDashboard } from '@/components/social/SocialDashboard';
 import { cn } from '@/lib/utils';
 
-type Tab = 'create' | 'library';
+type Tab = 'create' | 'library' | 'social';
 
 const Studio = () => {
   const { user, loading, signOut } = useAuth();
@@ -97,6 +98,18 @@ const Studio = () => {
               <FolderOpen className="w-4 h-4" />
               Library
             </button>
+            <button
+              onClick={() => setActiveTab('social')}
+              className={cn(
+                'px-6 py-4 font-medium text-sm flex items-center gap-2 border-b-2 transition-colors',
+                activeTab === 'social'
+                  ? 'border-primary text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Share2 className="w-4 h-4" />
+              Social
+            </button>
           </div>
         </div>
       </div>
@@ -109,11 +122,11 @@ const Studio = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {activeTab === 'create' ? (
+          {activeTab === 'create' && (
             <StudioCreator onGenerationStarted={() => setActiveTab('library')} />
-          ) : (
-            <ProjectLibrary />
           )}
+          {activeTab === 'library' && <ProjectLibrary />}
+          {activeTab === 'social' && <SocialDashboard />}
         </motion.div>
       </main>
     </div>
