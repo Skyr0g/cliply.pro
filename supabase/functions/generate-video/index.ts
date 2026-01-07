@@ -88,9 +88,10 @@ async function generateWithRunway(prompt: string, sourceImageUrl: string, durati
     model: "gen3a_turbo",
     promptText: prompt,
     promptImage: sourceImageUrl,
+    position: "first",
     duration: duration,
-    ratio: "1280:768",
-    watermark: false
+    ratio: "1280:720",
+    watermark: false,
   };
 
   const response = await fetchWithRetry(

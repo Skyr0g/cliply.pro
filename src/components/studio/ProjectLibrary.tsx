@@ -143,7 +143,7 @@ export const ProjectLibrary = () => {
                   .update({ status: 'failed', error_message: data.error })
                   .eq('id', project.id);
                 
-                toast.error('Video generation failed');
+                toast.error(data?.error || 'Video generation failed');
                 loadProjects(selectedFolderId);
               }
             } catch (err) {

@@ -284,7 +284,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           setVideoTaskId(null);
           setGenerating(false);
           setError(data.error || 'Video generation failed');
-          toast.error('Video generation failed');
+          toast.error(data.error || 'Video generation failed');
         }
       } catch (err) {
         console.error('Polling error:', err);
