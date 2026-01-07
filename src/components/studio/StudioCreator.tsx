@@ -429,14 +429,13 @@ export const StudioCreator = () => {
             />
           )}
 
-          {/* Video Duration Selector - for video only */}
-          {contentType === 'video' && (
+          {/* Video Duration Selector - for video only, except script-to-video */}
+          {contentType === 'video' && videoCategory !== 'script-to-video' && (
             <VideoDurationSelector
               value={videoDuration}
               onChange={setVideoDuration}
               disabled={generating}
               maxDuration={180}
-              scriptBasedDuration={videoCategory === 'script-to-video' ? estimatedScriptDuration : null}
             />
           )}
 
