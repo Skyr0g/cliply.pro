@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,6 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -48,14 +49,23 @@ interface FolderType {
   created_at: string;
 }
 
+interface ProjectMetadata {
+  taskId?: string;
+  provider?: string;
+  progress?: number;
+  [key: string]: unknown;
+}
+
 interface ProjectType {
   id: string;
   name: string;
   prompt: string;
   content_type: 'image' | 'video';
+  status: 'pending' | 'processing' | 'completed' | 'failed';
   result_url: string | null;
   thumbnail_url: string | null;
   created_at: string;
+  metadata: ProjectMetadata | null;
 }
 
 export const ProjectLibrary = () => {
@@ -66,6 +76,8 @@ export const ProjectLibrary = () => {
   const [loading, setLoading] = useState(true);
   const [previewProject, setPreviewProject] = useState<ProjectType | null>(null);
   const [processingFormat, setProcessingFormat] = useState<string | null>(null);
+  const [processingProgress, setProcessingProgress] = useState<Record<string, number>>({});
+  const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
   const openEditor = (projectId: string) => {
     navigate(`/editor?project=${projectId}`);
@@ -81,11 +93,76 @@ export const ProjectLibrary = () => {
   useEffect(() => {
     loadFolders();
     loadProjects();
+    
+    return () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
     loadProjects(selectedFolderId);
   }, [selectedFolderId]);
+
+  // Poll for processing projects
+  useEffect(() => {
+    const processingProjects = projects.filter(p => p.status === 'processing');
+    
+    if (processingProjects.length > 0) {
+      pollingRef.current = setInterval(async () => {
+        for (const project of processingProjects) {
+          if (project.metadata?.taskId && project.metadata?.provider) {
+            try {
+              const { data } = await supabase.functions.invoke('check-video-status', {
+                body: { 
+                  taskId: project.metadata.taskId, 
+                  provider: project.metadata.provider 
+                },
+              });
+              
+              if (data?.progress) {
+                setProcessingProgress(prev => ({ ...prev, [project.id]: data.progress }));
+              }
+              
+              if (data?.status === 'SUCCEEDED' && data?.videoUrl) {
+                // Update project in database
+                await supabase
+                  .from('projects')
+                  .update({ 
+                    status: 'completed', 
+                    result_url: data.videoUrl 
+                  })
+                  .eq('id', project.id);
+                
+                toast.success('Video generation complete!');
+                loadProjects(selectedFolderId);
+              } else if (data?.status === 'FAILED') {
+                await supabase
+                  .from('projects')
+                  .update({ status: 'failed', error_message: data.error })
+                  .eq('id', project.id);
+                
+                toast.error('Video generation failed');
+                loadProjects(selectedFolderId);
+              }
+            } catch (err) {
+              console.error('Polling error:', err);
+            }
+          }
+        }
+      }, 5000);
+    } else if (pollingRef.current) {
+      clearInterval(pollingRef.current);
+      pollingRef.current = null;
+    }
+    
+    return () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+      }
+    };
+  }, [projects, selectedFolderId]);
 
   const loadFolders = async () => {
     try {
@@ -107,7 +184,7 @@ export const ProjectLibrary = () => {
       let query = supabase
         .from('projects')
         .select('*')
-        .eq('status', 'completed')
+        .in('status', ['completed', 'processing'])
         .order('created_at', { ascending: false });
 
       if (folderId) {
@@ -117,7 +194,21 @@ export const ProjectLibrary = () => {
       const { data, error } = await query;
 
       if (error) throw error;
-      setProjects(data || []);
+      
+      // Map to our interface
+      const mappedProjects: ProjectType[] = (data || []).map(p => ({
+        id: p.id,
+        name: p.name,
+        prompt: p.prompt,
+        content_type: p.content_type,
+        status: p.status,
+        result_url: p.result_url,
+        thumbnail_url: p.thumbnail_url,
+        created_at: p.created_at,
+        metadata: p.metadata as ProjectMetadata | null,
+      }));
+      
+      setProjects(mappedProjects);
     } catch (error) {
       console.error('Error loading projects:', error);
     } finally {
@@ -425,9 +516,28 @@ export const ProjectLibrary = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              className="group relative aspect-square rounded-xl overflow-hidden border border-border bg-card cursor-pointer"
-              onClick={() => setPreviewProject(project)}
+              className={cn(
+                "group relative aspect-square rounded-xl overflow-hidden border bg-card",
+                project.status === 'processing' 
+                  ? "border-primary/50 cursor-default" 
+                  : "border-border cursor-pointer"
+              )}
+              onClick={() => project.status === 'completed' && setPreviewProject(project)}
             >
+              {/* Processing overlay */}
+              {project.status === 'processing' && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/90">
+                  <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
+                  <p className="text-sm font-medium mb-2">Generating...</p>
+                  <div className="w-3/4">
+                    <Progress value={processingProgress[project.id] || 0} className="h-2" />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {processingProgress[project.id] || 0}%
+                  </p>
+                </div>
+              )}
+
               {/* Thumbnail */}
               {project.result_url ? (
                 project.content_type === 'video' ? (

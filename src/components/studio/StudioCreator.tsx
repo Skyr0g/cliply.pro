@@ -9,7 +9,7 @@ import { ResultActions } from './ResultActions';
 import { FolderSelector } from './FolderSelector';
 import { VideoPlayer } from './VideoPlayer';
 import { VideoWithNarration } from './VideoWithNarration';
-import { NarrationSettings } from './NarrationSettings';
+import { NarrationSettings, NarrationConfig } from './NarrationSettings';
 import { ScriptGeneratorCompact } from './ScriptGeneratorCompact';
 import { CaptionConfig } from './CaptionSettings';
 import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
@@ -47,7 +47,11 @@ interface GenerationResult {
   type: ContentType;
 }
 
-export const StudioCreator = () => {
+interface StudioCreatorProps {
+  onGenerationStarted?: () => void;
+}
+
+export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const [contentType, setContentType] = useState<ContentType>('video');
   const [videoCategory, setVideoCategory] = useState<VideoCategory | null>('prompt-to-video');
   const [imageCategory, setImageCategory] = useState<ImageCategory | null>(null);
@@ -60,9 +64,17 @@ export const StudioCreator = () => {
   const [videoTaskId, setVideoTaskId] = useState<string | null>(null);
   const [videoProgress, setVideoProgress] = useState(0);
   const [showFolderSelector, setShowFolderSelector] = useState(false);
-  const [narrationAudio, setNarrationAudio] = useState<string | null>(null);
-  const [narrationScript, setNarrationScript] = useState<string>('');
-  const [captionConfig, setCaptionConfig] = useState<CaptionConfig | null>(null);
+  const [narrationConfig, setNarrationConfig] = useState<NarrationConfig>({
+    voiceId: 'EXAVITQu4vr4xnSDxMaL',
+    captionConfig: {
+      enabled: true,
+      style: 'bold',
+      position: 'bottom',
+      fontSize: 24,
+      color: '#FFFFFF',
+      backgroundColor: 'transparent',
+    },
+  });
   const [videoProvider, setVideoProvider] = useState<VideoProvider>('runway');
   const [activeProvider, setActiveProvider] = useState<VideoProvider>('runway');
   const [showMagicEraser, setShowMagicEraser] = useState(false);
@@ -155,8 +167,6 @@ export const StudioCreator = () => {
 
     setGenerating(true);
     setError(null);
-    setVideoProgress(0);
-    setActiveProvider(videoProvider);
 
     try {
       // Deduct credits before generation
@@ -166,11 +176,16 @@ export const StudioCreator = () => {
         return;
       }
 
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
       // Use script-based duration for script-to-video, otherwise use manual selection
       const durationToUse = videoCategory === 'script-to-video' && estimatedScriptDuration 
         ? estimatedScriptDuration 
         : videoDuration;
 
+      // Start video generation
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
         body: {
           prompt,
@@ -178,17 +193,54 @@ export const StudioCreator = () => {
           sourceImageUrl: sourceImage,
           duration: durationToUse,
           provider: videoProvider,
+          // Include narration config for script-to-video
+          ...(videoCategory === 'script-to-video' && {
+            narration: {
+              script: prompt,
+              voiceId: narrationConfig.voiceId,
+              captionConfig: narrationConfig.captionConfig,
+            },
+          }),
         },
       });
 
       if (fnError) throw fnError;
       if (data.error) throw new Error(data.error);
 
-      setVideoTaskId(data.taskId);
-      toast.info(`Video generation started with ${videoProvider.charAt(0).toUpperCase() + videoProvider.slice(1)}...`);
+      // Create project in database with processing status
+      const projectMetadata = JSON.parse(JSON.stringify({
+        taskId: data.taskId,
+        provider: videoProvider,
+        videoCategory,
+        ...(videoCategory === 'script-to-video' && {
+          narrationConfig: narrationConfig,
+        }),
+      }));
+
+      const { error: projectError } = await supabase
+        .from('projects')
+        .insert([{
+          user_id: user.id,
+          name: prompt.slice(0, 50),
+          prompt,
+          content_type: 'video' as const,
+          status: 'processing' as const,
+          source_image_url: sourceImage,
+          style_id: selectedStyle?.id || null,
+          metadata: projectMetadata,
+        }]);
+
+      if (projectError) throw projectError;
+
+      toast.success('Video generation started! Redirecting to library...');
       
-      // Start polling for status
-      startVideoPolling(data.taskId, videoProvider);
+      // Reset form
+      setPrompt('');
+      setSourceImage(null);
+      setGenerating(false);
+      
+      // Redirect to library
+      onGenerationStarted?.();
     } catch (err: any) {
       console.error('Generation error:', err);
       setError(err.message || 'Failed to start video generation');
@@ -442,12 +494,8 @@ export const StudioCreator = () => {
           {/* Narration Settings - only for script-to-video */}
           {contentType === 'video' && videoCategory === 'script-to-video' && (
             <NarrationSettings
-              script={prompt}
-              onAudioGenerated={(audioUrl, script, config) => {
-                setNarrationAudio(audioUrl);
-                setNarrationScript(script);
-                setCaptionConfig(config);
-              }}
+              config={narrationConfig}
+              onChange={setNarrationConfig}
             />
           )}
 
@@ -510,14 +558,6 @@ export const StudioCreator = () => {
                       src={result.url}
                       alt="Generated"
                       className="w-full h-full object-contain"
-                    />
-                  ) : narrationAudio ? (
-                    <VideoWithNarration
-                      videoSrc={result.url}
-                      audioSrc={narrationAudio}
-                      script={narrationScript}
-                      captionConfig={captionConfig}
-                      className="w-full h-full"
                     />
                   ) : (
                     <VideoPlayer
