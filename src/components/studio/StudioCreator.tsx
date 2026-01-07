@@ -193,6 +193,56 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         toast.info('Automatycznie wybrano Luma (tylko Luma obsługuje generowanie wideo bez obrazu)');
       }
 
+      // Generate TTS audio for script-to-video
+      let audioUrl: string | null = null;
+      if (videoCategory === 'script-to-video' && prompt.trim()) {
+        toast.info('Generating narration audio...');
+        try {
+          const ttsResponse = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-tts`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+                'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+              },
+              body: JSON.stringify({
+                text: prompt,
+                voiceId: narrationConfig.voiceId,
+              }),
+            }
+          );
+
+          if (!ttsResponse.ok) {
+            console.error('TTS generation failed:', ttsResponse.status);
+          } else {
+            const audioBlob = await ttsResponse.blob();
+            
+            // Upload audio to Supabase storage
+            const audioFileName = `narration-${user.id}-${Date.now()}.mp3`;
+            const { data: uploadData, error: uploadError } = await supabase.storage
+              .from('generated-content')
+              .upload(audioFileName, audioBlob, {
+                contentType: 'audio/mpeg',
+                upsert: false,
+              });
+
+            if (uploadError) {
+              console.error('Audio upload failed:', uploadError);
+            } else {
+              const { data: urlData } = supabase.storage
+                .from('generated-content')
+                .getPublicUrl(audioFileName);
+              audioUrl = urlData.publicUrl;
+            }
+          }
+        } catch (ttsError) {
+          console.error('TTS error:', ttsError);
+          // Continue without audio - don't block video generation
+        }
+      }
+
       // Start video generation
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
         body: {
@@ -201,14 +251,6 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           sourceImageUrl: sourceImage,
           duration: durationToUse,
           provider: effectiveProvider,
-          // Include narration config for script-to-video
-          ...(videoCategory === 'script-to-video' && {
-            narration: {
-              script: prompt,
-              voiceId: narrationConfig.voiceId,
-              captionConfig: narrationConfig.captionConfig,
-            },
-          }),
         },
       });
 
@@ -222,6 +264,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         videoCategory,
         ...(videoCategory === 'script-to-video' && {
           narrationConfig: narrationConfig,
+          audioUrl: audioUrl,
         }),
       }));
 
