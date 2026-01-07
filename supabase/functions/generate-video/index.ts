@@ -10,7 +10,7 @@ type VideoProvider = 'runway' | 'luma' | 'kling';
 interface GenerateVideoRequest {
   prompt: string;
   styleModifier?: string;
-  sourceImageUrl: string;
+  sourceImageUrl?: string;
   duration?: number;
   provider?: VideoProvider;
 }
@@ -51,24 +51,28 @@ async function generateWithRunway(prompt: string, sourceImageUrl: string, durati
   return { taskId: data.id, status: data.status };
 }
 
-// Luma AI - Dream Machine
-async function generateWithLuma(prompt: string, sourceImageUrl: string): Promise<{ taskId: string; status: string }> {
+// Luma AI - Dream Machine (supports text-to-video and image-to-video)
+async function generateWithLuma(prompt: string, sourceImageUrl?: string): Promise<{ taskId: string; status: string }> {
   const LUMA_API_KEY = Deno.env.get('LUMA_API_KEY');
   if (!LUMA_API_KEY) {
     throw new Error('LUMA_API_KEY is not configured');
   }
 
-  const lumaPayload = {
+  const lumaPayload: Record<string, unknown> = {
     prompt: prompt,
-    keyframes: {
+    aspect_ratio: "16:9",
+    loop: false
+  };
+
+  // Only add keyframes if source image is provided
+  if (sourceImageUrl) {
+    lumaPayload.keyframes = {
       frame0: {
         type: "image",
         url: sourceImageUrl
       }
-    },
-    aspect_ratio: "16:9",
-    loop: false
-  };
+    };
+  }
 
   const response = await fetch("https://api.lumalabs.ai/dream-machine/v1/generations", {
     method: "POST",
@@ -143,9 +147,12 @@ serve(async (req) => {
       );
     }
 
-    if (!sourceImageUrl || !sourceImageUrl.startsWith('http')) {
+    // Runway and Kling require source image, Luma supports text-to-video
+    const hasValidSourceImage = sourceImageUrl && sourceImageUrl.startsWith('http');
+    
+    if (!hasValidSourceImage && (provider === 'runway' || provider === 'kling')) {
       return new Response(
-        JSON.stringify({ error: 'Valid source image URL is required for video generation' }),
+        JSON.stringify({ error: 'Source image is required for Runway and Kling. Use Luma for text-to-video.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -161,14 +168,14 @@ serve(async (req) => {
 
     switch (provider) {
       case 'luma':
-        result = await generateWithLuma(fullPrompt, sourceImageUrl);
+        result = await generateWithLuma(fullPrompt, sourceImageUrl || undefined);
         break;
       case 'kling':
-        result = await generateWithKling(fullPrompt, sourceImageUrl, duration);
+        result = await generateWithKling(fullPrompt, sourceImageUrl!, duration);
         break;
       case 'runway':
       default:
-        result = await generateWithRunway(fullPrompt, sourceImageUrl, duration);
+        result = await generateWithRunway(fullPrompt, sourceImageUrl!, duration);
         break;
     }
 
