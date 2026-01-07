@@ -512,16 +512,14 @@ export const useVideoEditor = () => {
       })),
     }));
     
-    const metadata: Record<string, unknown> = {
-      script: project.script || '',
-      narrationAudioUrl: project.narrationAudioUrl || '',
-      editorVersions: JSON.parse(JSON.stringify(versionsJson)),
-    };
-    
     const { error: updateError } = await supabase
       .from('projects')
       .update({
-        metadata,
+        metadata: {
+          script: project.script || '',
+          narrationAudioUrl: project.narrationAudioUrl || '',
+          editorVersions: JSON.parse(JSON.stringify(versionsJson)),
+        },
         updated_at: new Date().toISOString(),
       })
       .eq('id', project.id);
