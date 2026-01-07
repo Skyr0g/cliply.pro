@@ -41,6 +41,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { resizeImage, resizeVideo, downloadBlob, SOCIAL_PRESETS } from '@/lib/imageUtils';
 import { VideoPlayer } from './VideoPlayer';
+import { VideoWithNarration } from './VideoWithNarration';
 
 interface FolderType {
   id: string;
@@ -53,6 +54,8 @@ interface ProjectMetadata {
   taskId?: string;
   provider?: string;
   progress?: number;
+  videoCategory?: string;
+  audioUrl?: string;
   [key: string]: unknown;
 }
 
@@ -333,13 +336,21 @@ export const ProjectLibrary = () => {
           <div className="relative flex-1 min-h-[300px] max-h-[60vh] rounded-lg overflow-hidden bg-muted">
             {previewProject?.result_url && (
               previewProject.content_type === 'video' ? (
-                <VideoPlayer
-                  src={previewProject.result_url}
-                  className="w-full h-full"
-                  autoPlay
-                  loop
-                  controls
-                />
+                previewProject.metadata?.audioUrl ? (
+                  <VideoWithNarration
+                    videoSrc={previewProject.result_url}
+                    audioSrc={previewProject.metadata.audioUrl}
+                    className="w-full h-full"
+                  />
+                ) : (
+                  <VideoPlayer
+                    src={previewProject.result_url}
+                    className="w-full h-full"
+                    autoPlay
+                    loop
+                    controls
+                  />
+                )
               ) : (
                 <img
                   src={previewProject.result_url}
