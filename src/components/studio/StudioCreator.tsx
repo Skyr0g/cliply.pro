@@ -220,6 +220,12 @@ export const StudioCreator = () => {
       return;
     }
 
+    if (contentType === 'video' && !sourceImage) {
+      toast.error('Please upload a source image for video generation');
+      setError('Source image is required for video generation. Upload an image to use as the starting frame.');
+      return;
+    }
+
     if (contentType === 'image') {
       generateImage();
     } else {
