@@ -269,6 +269,20 @@ export const ProjectLibrary = () => {
               Download original
             </Button>
             
+            {previewProject?.content_type === 'video' && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPreviewProject(null);
+                  previewProject && openEditor(previewProject.id);
+                }}
+                className="flex-1"
+              >
+                <Pencil className="w-4 h-4 mr-2" />
+                Edytuj
+              </Button>
+            )}
+            
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button className="flex-1 bg-gradient-to-r from-primary to-accent">
