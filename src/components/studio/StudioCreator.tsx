@@ -9,7 +9,8 @@ import { ResultActions } from './ResultActions';
 import { FolderSelector } from './FolderSelector';
 import { VideoPlayer } from './VideoPlayer';
 import { VideoWithNarration } from './VideoWithNarration';
-import { NarrationPanel } from './NarrationPanel';
+import { NarrationSettings } from './NarrationSettings';
+import { ScriptGeneratorCompact } from './ScriptGeneratorCompact';
 import { CaptionConfig } from './CaptionSettings';
 import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
 import { VideoCategorySelector, VideoCategory, CategoryExample } from './VideoCategorySelector';
@@ -354,11 +355,19 @@ export const StudioCreator = () => {
             />
           )}
 
-          {/* Prompt input */}
+          {/* Script Generator - only for script-to-video, above prompt */}
+          {contentType === 'video' && videoCategory === 'script-to-video' && (
+            <ScriptGeneratorCompact
+              onScriptGenerated={(script) => setPrompt(script)}
+              disabled={generating}
+            />
+          )}
+
+          {/* Prompt/Script input */}
           <div>
             <label className="text-sm font-medium mb-2 block">
               {videoCategory === 'script-to-video' 
-                ? 'Enter your script' 
+                ? 'Your script' 
                 : 'Describe what you want to generate'}
             </label>
             <Textarea
@@ -368,14 +377,19 @@ export const StudioCreator = () => {
                 contentType === 'image'
                   ? 'e.g. Portrait of a woman in cyberpunk style, neon lights, rainy city in background...'
                   : videoCategory === 'script-to-video'
-                    ? 'Write your script here. This will be converted into a narrated video...'
+                    ? 'Write or generate your script here. This will be converted into a narrated video...'
                     : videoCategory === 'music-to-video'
                       ? 'Describe the visual style you want to create for your music...'
                       : 'e.g. Camera flies over a city at sunset, golden light reflects off skyscrapers...'
               }
-              rows={4}
+              rows={videoCategory === 'script-to-video' ? 6 : 4}
               className="resize-none"
             />
+            {videoCategory === 'script-to-video' && prompt.trim() && (
+              <p className="text-xs text-muted-foreground mt-2">
+                {prompt.trim().split(/\s+/).length} words • ~{estimatedScriptDuration}s narration
+              </p>
+            )}
           </div>
 
           {/* Source image upload (optional) */}
@@ -426,9 +440,10 @@ export const StudioCreator = () => {
             />
           )}
 
-          {/* Narration Panel - only for script-to-video */}
+          {/* Narration Settings - only for script-to-video */}
           {contentType === 'video' && videoCategory === 'script-to-video' && (
-            <NarrationPanel
+            <NarrationSettings
+              script={prompt}
               onAudioGenerated={(audioUrl, script, config) => {
                 setNarrationAudio(audioUrl);
                 setNarrationScript(script);
