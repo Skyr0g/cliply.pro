@@ -109,7 +109,11 @@ const Studio = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {activeTab === 'create' ? <StudioCreator /> : <ProjectLibrary />}
+          {activeTab === 'create' ? (
+            <StudioCreator onGenerationStarted={() => setActiveTab('library')} />
+          ) : (
+            <ProjectLibrary />
+          )}
         </motion.div>
       </main>
     </div>
