@@ -126,7 +126,7 @@ async function generateWithLuma(prompt: string, sourceImageUrl?: string): Promis
 
   const lumaPayload: Record<string, unknown> = {
     prompt: prompt,
-    model: "luma-ray-2",
+    model: "ray-2",
     aspect_ratio: "16:9",
     loop: false
   };
@@ -140,6 +140,16 @@ async function generateWithLuma(prompt: string, sourceImageUrl?: string): Promis
       }
     };
   }
+
+  // Ensure required model field is present (Luma API requirement)
+  if (!(lumaPayload as any).model) {
+    (lumaPayload as any).model = "ray-2";
+  }
+
+  console.log("[Luma] payload meta", {
+    model: (lumaPayload as any).model,
+    hasKeyframes: Boolean((lumaPayload as any).keyframes),
+  });
 
   const response = await fetchWithRetry(
     "https://api.lumalabs.ai/dream-machine/v1/generations",
