@@ -15,6 +15,68 @@ interface GenerateVideoRequest {
   provider?: VideoProvider;
 }
 
+// Retry configuration
+const MAX_RETRIES = 3;
+const INITIAL_DELAY_MS = 1000;
+
+// Helper function for exponential backoff retry
+async function fetchWithRetry(
+  url: string,
+  options: RequestInit,
+  providerName: string,
+  maxRetries = MAX_RETRIES
+): Promise<Response> {
+  let lastError: Error | null = null;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      console.log(`[${providerName}] Attempt ${attempt + 1}/${maxRetries}`);
+      
+      const response = await fetch(url, options);
+      
+      // Don't retry on client errors (4xx) except rate limits (429)
+      if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+        return response;
+      }
+      
+      // Retry on server errors (5xx) or rate limits (429)
+      if (response.status >= 500 || response.status === 429) {
+        const errorText = await response.text();
+        console.warn(`[${providerName}] Server error ${response.status}, will retry: ${errorText}`);
+        lastError = new Error(`${providerName} API error (${response.status}): ${errorText}`);
+        
+        if (attempt < maxRetries - 1) {
+          const delay = INITIAL_DELAY_MS * Math.pow(2, attempt);
+          console.log(`[${providerName}] Waiting ${delay}ms before retry...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+          continue;
+        }
+        
+        throw lastError;
+      }
+      
+      return response;
+    } catch (error) {
+      // Network errors - retry with backoff
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        console.warn(`[${providerName}] Network error on attempt ${attempt + 1}:`, error.message);
+        lastError = error;
+        
+        if (attempt < maxRetries - 1) {
+          const delay = INITIAL_DELAY_MS * Math.pow(2, attempt);
+          console.log(`[${providerName}] Waiting ${delay}ms before retry...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+          continue;
+        }
+      }
+      
+      throw error;
+    }
+  }
+  
+  throw lastError || new Error(`${providerName} API failed after ${maxRetries} retries`);
+}
+
 // Runway ML - Gen3a Turbo
 async function generateWithRunway(prompt: string, sourceImageUrl: string, duration: number): Promise<{ taskId: string; status: string }> {
   const RUNWAY_API_KEY = Deno.env.get('RUNWAY_API_KEY');
@@ -31,15 +93,19 @@ async function generateWithRunway(prompt: string, sourceImageUrl: string, durati
     watermark: false
   };
 
-  const response = await fetch("https://api.dev.runwayml.com/v1/image_to_video", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${RUNWAY_API_KEY}`,
-      "Content-Type": "application/json",
-      "X-Runway-Version": "2024-11-06"
+  const response = await fetchWithRetry(
+    "https://api.dev.runwayml.com/v1/image_to_video",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${RUNWAY_API_KEY}`,
+        "Content-Type": "application/json",
+        "X-Runway-Version": "2024-11-06"
+      },
+      body: JSON.stringify(runwayPayload),
     },
-    body: JSON.stringify(runwayPayload),
-  });
+    "Runway"
+  );
 
   if (!response.ok) {
     const errorText = await response.text();
@@ -75,14 +141,18 @@ async function generateWithLuma(prompt: string, sourceImageUrl?: string): Promis
     };
   }
 
-  const response = await fetch("https://api.lumalabs.ai/dream-machine/v1/generations", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${LUMA_API_KEY}`,
-      "Content-Type": "application/json",
+  const response = await fetchWithRetry(
+    "https://api.lumalabs.ai/dream-machine/v1/generations",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${LUMA_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(lumaPayload),
     },
-    body: JSON.stringify(lumaPayload),
-  });
+    "Luma"
+  );
 
   if (!response.ok) {
     const errorText = await response.text();
@@ -109,14 +179,18 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
     mode: "std"
   };
 
-  const response = await fetch("https://api.klingai.com/v1/videos/image2video", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${KLING_API_KEY}`,
-      "Content-Type": "application/json",
+  const response = await fetchWithRetry(
+    "https://api.klingai.com/v1/videos/image2video",
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${KLING_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(klingPayload),
     },
-    body: JSON.stringify(klingPayload),
-  });
+    "Kling"
+  );
 
   if (!response.ok) {
     const errorText = await response.text();
@@ -195,8 +269,17 @@ serve(async (req) => {
   } catch (error: unknown) {
     console.error('Error in generate-video:', error);
     const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+    
+    // Provide user-friendly error messages
+    let userMessage = errorMessage;
+    if (errorMessage.includes('fetch') || errorMessage.includes('network')) {
+      userMessage = 'Network error. Please check your connection and try again.';
+    } else if (errorMessage.includes('after') && errorMessage.includes('retries')) {
+      userMessage = 'Video service is temporarily unavailable. Please try again in a few moments.';
+    }
+    
     return new Response(
-      JSON.stringify({ error: errorMessage }),
+      JSON.stringify({ error: userMessage }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
