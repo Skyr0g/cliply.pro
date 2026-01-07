@@ -185,6 +185,13 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         ? estimatedScriptDuration 
         : videoDuration;
 
+      // Auto-switch to Luma if no source image (only Luma supports text-to-video)
+      const effectiveProvider = !sourceImage ? 'luma' : videoProvider;
+      
+      if (!sourceImage && videoProvider !== 'luma') {
+        toast.info('Switched to Luma (only Luma supports text-to-video without image)');
+      }
+
       // Start video generation
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
         body: {
@@ -192,7 +199,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           styleModifier: selectedStyle?.prompt_modifier || null,
           sourceImageUrl: sourceImage,
           duration: durationToUse,
-          provider: videoProvider,
+          provider: effectiveProvider,
           // Include narration config for script-to-video
           ...(videoCategory === 'script-to-video' && {
             narration: {
@@ -210,7 +217,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       // Create project in database with processing status
       const projectMetadata = JSON.parse(JSON.stringify({
         taskId: data.taskId,
-        provider: videoProvider,
+        provider: effectiveProvider,
         videoCategory,
         ...(videoCategory === 'script-to-video' && {
           narrationConfig: narrationConfig,
