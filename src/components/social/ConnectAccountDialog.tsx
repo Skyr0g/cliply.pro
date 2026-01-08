@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Instagram, Facebook, ExternalLink } from 'lucide-react';
+import { Instagram, Facebook } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ConnectAccountDialogProps {
   open: boolean;
@@ -22,19 +23,18 @@ const platforms = [
     description: 'Posty, Stories, Reels',
     icon: Instagram,
     gradient: 'from-purple-500 to-pink-500',
-    setupUrl: 'https://developers.facebook.com/docs/instagram-api/getting-started',
   },
   {
     id: 'tiktok',
     name: 'TikTok',
-    description: 'Wideo TikTok',
+    description: 'Wideo TikTok (wkrótce)',
     icon: () => (
       <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
         <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
       </svg>
     ),
     gradient: 'from-black to-gray-800',
-    setupUrl: 'https://developers.tiktok.com/doc/login-kit-web/',
+    disabled: true,
   },
   {
     id: 'facebook',
@@ -42,7 +42,6 @@ const platforms = [
     description: 'Posty i Reels',
     icon: Facebook,
     gradient: 'from-blue-600 to-blue-700',
-    setupUrl: 'https://developers.facebook.com/docs/pages-api/getting-started',
   },
 ];
 
@@ -50,16 +49,51 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
   const [connecting, setConnecting] = useState<string | null>(null);
 
   const handleConnect = async (platformId: string) => {
+    if (platformId === 'tiktok') {
+      toast({
+        title: 'Wkrótce dostępne',
+        description: 'Integracja z TikTok będzie dostępna wkrótce.',
+      });
+      return;
+    }
+
     setConnecting(platformId);
-    
-    // TODO: Implement OAuth flow
-    // For now, show a message about required setup
-    toast({
-      title: 'Wymaga konfiguracji',
-      description: 'Integracja z social media wymaga skonfigurowania aplikacji developerskiej. Sprawdź dokumentację.',
-    });
-    
-    setConnecting(null);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('meta-oauth-start', {
+        body: { platform: platformId },
+      });
+
+      if (error) {
+        console.error('OAuth start error:', error);
+        toast({
+          title: 'Błąd',
+          description: 'Nie udało się rozpocząć procesu łączenia konta.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      if (data?.url) {
+        // Redirect to Meta OAuth
+        window.location.href = data.url;
+      } else {
+        toast({
+          title: 'Błąd',
+          description: 'Nie otrzymano URL autoryzacji.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Connect error:', error);
+      toast({
+        title: 'Błąd',
+        description: 'Wystąpił nieoczekiwany błąd.',
+        variant: 'destructive',
+      });
+    } finally {
+      setConnecting(null);
+    }
   };
 
   return (
@@ -75,10 +109,14 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
         <div className="space-y-3 py-4">
           {platforms.map((platform) => {
             const Icon = platform.icon;
+            const isDisabled = platform.disabled || connecting === platform.id;
+            
             return (
               <div
                 key={platform.id}
-                className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                className={`flex items-center gap-3 p-3 rounded-lg border border-border transition-colors ${
+                  platform.disabled ? 'opacity-50' : 'hover:bg-muted/50'
+                }`}
               >
                 <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${platform.gradient} flex items-center justify-center text-white`}>
                   <Icon />
@@ -87,34 +125,24 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
                   <p className="font-medium">{platform.name}</p>
                   <p className="text-sm text-muted-foreground">{platform.description}</p>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => window.open(platform.setupUrl, '_blank')}
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => handleConnect(platform.id)}
-                    disabled={connecting === platform.id}
-                  >
-                    {connecting === platform.id ? 'Łączenie...' : 'Połącz'}
-                  </Button>
-                </div>
+                <Button
+                  size="sm"
+                  onClick={() => handleConnect(platform.id)}
+                  disabled={isDisabled}
+                >
+                  {connecting === platform.id ? 'Łączenie...' : 'Połącz'}
+                </Button>
               </div>
             );
           })}
         </div>
 
         <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
-          <p className="font-medium mb-1">📋 Wymagana konfiguracja:</p>
+          <p className="font-medium mb-1">ℹ️ Wymagania:</p>
           <ul className="list-disc list-inside space-y-1">
-            <li>Stwórz aplikację developerską na wybranej platformie</li>
-            <li>Skonfiguruj OAuth redirect URL</li>
-            <li>Dodaj wymagane uprawnienia (publish, insights)</li>
-            <li>Prześlij aplikację do weryfikacji (Instagram/Facebook)</li>
+            <li>Konto Instagram Business lub Creator</li>
+            <li>Połączona strona Facebook</li>
+            <li>Uprawnienia do publikowania treści</li>
           </ul>
         </div>
       </DialogContent>
