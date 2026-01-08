@@ -237,8 +237,11 @@ Deno.serve(async (req) => {
 });
 
 function getAppUrl(): string {
-  // Return the app URL - adjust based on your deployment
-  return Deno.env.get("APP_URL") || "https://reely.ai";
+  const appUrl = Deno.env.get("APP_URL");
+  if (!appUrl) {
+    console.warn("APP_URL not configured, using fallback");
+  }
+  return appUrl || "https://pxayccrpkroicfletlgg.lovable.app";
 }
 
 function redirectWithError(message: string): Response {
