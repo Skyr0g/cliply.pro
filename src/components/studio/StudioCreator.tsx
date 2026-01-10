@@ -64,6 +64,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const [videoTaskId, setVideoTaskId] = useState<string | null>(null);
   const [videoProgress, setVideoProgress] = useState(0);
   const [showFolderSelector, setShowFolderSelector] = useState(false);
+  const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
   const [narrationConfig, setNarrationConfig] = useState<NarrationConfig>({
     voiceId: 'EXAVITQu4vr4xnSDxMaL',
     captionConfig: {
@@ -352,6 +353,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
 
   const handleRegenerate = () => {
     setResult(null);
+    setSavedProjectId(null);
     handleGenerate();
   };
 
@@ -378,8 +380,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         .from('generated-content')
         .getPublicUrl(fileName);
 
-      // Create project record
-      const { error: projectError } = await supabase
+      // Create project record and get the ID
+      const { data: projectData, error: projectError } = await supabase
         .from('projects')
         .insert({
           user_id: user.id,
@@ -392,14 +394,18 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           source_image_url: sourceImage,
           result_url: publicUrl,
           thumbnail_url: result.type === 'image' ? publicUrl : null,
-        });
+        })
+        .select('id')
+        .single();
 
       if (projectError) throw projectError;
 
-      toast.success('Project saved successfully');
+      // Store the project ID for sharing
+      setSavedProjectId(projectData.id);
+      toast.success('Projekt zapisany! Możesz teraz go udostępnić.');
     } catch (error) {
       console.error('Save error:', error);
-      toast.error('Failed to save project');
+      toast.error('Nie udało się zapisać projektu');
     }
   };
 
@@ -683,6 +689,9 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                 onSaveToFolder={() => setShowFolderSelector(true)}
                 onMagicEraser={result.type === 'image' ? () => setShowMagicEraser(true) : undefined}
                 isRegenerating={generating}
+                projectId={savedProjectId || undefined}
+                projectName={prompt.slice(0, 50) || 'Nowy projekt'}
+                thumbnailUrl={result.url}
               />
             </motion.div>
           )}
