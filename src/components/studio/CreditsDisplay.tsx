@@ -59,28 +59,13 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data, error } = await supabase
-        .from('user_credits')
-        .select('balance')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      // Use the secure database function to get balance
+      const { data, error } = await supabase.rpc('get_credit_balance');
 
       if (error) throw error;
       
-      if (data) {
-        setBalance(data.balance);
-      } else {
-        // Create credits record if it doesn't exist (for existing users)
-        const { data: newData, error: insertError } = await supabase
-          .from('user_credits')
-          .insert({ user_id: user.id, balance: 100 })
-          .select('balance')
-          .single();
-        
-        if (!insertError && newData) {
-          setBalance(newData.balance);
-        }
-      }
+      const creditBalance = data as number | null;
+      setBalance(creditBalance ?? 0);
     } catch (error) {
       console.error('Failed to fetch credits:', error);
     } finally {
