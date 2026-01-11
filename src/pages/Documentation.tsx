@@ -188,21 +188,87 @@ const Documentation = () => {
   const downloadPDF = async () => {
     setExporting('pdf');
     try {
-      const html2pdf = (await import('html2pdf.js')).default;
-      const element = contentRef.current;
-      if (!element) return;
+      // Create a new window with print-optimized content
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        toast.error('Zablokowano otwieranie okna. Sprawdź ustawienia przeglądarki.');
+        setExporting(null);
+        return;
+      }
+
+      // Fetch the markdown documentation
+      const response = await fetch('/docs/reely-documentation.md');
+      const markdown = await response.text();
+
+      // Convert markdown to styled HTML for printing
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Reely.ai - Dokumentacja</title>
+          <style>
+            @media print {
+              body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            }
+            body { 
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+              font-size: 12pt; 
+              line-height: 1.6; 
+              max-width: 800px; 
+              margin: 0 auto; 
+              padding: 40px 20px;
+              color: #1f2937;
+            }
+            h1 { font-size: 28pt; color: #7c3aed; margin-top: 32pt; margin-bottom: 16pt; }
+            h2 { font-size: 20pt; color: #7c3aed; margin-top: 24pt; border-bottom: 2px solid #e5e7eb; padding-bottom: 8pt; }
+            h3 { font-size: 14pt; color: #374151; margin-top: 18pt; }
+            table { border-collapse: collapse; width: 100%; margin: 16pt 0; }
+            th, td { border: 1px solid #d1d5db; padding: 10pt; text-align: left; }
+            th { background-color: #f3f4f6; font-weight: 600; }
+            ul, ol { margin-left: 24pt; margin-bottom: 12pt; }
+            li { margin: 6pt 0; }
+            strong { font-weight: 600; }
+            code { background-color: #f3f4f6; padding: 2pt 6pt; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 10pt; }
+            hr { border: none; border-top: 1px solid #e5e7eb; margin: 24pt 0; }
+            p { margin-bottom: 12pt; }
+          </style>
+        </head>
+        <body>
+          ${markdown
+            .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+            .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+            .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`(.*?)`/g, '<code>$1</code>')
+            .replace(/^- (.*$)/gm, '<li>$1</li>')
+            .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\|(.+)\|/g, (match) => {
+              const cells = match.split('|').filter(c => c.trim());
+              if (cells.every(c => c.trim().match(/^-+$/))) return '';
+              return '<tr>' + cells.map(c => `<td>${c.trim()}</td>`).join('') + '</tr>';
+            })
+            .replace(/(<tr>.*<\/tr>\n?)+/g, '<table>$&</table>')
+            .replace(/---/g, '<hr>')
+            .replace(/✅/g, '✓')
+          }
+        </body>
+        </html>
+      `;
+
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
       
-      const opt = {
-        margin: [10, 10, 10, 10],
-        filename: 'Reely-Dokumentacja.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      // Wait for content to load, then trigger print dialog
+      printWindow.onload = () => {
+        printWindow.print();
+        // Close the window after printing (or canceling)
+        printWindow.onafterprint = () => printWindow.close();
       };
       
-      await html2pdf().set(opt).from(element).save();
-      toast.success('Pobrano plik PDF');
+      toast.success('Otwarto okno drukowania - wybierz "Zapisz jako PDF"');
     } catch (error) {
       console.error('PDF error:', error);
       toast.error('Błąd podczas generowania PDF');
