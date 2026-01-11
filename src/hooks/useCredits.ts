@@ -20,31 +20,14 @@ export const useCredits = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return null;
 
-      const { data, error } = await supabase
-        .from('user_credits')
-        .select('balance')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      // Use the secure database function to get balance
+      const { data, error } = await supabase.rpc('get_credit_balance');
 
       if (error) throw error;
       
-      if (data) {
-        setBalance(data.balance);
-        return data.balance;
-      } else {
-        // Create credits record if it doesn't exist
-        const { data: newData, error: insertError } = await supabase
-          .from('user_credits')
-          .insert({ user_id: user.id, balance: 100 })
-          .select('balance')
-          .single();
-        
-        if (!insertError && newData) {
-          setBalance(newData.balance);
-          return newData.balance;
-        }
-      }
-      return null;
+      const creditBalance = data as number | null;
+      setBalance(creditBalance ?? 0);
+      return creditBalance ?? 0;
     } catch (error) {
       console.error('Failed to fetch credits:', error);
       return null;
@@ -82,48 +65,38 @@ export const useCredits = () => {
       }
 
       const cost = CREDIT_COSTS[provider];
+      const contentType = provider === 'image' ? 'image' : 'video';
 
-      // Get current balance
-      const { data: creditData, error: fetchError } = await supabase
-        .from('user_credits')
-        .select('balance')
-        .eq('user_id', user.id)
-        .single();
+      // Use the atomic database function to deduct credits
+      const { data, error } = await supabase.rpc('deduct_credits', {
+        p_provider: provider,
+        p_cost: cost,
+        p_project_id: projectId || null,
+        p_content_type: contentType,
+      });
 
-      if (fetchError || !creditData) {
-        toast.error('Failed to fetch credits');
+      if (error) {
+        console.error('Credit deduction error:', error);
+        toast.error('Failed to process credits');
         return false;
       }
 
-      if (creditData.balance < cost) {
-        toast.error(`Insufficient credits. Need ${cost}, have ${creditData.balance}.`);
+      // The function returns a table with success, new_balance, message
+      const result = data as Array<{ success: boolean; new_balance: number; message: string }>;
+      
+      if (!result || result.length === 0) {
+        toast.error('Failed to process credits');
         return false;
       }
 
-      // Deduct credits
-      const newBalance = creditData.balance - cost;
-      const { error: updateError } = await supabase
-        .from('user_credits')
-        .update({ balance: newBalance })
-        .eq('user_id', user.id);
+      const { success, new_balance, message } = result[0];
 
-      if (updateError) {
-        toast.error('Failed to deduct credits');
+      if (!success) {
+        toast.error(message);
         return false;
       }
 
-      // Log usage
-      await supabase
-        .from('usage_logs')
-        .insert({
-          user_id: user.id,
-          provider,
-          credits_used: cost,
-          content_type: provider === 'image' ? 'image' : 'video',
-          project_id: projectId || null,
-        });
-
-      setBalance(newBalance);
+      setBalance(new_balance);
       return true;
     } catch (error) {
       console.error('Failed to deduct credits:', error);

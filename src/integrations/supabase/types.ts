@@ -431,7 +431,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      deduct_credits: {
+        Args: {
+          p_content_type?: string
+          p_cost: number
+          p_project_id?: string
+          p_provider: string
+        }
+        Returns: {
+          message: string
+          new_balance: number
+          success: boolean
+        }[]
+      }
+      get_credit_balance: { Args: never; Returns: number }
     }
     Enums: {
       content_type: "image" | "video"
