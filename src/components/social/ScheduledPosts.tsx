@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Calendar, Clock, Trash2, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Calendar, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +18,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { EditScheduledPostDialog } from './EditScheduledPostDialog';
 
 interface ScheduledPost {
   id: string;
@@ -76,6 +77,7 @@ export function ScheduledPosts() {
   const [loading, setLoading] = useState(true);
   const [deletePostId, setDeletePostId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [editingPost, setEditingPost] = useState<ScheduledPost | null>(null);
 
   const fetchPosts = async () => {
     if (!user) return;
@@ -206,6 +208,7 @@ export function ScheduledPosts() {
                     <PostCard 
                       key={post.id} 
                       post={post} 
+                      onEdit={() => setEditingPost(post)}
                       onDelete={() => setDeletePostId(post.id)} 
                     />
                   ))}
@@ -249,14 +252,28 @@ export function ScheduledPosts() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <EditScheduledPostDialog
+        open={!!editingPost}
+        onOpenChange={(open) => !open && setEditingPost(null)}
+        post={editingPost}
+        onUpdated={fetchPosts}
+      />
     </>
   );
 }
 
-function PostCard({ post, onDelete }: { post: ScheduledPost; onDelete: () => void }) {
+interface PostCardProps {
+  post: ScheduledPost;
+  onEdit?: () => void;
+  onDelete: () => void;
+}
+
+function PostCard({ post, onEdit, onDelete }: PostCardProps) {
   const status = statusConfig[post.status];
   const StatusIcon = status.icon;
   const PlatformIcon = post.social_account ? platformIcons[post.social_account.platform] : null;
+  const isEditable = post.status === 'scheduled';
 
   return (
     <div className="flex gap-3 p-3 rounded-lg border border-border bg-card">
@@ -283,19 +300,34 @@ function PostCard({ post, onDelete }: { post: ScheduledPost; onDelete: () => voi
             {status.label}
           </Badge>
         </div>
+        {post.caption && (
+          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{post.caption}</p>
+        )}
         <div className="flex items-center justify-between mt-2">
           <p className="text-xs text-muted-foreground">
             {format(new Date(post.scheduled_at), 'PPp', { locale: pl })}
           </p>
-          {post.status === 'scheduled' && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="h-7 text-destructive hover:text-destructive"
-              onClick={onDelete}
-            >
-              <Trash2 className="w-3 h-3" />
-            </Button>
+          {isEditable && (
+            <div className="flex gap-1">
+              {onEdit && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-7"
+                  onClick={onEdit}
+                >
+                  <Pencil className="w-3 h-3" />
+                </Button>
+              )}
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-7 text-destructive hover:text-destructive"
+                onClick={onDelete}
+              >
+                <Trash2 className="w-3 h-3" />
+              </Button>
+            </div>
           )}
         </div>
         {post.error_message && (
