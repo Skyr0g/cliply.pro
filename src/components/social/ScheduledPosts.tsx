@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { format } from 'date-fns';
+import { format, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Calendar, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2, List, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Toggle } from '@/components/ui/toggle';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,10 +16,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { EditScheduledPostDialog } from './EditScheduledPostDialog';
+import { cn } from '@/lib/utils';
 
 interface ScheduledPost {
   id: string;
@@ -53,23 +60,29 @@ const statusConfig = {
     label: 'Zaplanowany',
     variant: 'secondary' as const,
     icon: Clock,
+    color: 'bg-blue-500',
   },
   publishing: {
     label: 'Publikowanie...',
     variant: 'default' as const,
     icon: Loader2,
+    color: 'bg-yellow-500',
   },
   published: {
     label: 'Opublikowany',
     variant: 'default' as const,
     icon: CheckCircle2,
+    color: 'bg-green-500',
   },
   failed: {
     label: 'Błąd',
     variant: 'destructive' as const,
     icon: AlertCircle,
+    color: 'bg-destructive',
   },
 };
+
+type ViewMode = 'calendar' | 'list';
 
 export function ScheduledPosts() {
   const { user } = useAuth();
@@ -78,6 +91,8 @@ export function ScheduledPosts() {
   const [deletePostId, setDeletePostId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [editingPost, setEditingPost] = useState<ScheduledPost | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('calendar');
+  const [currentMonth, setCurrentMonth] = useState(new Date());
 
   const fetchPosts = async () => {
     if (!user) return;
@@ -162,12 +177,16 @@ export function ScheduledPosts() {
     }
   };
 
+  const getPostsForDay = (day: Date) => {
+    return posts.filter(post => isSameDay(new Date(post.scheduled_at), day));
+  };
+
   if (loading) {
     return (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Calendar className="w-5 h-5" />
+            <CalendarIcon className="w-5 h-5" />
             Zaplanowane posty
           </CardTitle>
         </CardHeader>
@@ -187,18 +206,46 @@ export function ScheduledPosts() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="w-5 h-5" />
-            Zaplanowane posty
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <CalendarIcon className="w-5 h-5" />
+              Zaplanowane posty
+            </CardTitle>
+            <div className="flex gap-1 border rounded-lg p-1">
+              <Toggle
+                pressed={viewMode === 'calendar'}
+                onPressedChange={() => setViewMode('calendar')}
+                size="sm"
+                aria-label="Widok kalendarza"
+              >
+                <CalendarIcon className="w-4 h-4" />
+              </Toggle>
+              <Toggle
+                pressed={viewMode === 'list'}
+                onPressedChange={() => setViewMode('list')}
+                size="sm"
+                aria-label="Widok listy"
+              >
+                <List className="w-4 h-4" />
+              </Toggle>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {posts.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              <Calendar className="w-12 h-12 mx-auto mb-3 opacity-50" />
+              <CalendarIcon className="w-12 h-12 mx-auto mb-3 opacity-50" />
               <p className="font-medium">Brak zaplanowanych postów</p>
               <p className="text-sm">Zaplanuj publikację z biblioteki projektów</p>
             </div>
+          ) : viewMode === 'calendar' ? (
+            <CalendarView
+              currentMonth={currentMonth}
+              setCurrentMonth={setCurrentMonth}
+              getPostsForDay={getPostsForDay}
+              onEdit={setEditingPost}
+              onDelete={setDeletePostId}
+            />
           ) : (
             <div className="space-y-6">
               {upcomingPosts.length > 0 && (
@@ -263,21 +310,147 @@ export function ScheduledPosts() {
   );
 }
 
+interface CalendarViewProps {
+  currentMonth: Date;
+  setCurrentMonth: (date: Date) => void;
+  getPostsForDay: (day: Date) => ScheduledPost[];
+  onEdit: (post: ScheduledPost) => void;
+  onDelete: (postId: string) => void;
+}
+
+function CalendarView({ currentMonth, setCurrentMonth, getPostsForDay, onEdit, onDelete }: CalendarViewProps) {
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+  const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 });
+  const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
+  
+  const days = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
+  const weekDays = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Ndz'];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </Button>
+        <h3 className="font-semibold">
+          {format(currentMonth, 'LLLL yyyy', { locale: pl })}
+        </h3>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+        >
+          <ChevronRight className="w-4 h-4" />
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-7 gap-1">
+        {weekDays.map((day) => (
+          <div key={day} className="text-center text-xs font-medium text-muted-foreground py-2">
+            {day}
+          </div>
+        ))}
+        
+        {days.map((day) => {
+          const dayPosts = getPostsForDay(day);
+          const isCurrentMonth = isSameMonth(day, currentMonth);
+          const isToday = isSameDay(day, new Date());
+
+          return (
+            <Popover key={day.toISOString()}>
+              <PopoverTrigger asChild>
+                <button
+                  className={cn(
+                    'relative min-h-[80px] p-1 text-sm rounded-md border border-transparent hover:border-border transition-colors',
+                    !isCurrentMonth && 'text-muted-foreground/50 bg-muted/30',
+                    isCurrentMonth && 'bg-card',
+                    isToday && 'ring-2 ring-primary ring-offset-1',
+                    dayPosts.length > 0 && 'cursor-pointer'
+                  )}
+                  disabled={dayPosts.length === 0}
+                >
+                  <span className={cn(
+                    'absolute top-1 left-2 text-xs',
+                    isToday && 'font-bold text-primary'
+                  )}>
+                    {format(day, 'd')}
+                  </span>
+                  <div className="mt-5 flex flex-col gap-0.5">
+                    {dayPosts.slice(0, 3).map((post) => {
+                      const status = statusConfig[post.status];
+                      return (
+                        <div
+                          key={post.id}
+                          className={cn(
+                            'text-[10px] truncate px-1 py-0.5 rounded text-white',
+                            status.color
+                          )}
+                          title={post.project?.name || 'Post'}
+                        >
+                          {post.project?.name?.slice(0, 12) || 'Post'}
+                        </div>
+                      );
+                    })}
+                    {dayPosts.length > 3 && (
+                      <span className="text-[10px] text-muted-foreground">
+                        +{dayPosts.length - 3} więcej
+                      </span>
+                    )}
+                  </div>
+                </button>
+              </PopoverTrigger>
+              {dayPosts.length > 0 && (
+                <PopoverContent className="w-80 p-2" align="center">
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-sm px-2">
+                      {format(day, 'EEEE, d MMMM', { locale: pl })}
+                    </h4>
+                    <div className="max-h-64 overflow-auto space-y-2">
+                      {dayPosts.map((post) => (
+                        <PostCard
+                          key={post.id}
+                          post={post}
+                          compact
+                          onEdit={() => onEdit(post)}
+                          onDelete={() => onDelete(post.id)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </PopoverContent>
+              )}
+            </Popover>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 interface PostCardProps {
   post: ScheduledPost;
   onEdit?: () => void;
   onDelete: () => void;
+  compact?: boolean;
 }
 
-function PostCard({ post, onEdit, onDelete }: PostCardProps) {
+function PostCard({ post, onEdit, onDelete, compact }: PostCardProps) {
   const status = statusConfig[post.status];
   const StatusIcon = status.icon;
   const PlatformIcon = post.social_account ? platformIcons[post.social_account.platform] : null;
   const isEditable = post.status === 'scheduled';
 
   return (
-    <div className="flex gap-3 p-3 rounded-lg border border-border bg-card">
-      {post.project?.thumbnail_url && (
+    <div className={cn(
+      "flex gap-3 p-3 rounded-lg border border-border bg-card",
+      compact && "p-2"
+    )}>
+      {post.project?.thumbnail_url && !compact && (
         <div className="w-16 h-16 rounded-md overflow-hidden bg-muted flex-shrink-0">
           <img 
             src={post.project.thumbnail_url} 
@@ -289,23 +462,25 @@ function PostCard({ post, onEdit, onDelete }: PostCardProps) {
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-medium truncate">{post.project?.name || 'Projekt usunięty'}</p>
+            <p className={cn("font-medium truncate", compact && "text-sm")}>
+              {post.project?.name || 'Projekt usunięty'}
+            </p>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               {PlatformIcon && <PlatformIcon />}
-              <span>{post.social_account?.platform_username}</span>
+              <span className={cn(compact && "text-xs")}>{post.social_account?.platform_username}</span>
             </div>
           </div>
-          <Badge variant={status.variant} className="flex items-center gap-1 flex-shrink-0">
-            <StatusIcon className={`w-3 h-3 ${post.status === 'publishing' ? 'animate-spin' : ''}`} />
-            {status.label}
+          <Badge variant={status.variant} className={cn("flex items-center gap-1 flex-shrink-0", compact && "text-xs")}>
+            <StatusIcon className={cn("w-3 h-3", post.status === 'publishing' && 'animate-spin')} />
+            {!compact && status.label}
           </Badge>
         </div>
-        {post.caption && (
+        {post.caption && !compact && (
           <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{post.caption}</p>
         )}
         <div className="flex items-center justify-between mt-2">
-          <p className="text-xs text-muted-foreground">
-            {format(new Date(post.scheduled_at), 'PPp', { locale: pl })}
+          <p className={cn("text-xs text-muted-foreground", compact && "text-[10px]")}>
+            {format(new Date(post.scheduled_at), compact ? 'HH:mm' : 'PPp', { locale: pl })}
           </p>
           {isEditable && (
             <div className="flex gap-1">
@@ -313,7 +488,7 @@ function PostCard({ post, onEdit, onDelete }: PostCardProps) {
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-7"
+                  className="h-6 w-6 p-0"
                   onClick={onEdit}
                 >
                   <Pencil className="w-3 h-3" />
@@ -322,7 +497,7 @@ function PostCard({ post, onEdit, onDelete }: PostCardProps) {
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="h-7 text-destructive hover:text-destructive"
+                className="h-6 w-6 p-0 text-destructive hover:text-destructive"
                 onClick={onDelete}
               >
                 <Trash2 className="w-3 h-3" />
@@ -330,7 +505,7 @@ function PostCard({ post, onEdit, onDelete }: PostCardProps) {
             </div>
           )}
         </div>
-        {post.error_message && (
+        {post.error_message && !compact && (
           <p className="text-xs text-destructive mt-1">{post.error_message}</p>
         )}
       </div>
