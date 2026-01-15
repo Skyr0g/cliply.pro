@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
-import { format, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek } from 'date-fns';
+import { useState, useEffect, DragEvent } from 'react';
+import { format, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek, setHours, setMinutes, getHours, getMinutes } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2, List, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2, List, ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -93,6 +93,7 @@ export function ScheduledPosts() {
   const [editingPost, setEditingPost] = useState<ScheduledPost | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('calendar');
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [draggedPost, setDraggedPost] = useState<ScheduledPost | null>(null);
 
   const fetchPosts = async () => {
     if (!user) return;
@@ -177,6 +178,40 @@ export function ScheduledPosts() {
     }
   };
 
+  const handleMovePost = async (postId: string, newDate: Date) => {
+    const post = posts.find(p => p.id === postId);
+    if (!post || post.status !== 'scheduled') return;
+
+    // Keep original time, just change the date
+    const originalDate = new Date(post.scheduled_at);
+    const newScheduledAt = setMinutes(
+      setHours(newDate, getHours(originalDate)),
+      getMinutes(originalDate)
+    );
+
+    try {
+      const { error } = await supabase
+        .from('scheduled_posts')
+        .update({ scheduled_at: newScheduledAt.toISOString() })
+        .eq('id', postId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Przeniesiono',
+        description: `Post przeniesiony na ${format(newScheduledAt, 'PPp', { locale: pl })}`,
+      });
+      fetchPosts();
+    } catch (error) {
+      console.error('Error moving post:', error);
+      toast({
+        title: 'Błąd',
+        description: 'Nie udało się przenieść posta',
+        variant: 'destructive',
+      });
+    }
+  };
+
   const getPostsForDay = (day: Date) => {
     return posts.filter(post => isSameDay(new Date(post.scheduled_at), day));
   };
@@ -245,6 +280,9 @@ export function ScheduledPosts() {
               getPostsForDay={getPostsForDay}
               onEdit={setEditingPost}
               onDelete={setDeletePostId}
+              draggedPost={draggedPost}
+              setDraggedPost={setDraggedPost}
+              onMovePost={handleMovePost}
             />
           ) : (
             <div className="space-y-6">
@@ -316,9 +354,23 @@ interface CalendarViewProps {
   getPostsForDay: (day: Date) => ScheduledPost[];
   onEdit: (post: ScheduledPost) => void;
   onDelete: (postId: string) => void;
+  draggedPost: ScheduledPost | null;
+  setDraggedPost: (post: ScheduledPost | null) => void;
+  onMovePost: (postId: string, newDate: Date) => void;
 }
 
-function CalendarView({ currentMonth, setCurrentMonth, getPostsForDay, onEdit, onDelete }: CalendarViewProps) {
+function CalendarView({ 
+  currentMonth, 
+  setCurrentMonth, 
+  getPostsForDay, 
+  onEdit, 
+  onDelete,
+  draggedPost,
+  setDraggedPost,
+  onMovePost
+}: CalendarViewProps) {
+  const [dragOverDay, setDragOverDay] = useState<Date | null>(null);
+  
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
   const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 });
@@ -326,6 +378,41 @@ function CalendarView({ currentMonth, setCurrentMonth, getPostsForDay, onEdit, o
   
   const days = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
   const weekDays = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Ndz'];
+
+  const handleDragStart = (e: DragEvent<HTMLDivElement>, post: ScheduledPost) => {
+    if (post.status !== 'scheduled') {
+      e.preventDefault();
+      return;
+    }
+    setDraggedPost(post);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', post.id);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedPost(null);
+    setDragOverDay(null);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>, day: Date) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverDay(day);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverDay(null);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>, day: Date) => {
+    e.preventDefault();
+    const postId = e.dataTransfer.getData('text/plain');
+    if (postId && draggedPost) {
+      onMovePost(postId, day);
+    }
+    setDraggedPost(null);
+    setDragOverDay(null);
+  };
 
   return (
     <div className="space-y-4">
@@ -349,6 +436,12 @@ function CalendarView({ currentMonth, setCurrentMonth, getPostsForDay, onEdit, o
         </Button>
       </div>
 
+      {draggedPost && (
+        <div className="text-xs text-muted-foreground text-center py-1 bg-muted/50 rounded animate-pulse">
+          Przeciągnij "{draggedPost.project?.name}" na nowy dzień
+        </div>
+      )}
+
       <div className="grid grid-cols-7 gap-1">
         {weekDays.map((day) => (
           <div key={day} className="text-center text-xs font-medium text-muted-foreground py-2">
@@ -360,71 +453,102 @@ function CalendarView({ currentMonth, setCurrentMonth, getPostsForDay, onEdit, o
           const dayPosts = getPostsForDay(day);
           const isCurrentMonth = isSameMonth(day, currentMonth);
           const isToday = isSameDay(day, new Date());
+          const isDragOver = dragOverDay && isSameDay(day, dragOverDay);
+          const scheduledPosts = dayPosts.filter(p => p.status === 'scheduled');
 
           return (
-            <Popover key={day.toISOString()}>
-              <PopoverTrigger asChild>
-                <button
-                  className={cn(
-                    'relative min-h-[80px] p-1 text-sm rounded-md border border-transparent hover:border-border transition-colors',
-                    !isCurrentMonth && 'text-muted-foreground/50 bg-muted/30',
-                    isCurrentMonth && 'bg-card',
-                    isToday && 'ring-2 ring-primary ring-offset-1',
-                    dayPosts.length > 0 && 'cursor-pointer'
-                  )}
-                  disabled={dayPosts.length === 0}
-                >
-                  <span className={cn(
-                    'absolute top-1 left-2 text-xs',
-                    isToday && 'font-bold text-primary'
-                  )}>
-                    {format(day, 'd')}
-                  </span>
-                  <div className="mt-5 flex flex-col gap-0.5">
-                    {dayPosts.slice(0, 3).map((post) => {
-                      const status = statusConfig[post.status];
-                      return (
+            <div
+              key={day.toISOString()}
+              onDragOver={(e) => handleDragOver(e, day)}
+              onDragLeave={handleDragLeave}
+              onDrop={(e) => handleDrop(e, day)}
+              className={cn(
+                'relative min-h-[80px] p-1 text-sm rounded-md border transition-all duration-200',
+                !isCurrentMonth && 'text-muted-foreground/50 bg-muted/30 border-transparent',
+                isCurrentMonth && 'bg-card border-transparent',
+                isToday && 'ring-2 ring-primary ring-offset-1',
+                isDragOver && 'border-primary border-2 bg-primary/10 scale-105',
+                draggedPost && 'cursor-copy'
+              )}
+            >
+              <span className={cn(
+                'absolute top-1 left-2 text-xs',
+                isToday && 'font-bold text-primary'
+              )}>
+                {format(day, 'd')}
+              </span>
+              <div className="mt-5 flex flex-col gap-0.5">
+                {dayPosts.slice(0, 3).map((post) => {
+                  const status = statusConfig[post.status];
+                  const isDraggable = post.status === 'scheduled';
+                  const isBeingDragged = draggedPost?.id === post.id;
+                  
+                  return (
+                    <Popover key={post.id}>
+                      <PopoverTrigger asChild>
                         <div
-                          key={post.id}
+                          draggable={isDraggable}
+                          onDragStart={(e) => handleDragStart(e, post)}
+                          onDragEnd={handleDragEnd}
                           className={cn(
-                            'text-[10px] truncate px-1 py-0.5 rounded text-white',
-                            status.color
+                            'text-[10px] truncate px-1 py-0.5 rounded text-white flex items-center gap-0.5 group',
+                            status.color,
+                            isDraggable && 'cursor-grab active:cursor-grabbing hover:opacity-80',
+                            isBeingDragged && 'opacity-50'
                           )}
                           title={post.project?.name || 'Post'}
                         >
-                          {post.project?.name?.slice(0, 12) || 'Post'}
+                          {isDraggable && (
+                            <GripVertical className="w-2 h-2 opacity-0 group-hover:opacity-100 flex-shrink-0" />
+                          )}
+                          <span className="truncate">{post.project?.name?.slice(0, 10) || 'Post'}</span>
                         </div>
-                      );
-                    })}
-                    {dayPosts.length > 3 && (
-                      <span className="text-[10px] text-muted-foreground">
+                      </PopoverTrigger>
+                      <PopoverContent className="w-80 p-2" align="center">
+                        <div className="space-y-2">
+                          <h4 className="font-medium text-sm px-2">
+                            {format(day, 'EEEE, d MMMM', { locale: pl })}
+                          </h4>
+                          <PostCard
+                            post={post}
+                            compact
+                            onEdit={() => onEdit(post)}
+                            onDelete={() => onDelete(post.id)}
+                          />
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  );
+                })}
+                {dayPosts.length > 3 && (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button className="text-[10px] text-muted-foreground hover:text-foreground transition-colors">
                         +{dayPosts.length - 3} więcej
-                      </span>
-                    )}
-                  </div>
-                </button>
-              </PopoverTrigger>
-              {dayPosts.length > 0 && (
-                <PopoverContent className="w-80 p-2" align="center">
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-sm px-2">
-                      {format(day, 'EEEE, d MMMM', { locale: pl })}
-                    </h4>
-                    <div className="max-h-64 overflow-auto space-y-2">
-                      {dayPosts.map((post) => (
-                        <PostCard
-                          key={post.id}
-                          post={post}
-                          compact
-                          onEdit={() => onEdit(post)}
-                          onDelete={() => onDelete(post.id)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </PopoverContent>
-              )}
-            </Popover>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-80 p-2" align="center">
+                      <div className="space-y-2">
+                        <h4 className="font-medium text-sm px-2">
+                          {format(day, 'EEEE, d MMMM', { locale: pl })}
+                        </h4>
+                        <div className="max-h-64 overflow-auto space-y-2">
+                          {dayPosts.map((post) => (
+                            <PostCard
+                              key={post.id}
+                              post={post}
+                              compact
+                              onEdit={() => onEdit(post)}
+                              onDelete={() => onDelete(post.id)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )}
+              </div>
+            </div>
           );
         })}
       </div>
