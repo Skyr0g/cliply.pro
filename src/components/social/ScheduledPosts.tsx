@@ -1,7 +1,7 @@
 import { useState, useEffect, DragEvent } from 'react';
-import { format, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek, setHours, setMinutes, getHours, getMinutes } from 'date-fns';
+import { format, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek, setHours, setMinutes, getHours, getMinutes, addWeeks, subWeeks, isSameHour, addDays } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2, List, ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2, List, ChevronLeft, ChevronRight, GripVertical, LayoutGrid } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,7 +82,7 @@ const statusConfig = {
   },
 };
 
-type ViewMode = 'calendar' | 'list';
+type ViewMode = 'calendar' | 'week' | 'list';
 
 export function ScheduledPosts() {
   const { user } = useAuth();
@@ -93,6 +93,7 @@ export function ScheduledPosts() {
   const [editingPost, setEditingPost] = useState<ScheduledPost | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('calendar');
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [currentWeek, setCurrentWeek] = useState(new Date());
   const [draggedPost, setDraggedPost] = useState<ScheduledPost | null>(null);
 
   const fetchPosts = async () => {
@@ -178,16 +179,22 @@ export function ScheduledPosts() {
     }
   };
 
-  const handleMovePost = async (postId: string, newDate: Date) => {
+  const handleMovePost = async (postId: string, newDate: Date, preserveTime = true) => {
     const post = posts.find(p => p.id === postId);
     if (!post || post.status !== 'scheduled') return;
 
-    // Keep original time, just change the date
-    const originalDate = new Date(post.scheduled_at);
-    const newScheduledAt = setMinutes(
-      setHours(newDate, getHours(originalDate)),
-      getMinutes(originalDate)
-    );
+    let newScheduledAt: Date;
+    if (preserveTime) {
+      // Keep original time, just change the date
+      const originalDate = new Date(post.scheduled_at);
+      newScheduledAt = setMinutes(
+        setHours(newDate, getHours(originalDate)),
+        getMinutes(originalDate)
+      );
+    } else {
+      // Use the exact date and time provided
+      newScheduledAt = newDate;
+    }
 
     try {
       const { error } = await supabase
@@ -214,6 +221,13 @@ export function ScheduledPosts() {
 
   const getPostsForDay = (day: Date) => {
     return posts.filter(post => isSameDay(new Date(post.scheduled_at), day));
+  };
+
+  const getPostsForHour = (day: Date, hour: number) => {
+    return posts.filter(post => {
+      const postDate = new Date(post.scheduled_at);
+      return isSameDay(postDate, day) && getHours(postDate) === hour;
+    });
   };
 
   if (loading) {
@@ -251,15 +265,26 @@ export function ScheduledPosts() {
                 pressed={viewMode === 'calendar'}
                 onPressedChange={() => setViewMode('calendar')}
                 size="sm"
-                aria-label="Widok kalendarza"
+                aria-label="Widok kalendarza miesięcznego"
+                title="Miesiąc"
               >
                 <CalendarIcon className="w-4 h-4" />
+              </Toggle>
+              <Toggle
+                pressed={viewMode === 'week'}
+                onPressedChange={() => setViewMode('week')}
+                size="sm"
+                aria-label="Widok tygodniowy"
+                title="Tydzień"
+              >
+                <LayoutGrid className="w-4 h-4" />
               </Toggle>
               <Toggle
                 pressed={viewMode === 'list'}
                 onPressedChange={() => setViewMode('list')}
                 size="sm"
                 aria-label="Widok listy"
+                title="Lista"
               >
                 <List className="w-4 h-4" />
               </Toggle>
@@ -282,7 +307,18 @@ export function ScheduledPosts() {
               onDelete={setDeletePostId}
               draggedPost={draggedPost}
               setDraggedPost={setDraggedPost}
-              onMovePost={handleMovePost}
+              onMovePost={(postId, date) => handleMovePost(postId, date, true)}
+            />
+          ) : viewMode === 'week' ? (
+            <WeekView
+              currentWeek={currentWeek}
+              setCurrentWeek={setCurrentWeek}
+              getPostsForHour={getPostsForHour}
+              onEdit={setEditingPost}
+              onDelete={setDeletePostId}
+              draggedPost={draggedPost}
+              setDraggedPost={setDraggedPost}
+              onMovePost={(postId, date) => handleMovePost(postId, date, false)}
             />
           ) : (
             <div className="space-y-6">
@@ -551,6 +587,220 @@ function CalendarView({
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+// Weekly View Component
+interface WeekViewProps {
+  currentWeek: Date;
+  setCurrentWeek: (date: Date) => void;
+  getPostsForHour: (day: Date, hour: number) => ScheduledPost[];
+  onEdit: (post: ScheduledPost) => void;
+  onDelete: (postId: string) => void;
+  draggedPost: ScheduledPost | null;
+  setDraggedPost: (post: ScheduledPost | null) => void;
+  onMovePost: (postId: string, newDate: Date) => void;
+}
+
+function WeekView({ 
+  currentWeek, 
+  setCurrentWeek, 
+  getPostsForHour, 
+  onEdit, 
+  onDelete,
+  draggedPost,
+  setDraggedPost,
+  onMovePost
+}: WeekViewProps) {
+  const [dragOverSlot, setDragOverSlot] = useState<{ day: Date; hour: number } | null>(null);
+  
+  const weekStart = startOfWeek(currentWeek, { weekStartsOn: 1 });
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  
+  // Show hours from 6 AM to 11 PM
+  const hours = Array.from({ length: 18 }, (_, i) => i + 6);
+
+  const handleDragStart = (e: DragEvent<HTMLDivElement>, post: ScheduledPost) => {
+    if (post.status !== 'scheduled') {
+      e.preventDefault();
+      return;
+    }
+    setDraggedPost(post);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', post.id);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedPost(null);
+    setDragOverSlot(null);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>, day: Date, hour: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverSlot({ day, hour });
+  };
+
+  const handleDragLeave = () => {
+    setDragOverSlot(null);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>, day: Date, hour: number) => {
+    e.preventDefault();
+    const postId = e.dataTransfer.getData('text/plain');
+    if (postId && draggedPost) {
+      // Create new date with specific hour, keeping minutes from original
+      const originalDate = new Date(draggedPost.scheduled_at);
+      const newDate = setMinutes(setHours(day, hour), getMinutes(originalDate));
+      onMovePost(postId, newDate);
+    }
+    setDraggedPost(null);
+    setDragOverSlot(null);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setCurrentWeek(subWeeks(currentWeek, 1))}
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </Button>
+        <h3 className="font-semibold">
+          {format(weekStart, 'd MMM', { locale: pl })} - {format(addDays(weekStart, 6), 'd MMM yyyy', { locale: pl })}
+        </h3>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setCurrentWeek(addWeeks(currentWeek, 1))}
+        >
+          <ChevronRight className="w-4 h-4" />
+        </Button>
+      </div>
+
+      {draggedPost && (
+        <div className="text-xs text-muted-foreground text-center py-1 bg-muted/50 rounded animate-pulse">
+          Przeciągnij "{draggedPost.project?.name}" na nową godzinę
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <div className="min-w-[700px]">
+          {/* Header with days */}
+          <div className="grid grid-cols-[60px_repeat(7,1fr)] gap-px bg-border sticky top-0 z-10">
+            <div className="bg-card p-2 text-xs font-medium text-muted-foreground text-center">
+              Godz.
+            </div>
+            {weekDays.map((day) => {
+              const isToday = isSameDay(day, new Date());
+              return (
+                <div 
+                  key={day.toISOString()} 
+                  className={cn(
+                    "bg-card p-2 text-center",
+                    isToday && "bg-primary/10"
+                  )}
+                >
+                  <div className="text-xs font-medium text-muted-foreground">
+                    {format(day, 'EEE', { locale: pl })}
+                  </div>
+                  <div className={cn(
+                    "text-sm font-semibold",
+                    isToday && "text-primary"
+                  )}>
+                    {format(day, 'd')}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Time grid */}
+          <div className="max-h-[500px] overflow-y-auto">
+            {hours.map((hour) => (
+              <div key={hour} className="grid grid-cols-[60px_repeat(7,1fr)] gap-px bg-border">
+                <div className="bg-card p-1 text-xs text-muted-foreground text-center flex items-center justify-center">
+                  {hour.toString().padStart(2, '0')}:00
+                </div>
+                {weekDays.map((day) => {
+                  const hourPosts = getPostsForHour(day, hour);
+                  const isCurrentHour = isSameDay(day, new Date()) && new Date().getHours() === hour;
+                  const isDragOver = dragOverSlot && 
+                    isSameDay(dragOverSlot.day, day) && 
+                    dragOverSlot.hour === hour;
+
+                  return (
+                    <div
+                      key={`${day.toISOString()}-${hour}`}
+                      onDragOver={(e) => handleDragOver(e, day, hour)}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => handleDrop(e, day, hour)}
+                      className={cn(
+                        'bg-card min-h-[50px] p-1 transition-all duration-200',
+                        isCurrentHour && 'bg-primary/5 ring-1 ring-inset ring-primary/30',
+                        isDragOver && 'bg-primary/20 scale-105',
+                        draggedPost && 'cursor-copy'
+                      )}
+                    >
+                      <div className="flex flex-col gap-0.5">
+                        {hourPosts.map((post) => {
+                          const status = statusConfig[post.status];
+                          const isDraggable = post.status === 'scheduled';
+                          const isBeingDragged = draggedPost?.id === post.id;
+                          const PlatformIcon = post.social_account ? platformIcons[post.social_account.platform] : null;
+                          
+                          return (
+                            <Popover key={post.id}>
+                              <PopoverTrigger asChild>
+                                <div
+                                  draggable={isDraggable}
+                                  onDragStart={(e) => handleDragStart(e, post)}
+                                  onDragEnd={handleDragEnd}
+                                  className={cn(
+                                    'text-[10px] px-1 py-0.5 rounded text-white flex items-center gap-0.5 group cursor-pointer',
+                                    status.color,
+                                    isDraggable && 'cursor-grab active:cursor-grabbing hover:opacity-80',
+                                    isBeingDragged && 'opacity-50'
+                                  )}
+                                  title={`${post.project?.name} - ${format(new Date(post.scheduled_at), 'HH:mm')}`}
+                                >
+                                  {isDraggable && (
+                                    <GripVertical className="w-2 h-2 opacity-0 group-hover:opacity-100 flex-shrink-0" />
+                                  )}
+                                  {PlatformIcon && <PlatformIcon />}
+                                  <span className="truncate text-[9px]">
+                                    {format(new Date(post.scheduled_at), 'HH:mm')}
+                                  </span>
+                                </div>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-80 p-2" align="center">
+                                <div className="space-y-2">
+                                  <h4 className="font-medium text-sm px-2">
+                                    {format(day, 'EEEE, d MMMM', { locale: pl })} o {format(new Date(post.scheduled_at), 'HH:mm')}
+                                  </h4>
+                                  <PostCard
+                                    post={post}
+                                    compact
+                                    onEdit={() => onEdit(post)}
+                                    onDelete={() => onDelete(post.id)}
+                                  />
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
