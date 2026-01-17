@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4?target=deno";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,8 +33,25 @@ Deno.serve(async (req) => {
   try {
     console.log("Starting scheduled post publishing...");
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    // Verify this is an internal cron call by checking for service role key in Authorization header
+    const authHeader = req.headers.get("Authorization");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    
+    // Accept either service role key or anon key from internal Supabase cron
+    const isValidInternalCall = authHeader && (
+      authHeader.includes(supabaseServiceKey) || 
+      authHeader.includes(Deno.env.get("SUPABASE_ANON_KEY")!)
+    );
+
+    if (!isValidInternalCall) {
+      console.error("Unauthorized access attempt to publish-scheduled-posts");
+      return new Response(
+        JSON.stringify({ error: "Unauthorized - Internal use only" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Find posts that are due for publishing (scheduled_at <= now and status = 'scheduled')
