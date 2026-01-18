@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "https://esm.sh/resend@2.0.0?target=deno";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
@@ -29,6 +30,34 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Authenticate the user
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required" }),
+        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+    
+    if (claimsError || !claimsData?.claims) {
+      return new Response(
+        JSON.stringify({ error: "Invalid authentication" }),
+        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    const userId = claimsData.claims.sub;
+    const userEmail = claimsData.claims.email as string | undefined;
+
     const { name, email, type, message }: FeedbackRequest = await req.json();
 
     // Validation
@@ -60,13 +89,13 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Sanitize inputs
+    // Sanitize inputs - use authenticated user email if not provided
     const sanitizedName = name ? name.trim().substring(0, 100) : "Anonymous";
-    const sanitizedEmail = email ? email.trim().substring(0, 255) : "Not provided";
+    const sanitizedEmail = email ? email.trim().substring(0, 255) : (userEmail || "Not provided");
     const sanitizedMessage = message.trim().substring(0, 1000);
     const feedbackType = typeLabels[type] || "Suggestion";
 
-    console.log("Sending feedback email:", { name: sanitizedName, type: feedbackType });
+    console.log("Sending feedback email from user:", userId, { name: sanitizedName, type: feedbackType });
 
     const emailResponse = await resend.emails.send({
       from: "Reely.ai Feedback <onboarding@resend.dev>",
@@ -79,7 +108,8 @@ const handler = async (req: Request): Promise<Response> => {
           <div style="background: #f4f4f5; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
             <p style="margin: 0 0 8px 0;"><strong>Type:</strong> ${feedbackType}</p>
             <p style="margin: 0 0 8px 0;"><strong>From:</strong> ${sanitizedName}</p>
-            <p style="margin: 0;"><strong>Email:</strong> ${sanitizedEmail}</p>
+            <p style="margin: 0 0 8px 0;"><strong>Email:</strong> ${sanitizedEmail}</p>
+            <p style="margin: 0;"><strong>User ID:</strong> ${userId}</p>
           </div>
           
           <div style="background: #ffffff; border: 1px solid #e4e4e7; padding: 16px; border-radius: 8px;">
@@ -103,7 +133,7 @@ const handler = async (req: Request): Promise<Response> => {
   } catch (error: any) {
     console.error("Error in send-feedback function:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "An error occurred processing your request" }),
       { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   }
