@@ -12,6 +12,8 @@ import Studio from "./pages/Studio";
 import Editor from "./pages/Editor";
 import UsageHistory from "./pages/UsageHistory";
 import Documentation from "./pages/Documentation";
+import TermsOfService from "./pages/TermsOfService";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +33,8 @@ const App = () => (
             <Route path="/editor" element={<Editor />} />
             <Route path="/usage" element={<UsageHistory />} />
             <Route path="/docs" element={<Documentation />} />
+            <Route path="/terms" element={<TermsOfService />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
