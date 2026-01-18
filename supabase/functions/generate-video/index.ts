@@ -256,7 +256,7 @@ serve(async (req) => {
     const body: GenerateVideoRequest = await req.json();
     const prompt = typeof body.prompt === 'string' ? body.prompt.slice(0, 1000) : '';
     const styleModifier = typeof body.styleModifier === 'string' ? body.styleModifier.slice(0, 500) : '';
-    const sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
+    let sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
     const duration = typeof body.duration === 'number' && body.duration >= 5 && body.duration <= 180 ? body.duration : 5;
     const provider: VideoProvider = body.provider || 'runway';
 
@@ -275,6 +275,32 @@ serve(async (req) => {
         JSON.stringify({ error: 'Source image is required for Runway and Kling. Use Luma for text-to-video.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    // If the image is from user-uploads bucket (now private), create a signed URL
+    // so external AI providers can fetch it
+    if (sourceImageUrl.includes('/user-uploads/')) {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      
+      // Extract the path after 'user-uploads/'
+      const pathMatch = sourceImageUrl.match(/\/user-uploads\/(.+)$/);
+      if (pathMatch) {
+        const filePath = pathMatch[1];
+        console.log(`[SignedURL] Creating signed URL for: ${filePath}`);
+        
+        const adminClient = createClient(supabaseUrl, serviceRoleKey);
+        const { data: signedData, error: signedError } = await adminClient.storage
+          .from('user-uploads')
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
+        
+        if (signedError) {
+          console.error('[SignedURL] Error creating signed URL:', signedError);
+        } else if (signedData?.signedUrl) {
+          console.log('[SignedURL] Created signed URL successfully');
+          sourceImageUrl = signedData.signedUrl;
+        }
+      }
     }
 
     // Combine prompt with style modifier
