@@ -411,9 +411,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
 
   return (
     <div className="space-y-8">
-      <div className="grid lg:grid-cols-[1fr_minmax(350px,450px)] gap-8 max-w-7xl mx-auto">
-        {/* Left column - inputs */}
-        <div className="space-y-6">
+      <div className="max-w-3xl mx-auto space-y-6">
           {/* Content type selector */}
           <div className="flex gap-3">
             <button
@@ -574,111 +572,6 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               </>
             )}
           </Button>
-        </div>
-
-        {/* Right column - result preview */}
-        <div className="lg:sticky lg:top-24">
-          {(error || result || generating) && (
-            <div className="aspect-square rounded-2xl border-2 border-dashed border-border bg-card/50 flex items-center justify-center overflow-hidden">
-              <AnimatePresence mode="wait">
-                {error ? (
-                  <motion.div
-                    key="error"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    className="text-center p-8"
-                  >
-                    <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-                    <p className="text-destructive font-medium">{error}</p>
-                    <Button
-                      variant="outline"
-                      onClick={() => setError(null)}
-                      className="mt-4"
-                    >
-                      Try again
-                    </Button>
-                  </motion.div>
-                ) : result ? (
-                  <motion.div
-                    key="result"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    className="w-full h-full relative"
-                  >
-                    {result.type === 'image' ? (
-                      <img
-                        src={result.url}
-                        alt="Generated"
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <VideoPlayer
-                        src={result.url}
-                        className="w-full h-full"
-                        autoPlay
-                        loop
-                        controls
-                      />
-                    )}
-                  </motion.div>
-                ) : generating ? (
-                  <motion.div
-                    key="loading"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="text-center"
-                  >
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mb-4 mx-auto animate-pulse">
-                      {contentType === 'image' ? (
-                        <ImageIcon className="w-8 h-8 text-primary-foreground" />
-                      ) : (
-                        <Play className="w-8 h-8 text-primary-foreground" />
-                      )}
-                    </div>
-                    <p className="font-medium">Generating...</p>
-                    {videoTaskId && (
-                      <div className="mt-4 w-48 mx-auto">
-                        <div className="h-2 bg-muted rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-500"
-                            style={{ width: `${videoProgress}%` }}
-                          />
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {videoProgress}% complete
-                        </p>
-                      </div>
-                    )}
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-            </div>
-          )}
-
-          {/* Result actions */}
-          {result && !generating && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-4"
-            >
-              <ResultActions
-                resultUrl={result.url}
-                contentType={result.type}
-                onRegenerate={handleRegenerate}
-                onSaveToFolder={() => setShowFolderSelector(true)}
-                onMagicEraser={result.type === 'image' ? () => setShowMagicEraser(true) : undefined}
-                isRegenerating={generating}
-                projectId={savedProjectId || undefined}
-                projectName={prompt.slice(0, 50) || 'Nowy projekt'}
-                thumbnailUrl={result.url}
-              />
-            </motion.div>
-          )}
-        </div>
       </div>
 
       {/* Folder selector modal */}
