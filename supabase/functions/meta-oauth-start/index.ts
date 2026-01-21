@@ -67,24 +67,19 @@ Deno.serve(async (req) => {
     const redirectUri = `${SUPABASE_URL}/functions/v1/meta-oauth-callback`;
 
     // Define scopes based on platform
+    // Note: Only request permissions that are configured in Meta App
     let scopes: string[];
     if (platform === "instagram") {
       scopes = [
         "instagram_basic",
         "instagram_content_publish",
-        "instagram_manage_insights",
         "pages_show_list",
-        "pages_read_engagement",
-        "business_management",
       ];
     } else {
       // Facebook
       scopes = [
         "pages_show_list",
-        "pages_read_engagement",
         "pages_manage_posts",
-        "pages_read_user_content",
-        "business_management",
       ];
     }
 
