@@ -140,7 +140,7 @@ const Studio = () => {
       </div>
 
       {/* Main content */}
-      <main className="container mx-auto px-4 py-8">
+      <main className="max-w-[1600px] mx-auto px-4 py-8">
         <motion.div
           key={activeTab}
           initial={{ opacity: 0, y: 10 }}

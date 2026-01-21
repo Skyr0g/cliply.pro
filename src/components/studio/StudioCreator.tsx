@@ -411,7 +411,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
 
   return (
     <div className="space-y-8">
-      <div className="grid lg:grid-cols-[1fr_minmax(400px,500px)] gap-6">
+      <div className="grid lg:grid-cols-[1fr_minmax(350px,450px)] gap-8">
         {/* Left column - inputs */}
         <div className="space-y-6">
           {/* Content type selector */}
