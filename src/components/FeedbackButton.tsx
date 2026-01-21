@@ -111,7 +111,7 @@ export const FeedbackButton = () => {
               Share Your Feedback
             </DialogTitle>
             <DialogDescription>
-              Your feedback helps us improve Reely.ai
+              Your feedback helps us improve cliply.pro
             </DialogDescription>
           </DialogHeader>
 

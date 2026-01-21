@@ -173,7 +173,7 @@ const Documentation = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Reely-Dokumentacja.md';
+      a.download = 'Cliply-Dokumentacja.md';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -206,7 +206,7 @@ const Documentation = () => {
         <html>
         <head>
           <meta charset="utf-8">
-          <title>Reely.ai - Dokumentacja</title>
+          <title>cliply.pro - Dokumentacja</title>
           <style>
             @media print {
               body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -289,7 +289,7 @@ const Documentation = () => {
               xmlns="http://www.w3.org/TR/REC-html40">
         <head>
           <meta charset="utf-8">
-          <title>Reely.ai - Dokumentacja</title>
+          <title>cliply.pro - Dokumentacja</title>
           <style>
             body { font-family: Calibri, sans-serif; font-size: 11pt; line-height: 1.5; }
             h1 { font-size: 24pt; color: #7c3aed; margin-top: 24pt; }
@@ -331,7 +331,7 @@ const Documentation = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Reely-Dokumentacja.doc';
+      a.download = 'Cliply-Dokumentacja.doc';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -361,7 +361,7 @@ const Documentation = () => {
                 Dokumentacja
               </span>
               <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground mb-6">
-                Wszystko o <span className="text-primary">Reely.ai</span>
+                Wszystko o <span className="text-primary">cliply.pro</span>
               </h1>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
                 Kompletny przewodnik po platformie do tworzenia treści wideo i obrazów 
@@ -446,11 +446,11 @@ const Documentation = () => {
               >
                 <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-6 flex items-center gap-3">
                   <Sparkles className="h-8 w-8 text-primary" />
-                  Czym jest Reely.ai?
+                  Czym jest cliply.pro?
                 </h2>
                 <div className="prose prose-lg prose-invert max-w-none">
                   <p className="text-lg text-muted-foreground leading-relaxed mb-6">
-                    <strong className="text-foreground">Reely.ai</strong> to kompleksowa platforma do tworzenia treści wideo 
+                    <strong className="text-foreground">cliply.pro</strong> to kompleksowa platforma do tworzenia treści wideo 
                     i obrazów z wykorzystaniem najnowszych technologii sztucznej inteligencji. Została zaprojektowana 
                     z myślą o twórcach treści, marketerach i agencjach, którzy chcą szybko i efektywnie produkować 
                     angażujące materiały na platformy social media.
@@ -706,7 +706,7 @@ const Documentation = () => {
                 Gotowy do tworzenia?
               </h2>
               <p className="text-muted-foreground mb-8">
-                Dołącz do tysięcy twórców korzystających z Reely.ai
+                Dołącz do tysięcy twórców korzystających z cliply.pro
               </p>
               <Button asChild size="lg" variant="glow">
                 <Link to="/auth">

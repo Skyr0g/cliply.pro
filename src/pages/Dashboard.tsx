@@ -85,7 +85,7 @@ const Dashboard = () => {
               <Sparkles className="w-4 h-4 text-background" />
             </div>
             <span className="text-xl font-display font-bold bg-gradient-primary bg-clip-text text-transparent">
-              Reely.ai
+              cliply.pro
             </span>
           </Link>
 

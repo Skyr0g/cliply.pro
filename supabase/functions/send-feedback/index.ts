@@ -98,12 +98,12 @@ const handler = async (req: Request): Promise<Response> => {
     console.log("Sending feedback email from user:", userId, { name: sanitizedName, type: feedbackType });
 
     const emailResponse = await resend.emails.send({
-      from: "Reely.ai Feedback <onboarding@resend.dev>",
+      from: "cliply.pro Feedback <onboarding@resend.dev>",
       to: ["radek.rogowsky@gmail.com"],
-      subject: `[Reely.ai] New Feedback: ${feedbackType}`,
+      subject: `[cliply.pro] New Feedback: ${feedbackType}`,
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <h1 style="color: #7c3aed; margin-bottom: 24px;">New Feedback from Reely.ai</h1>
+          <h1 style="color: #7c3aed; margin-bottom: 24px;">New Feedback from cliply.pro</h1>
           
           <div style="background: #f4f4f5; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
             <p style="margin: 0 0 8px 0;"><strong>Type:</strong> ${feedbackType}</p>
@@ -118,7 +118,7 @@ const handler = async (req: Request): Promise<Response> => {
           </div>
           
           <p style="color: #71717a; font-size: 12px; margin-top: 24px;">
-            This email was sent automatically from the Reely.ai feedback form
+            This email was sent automatically from the cliply.pro feedback form
           </p>
         </div>
       `,

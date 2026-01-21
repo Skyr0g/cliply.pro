@@ -96,7 +96,7 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
         <DialogHeader>
           <DialogTitle>Połącz konto social media</DialogTitle>
           <DialogDescription>
-            Wybierz platformę, którą chcesz połączyć z Reely.ai
+            Wybierz platformę, którą chcesz połączyć z cliply.pro
           </DialogDescription>
         </DialogHeader>
 

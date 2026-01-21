@@ -108,7 +108,7 @@ export const Features = () => {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="mt-6 text-lg text-muted-foreground"
           >
-            From AI-powered scripts to stunning visuals, Reely.ai gives you all the tools
+            From AI-powered scripts to stunning visuals, cliply.pro gives you all the tools
             to create professional short-form content in minutes.
           </motion.p>
         </div>

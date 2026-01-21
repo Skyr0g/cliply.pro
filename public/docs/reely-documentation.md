@@ -1,8 +1,8 @@
-# Reely.ai - Dokumentacja
+# cliply.pro - Dokumentacja
 
 ## Spis treści
 
-1. [Czym jest Reely.ai?](#czym-jest-reelyai)
+1. [Czym jest cliply.pro?](#czym-jest-cliply-pro)
 2. [Funkcjonalności](#funkcjonalności)
 3. [Dostawcy generacji wideo](#dostawcy-generacji-wideo)
 4. [System kredytów i subskrypcji](#system-kredytów-i-subskrypcji)
@@ -10,9 +10,9 @@
 
 ---
 
-## Czym jest Reely.ai?
+## Czym jest cliply.pro?
 
-**Reely.ai** to kompleksowa platforma do tworzenia treści wideo i obrazów z wykorzystaniem najnowszych technologii sztucznej inteligencji. Została zaprojektowana z myślą o twórcach treści, marketerach i agencjach, którzy chcą szybko i efektywnie produkować angażujące materiały na platformy social media.
+**cliply.pro** to kompleksowa platforma do tworzenia treści wideo i obrazów z wykorzystaniem najnowszych technologii sztucznej inteligencji. Została zaprojektowana z myślą o twórcach treści, marketerach i agencjach, którzy chcą szybko i efektywnie produkować angażujące materiały na platformy social media.
 
 Platforma łączy w sobie:
 - Generowanie scenariuszy AI
@@ -195,5 +195,5 @@ Masz pytania? Skontaktuj się z nami przez przycisk feedbacku w aplikacji lub od
 
 ---
 
-*Dokumentacja Reely.ai - Wersja 1.0*
+*Dokumentacja cliply.pro - Wersja 1.0*
 *Ostatnia aktualizacja: Styczeń 2026*

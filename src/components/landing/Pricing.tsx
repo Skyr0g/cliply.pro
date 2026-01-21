@@ -6,7 +6,7 @@ const plans = [
   {
     name: "Starter",
     price: "Free",
-    description: "Perfect for trying out Reely.ai",
+    description: "Perfect for trying out cliply.pro",
     icon: Zap,
     features: [
       "5 AI scripts per month",
