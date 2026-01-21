@@ -67,21 +67,12 @@ Deno.serve(async (req) => {
     const redirectUri = `${SUPABASE_URL}/functions/v1/meta-oauth-callback`;
 
     // Define scopes based on platform
-    // Note: Only request permissions that are configured in Meta App
-    let scopes: string[];
-    if (platform === "instagram") {
-      scopes = [
-        "instagram_basic",
-        "instagram_content_publish",
-        "pages_show_list",
-      ];
-    } else {
-      // Facebook
-      scopes = [
-        "pages_show_list",
-        "pages_manage_posts",
-      ];
-    }
+    // Minimal permissions for testing connection (no publishing)
+    // To enable publishing, add instagram_content_publish and pages_manage_posts after App Review
+    const scopes = [
+      "instagram_basic",
+      "pages_show_list",
+    ];
 
     // Build OAuth URL
     const oauthUrl = new URL("https://www.facebook.com/v24.0/dialog/oauth");
