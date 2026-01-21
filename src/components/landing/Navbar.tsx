@@ -63,9 +63,9 @@ export const Navbar = () => {
           <div className="hidden items-center gap-4 md:flex">
             {user ? (
               <Button variant="glow" size="sm" className="gap-2" asChild>
-                <Link to="/dashboard">
+                <Link to="/studio">
                   <Sparkles className="h-4 w-4" />
-                  Dashboard
+                  Studio
                 </Link>
               </Button>
             ) : (
@@ -127,9 +127,9 @@ export const Navbar = () => {
                 <div className="mt-4 flex flex-col gap-3">
                   {user ? (
                     <Button variant="glow" className="w-full gap-2" asChild>
-                      <Link to="/dashboard">
+                      <Link to="/studio">
                         <Sparkles className="h-4 w-4" />
-                        Dashboard
+                        Studio
                       </Link>
                     </Button>
                   ) : (
