@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -9,13 +9,38 @@ import { ProjectLibrary } from '@/components/studio/ProjectLibrary';
 import { CreditsDisplay } from '@/components/studio/CreditsDisplay';
 import { SocialDashboard } from '@/components/social/SocialDashboard';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 type Tab = 'create' | 'library' | 'social';
 
 const Studio = () => {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<Tab>('create');
+
+  // Handle URL parameters for OAuth callbacks
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    const connected = searchParams.get('connected');
+    const error = searchParams.get('error');
+
+    if (tab === 'social') {
+      setActiveTab('social');
+    }
+
+    if (connected) {
+      toast.success(`Połączono konto ${connected}!`);
+      // Clear URL params
+      setSearchParams({});
+    }
+
+    if (error) {
+      toast.error(decodeURIComponent(error));
+      // Clear URL params
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!loading && !user) {

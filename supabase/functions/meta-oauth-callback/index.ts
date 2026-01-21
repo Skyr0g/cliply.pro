@@ -227,7 +227,7 @@ Deno.serve(async (req) => {
     return new Response(null, {
       status: 302,
       headers: {
-        Location: `${getAppUrl()}/dashboard?tab=social&connected=${finalPlatform}`,
+        Location: `${getAppUrl()}/studio?tab=social&connected=${finalPlatform}`,
       },
     });
   } catch (error) {
@@ -249,7 +249,7 @@ function redirectWithError(message: string): Response {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: `${getAppUrl()}/dashboard?tab=social&error=${encodedMessage}`,
+      Location: `${getAppUrl()}/studio?tab=social&error=${encodedMessage}`,
     },
   });
 }
