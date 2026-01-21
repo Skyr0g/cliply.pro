@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
 
     // Exchange code for access token
     console.log("Exchanging code for access token...");
-    const tokenUrl = new URL("https://graph.facebook.com/v19.0/oauth/access_token");
+    const tokenUrl = new URL("https://graph.facebook.com/v24.0/oauth/access_token");
     tokenUrl.searchParams.set("client_id", META_APP_ID);
     tokenUrl.searchParams.set("client_secret", META_APP_SECRET);
     tokenUrl.searchParams.set("redirect_uri", redirectUri);
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
 
     // Exchange for long-lived token
     console.log("Exchanging for long-lived token...");
-    const longLivedUrl = new URL("https://graph.facebook.com/v19.0/oauth/access_token");
+    const longLivedUrl = new URL("https://graph.facebook.com/v24.0/oauth/access_token");
     longLivedUrl.searchParams.set("grant_type", "fb_exchange_token");
     longLivedUrl.searchParams.set("client_id", META_APP_ID);
     longLivedUrl.searchParams.set("client_secret", META_APP_SECRET);
@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
       // Get Facebook pages with Instagram business accounts
       console.log("Fetching Facebook pages for Instagram...");
       const pagesResponse = await fetch(
-        `https://graph.facebook.com/v19.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username,profile_picture_url}&access_token=${finalToken}`
+        `https://graph.facebook.com/v24.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username,profile_picture_url}&access_token=${finalToken}`
       );
       const pagesData = await pagesResponse.json();
 
@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
       // Get Facebook pages
       console.log("Fetching Facebook pages...");
       const pagesResponse = await fetch(
-        `https://graph.facebook.com/v19.0/me/accounts?fields=id,name,access_token,picture&access_token=${finalToken}`
+        `https://graph.facebook.com/v24.0/me/accounts?fields=id,name,access_token,picture&access_token=${finalToken}`
       );
       const pagesData = await pagesResponse.json();
 
