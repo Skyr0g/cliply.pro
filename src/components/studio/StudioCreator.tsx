@@ -411,7 +411,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
 
   return (
     <div className="space-y-8">
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-6">
           {/* Content type selector */}
           <div className="flex gap-3">
             <button
