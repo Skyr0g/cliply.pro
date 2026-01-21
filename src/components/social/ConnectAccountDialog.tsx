@@ -69,8 +69,8 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
       }
 
       if (data?.url) {
-        // Redirect to Meta OAuth
-        window.location.href = data.url;
+        // Open OAuth in new window/tab (required because Facebook blocks iframes)
+        window.open(data.url, '_blank', 'noopener,noreferrer');
       } else {
         toast({
           title: 'Błąd',
