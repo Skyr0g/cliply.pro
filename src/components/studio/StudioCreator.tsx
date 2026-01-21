@@ -439,7 +439,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-8">
+      <div className="grid lg:grid-cols-[1fr_minmax(400px,500px)] gap-6">
         {/* Left column - inputs */}
         <div className="space-y-6">
           {/* Video Category Selector - for video only */}
@@ -652,26 +652,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                     </div>
                   )}
                 </motion.div>
-              ) : (
-                <motion.div
-                  key="placeholder"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="text-center p-8"
-                >
-                  <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4 mx-auto">
-                    {contentType === 'image' ? (
-                      <ImageIcon className="w-8 h-8 text-muted-foreground" />
-                    ) : (
-                      <Video className="w-8 h-8 text-muted-foreground" />
-                    )}
-                  </div>
-                  <p className="text-muted-foreground">
-                    Generated content will appear here
-                  </p>
-                </motion.div>
-              )}
+              ) : null}
             </AnimatePresence>
           </div>
 
