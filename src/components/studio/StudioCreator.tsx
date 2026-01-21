@@ -578,83 +578,85 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
 
         {/* Right column - result preview */}
         <div className="lg:sticky lg:top-24">
-          <div className="aspect-square rounded-2xl border-2 border-dashed border-border bg-card/50 flex items-center justify-center overflow-hidden">
-            <AnimatePresence mode="wait">
-              {error ? (
-                <motion.div
-                  key="error"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  className="text-center p-8"
-                >
-                  <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-                  <p className="text-destructive font-medium">{error}</p>
-                  <Button
-                    variant="outline"
-                    onClick={() => setError(null)}
-                    className="mt-4"
+          {(error || result || generating) && (
+            <div className="aspect-square rounded-2xl border-2 border-dashed border-border bg-card/50 flex items-center justify-center overflow-hidden">
+              <AnimatePresence mode="wait">
+                {error ? (
+                  <motion.div
+                    key="error"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className="text-center p-8"
                   >
-                    Try again
-                  </Button>
-                </motion.div>
-              ) : result ? (
-                <motion.div
-                  key="result"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  className="w-full h-full relative"
-                >
-                  {result.type === 'image' ? (
-                    <img
-                      src={result.url}
-                      alt="Generated"
-                      className="w-full h-full object-contain"
-                    />
-                  ) : (
-                    <VideoPlayer
-                      src={result.url}
-                      className="w-full h-full"
-                      autoPlay
-                      loop
-                      controls
-                    />
-                  )}
-                </motion.div>
-              ) : generating ? (
-                <motion.div
-                  key="loading"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="text-center"
-                >
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mb-4 mx-auto animate-pulse">
-                    {contentType === 'image' ? (
-                      <ImageIcon className="w-8 h-8 text-primary-foreground" />
+                    <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+                    <p className="text-destructive font-medium">{error}</p>
+                    <Button
+                      variant="outline"
+                      onClick={() => setError(null)}
+                      className="mt-4"
+                    >
+                      Try again
+                    </Button>
+                  </motion.div>
+                ) : result ? (
+                  <motion.div
+                    key="result"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className="w-full h-full relative"
+                  >
+                    {result.type === 'image' ? (
+                      <img
+                        src={result.url}
+                        alt="Generated"
+                        className="w-full h-full object-contain"
+                      />
                     ) : (
-                      <Play className="w-8 h-8 text-primary-foreground" />
+                      <VideoPlayer
+                        src={result.url}
+                        className="w-full h-full"
+                        autoPlay
+                        loop
+                        controls
+                      />
                     )}
-                  </div>
-                  <p className="font-medium">Generating...</p>
-                  {videoTaskId && (
-                    <div className="mt-4 w-48 mx-auto">
-                      <div className="h-2 bg-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-500"
-                          style={{ width: `${videoProgress}%` }}
-                        />
-                      </div>
-                      <p className="text-sm text-muted-foreground mt-2">
-                        {videoProgress}% complete
-                      </p>
+                  </motion.div>
+                ) : generating ? (
+                  <motion.div
+                    key="loading"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="text-center"
+                  >
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mb-4 mx-auto animate-pulse">
+                      {contentType === 'image' ? (
+                        <ImageIcon className="w-8 h-8 text-primary-foreground" />
+                      ) : (
+                        <Play className="w-8 h-8 text-primary-foreground" />
+                      )}
                     </div>
-                  )}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </div>
+                    <p className="font-medium">Generating...</p>
+                    {videoTaskId && (
+                      <div className="mt-4 w-48 mx-auto">
+                        <div className="h-2 bg-muted rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-500"
+                            style={{ width: `${videoProgress}%` }}
+                          />
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-2">
+                          {videoProgress}% complete
+                        </p>
+                      </div>
+                    )}
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </div>
+          )}
 
           {/* Result actions */}
           {result && !generating && (
