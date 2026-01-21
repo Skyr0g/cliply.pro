@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
     }
 
     // Build OAuth URL
-    const oauthUrl = new URL("https://www.facebook.com/v19.0/dialog/oauth");
+    const oauthUrl = new URL("https://www.facebook.com/v24.0/dialog/oauth");
     oauthUrl.searchParams.set("client_id", META_APP_ID);
     oauthUrl.searchParams.set("redirect_uri", redirectUri);
     oauthUrl.searchParams.set("state", state);
