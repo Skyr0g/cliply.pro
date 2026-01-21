@@ -411,37 +411,37 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
 
   return (
     <div className="space-y-8">
-      {/* Content type selector */}
-      <div className="flex gap-3">
-        <button
-          onClick={() => setContentType('video')}
-          className={cn(
-            'flex-1 p-4 rounded-2xl border-2 flex items-center justify-center gap-3 transition-all',
-            contentType === 'video'
-              ? 'border-primary bg-primary/10 text-primary'
-              : 'border-border hover:border-primary/50 text-muted-foreground'
-          )}
-        >
-          <Video className="w-5 h-5" />
-          <span className="font-medium">Video</span>
-        </button>
-        <button
-          onClick={() => setContentType('image')}
-          className={cn(
-            'flex-1 p-4 rounded-2xl border-2 flex items-center justify-center gap-3 transition-all',
-            contentType === 'image'
-              ? 'border-primary bg-primary/10 text-primary'
-              : 'border-border hover:border-primary/50 text-muted-foreground'
-          )}
-        >
-          <ImageIcon className="w-5 h-5" />
-          <span className="font-medium">Image</span>
-        </button>
-      </div>
-
       <div className="grid lg:grid-cols-[1fr_minmax(400px,500px)] gap-6">
         {/* Left column - inputs */}
         <div className="space-y-6">
+          {/* Content type selector */}
+          <div className="flex gap-3">
+            <button
+              onClick={() => setContentType('video')}
+              className={cn(
+                'flex-1 p-4 rounded-2xl border-2 flex items-center justify-center gap-3 transition-all',
+                contentType === 'video'
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border hover:border-primary/50 text-muted-foreground'
+              )}
+            >
+              <Video className="w-5 h-5" />
+              <span className="font-medium">Video</span>
+            </button>
+            <button
+              onClick={() => setContentType('image')}
+              className={cn(
+                'flex-1 p-4 rounded-2xl border-2 flex items-center justify-center gap-3 transition-all',
+                contentType === 'image'
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border hover:border-primary/50 text-muted-foreground'
+              )}
+            >
+              <ImageIcon className="w-5 h-5" />
+              <span className="font-medium">Image</span>
+            </button>
+          </div>
+
           {/* Video Category Selector - for video only */}
           {contentType === 'video' && (
             <VideoCategorySelector
