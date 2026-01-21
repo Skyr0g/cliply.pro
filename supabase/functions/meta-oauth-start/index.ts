@@ -67,11 +67,11 @@ Deno.serve(async (req) => {
     const redirectUri = `${SUPABASE_URL}/functions/v1/meta-oauth-callback`;
 
     // Define scopes based on platform
-    // Minimal permissions for testing connection (no publishing)
-    // To enable publishing, add instagram_content_publish and pages_manage_posts after App Review
+    // Using basic Facebook permissions that work in Development Mode
+    // For Instagram features, add instagram_basic after enabling Instagram Graph API in App Dashboard
     const scopes = [
-      "instagram_basic",
-      "pages_show_list",
+      "public_profile",
+      "email",
     ];
 
     // Build OAuth URL
