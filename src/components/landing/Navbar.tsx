@@ -32,7 +32,7 @@ export const Navbar = () => {
               <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-accent to-secondary opacity-50 blur-lg" />
             </div>
             <span className="font-heading text-xl font-bold text-foreground">
-              Reely<span className="text-primary">.ai</span>
+              cliply<span className="text-primary">.pro</span>
             </span>
           </Link>
 

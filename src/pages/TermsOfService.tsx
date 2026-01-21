@@ -20,14 +20,14 @@ const TermsOfService = () => {
           <section>
             <h2 className="text-2xl font-semibold mb-4">1. Acceptance of Terms</h2>
             <p className="text-muted-foreground">
-              By accessing and using Reely ("the Service"), you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by these terms, please do not use this service.
+              By accessing and using Cliply ("the Service"), you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by these terms, please do not use this service.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">2. Description of Service</h2>
             <p className="text-muted-foreground">
-              Reely is an AI-powered content creation platform that allows users to generate images and videos, and schedule and publish content to social media platforms including TikTok, Instagram, and Facebook.
+              Cliply is an AI-powered content creation platform that allows users to generate images and videos, and schedule and publish content to social media platforms including TikTok, Instagram, and Facebook.
             </p>
           </section>
 
@@ -74,7 +74,7 @@ const TermsOfService = () => {
           <section>
             <h2 className="text-2xl font-semibold mb-4">8. Intellectual Property</h2>
             <p className="text-muted-foreground">
-              The Service and its original content, features, and functionality are owned by Reely and are protected by international copyright, trademark, and other intellectual property laws.
+              The Service and its original content, features, and functionality are owned by Cliply and are protected by international copyright, trademark, and other intellectual property laws.
             </p>
           </section>
 
@@ -88,7 +88,7 @@ const TermsOfService = () => {
           <section>
             <h2 className="text-2xl font-semibold mb-4">10. Limitation of Liability</h2>
             <p className="text-muted-foreground">
-              In no event shall Reely be liable for any indirect, incidental, special, consequential, or punitive damages arising out of or relating to your use of the Service.
+              In no event shall Cliply be liable for any indirect, incidental, special, consequential, or punitive damages arising out of or relating to your use of the Service.
             </p>
           </section>
 

@@ -113,7 +113,7 @@ const Auth = () => {
         } else {
           toast({
             title: "Account created!",
-            description: "Welcome to Reely.ai! Let's create some amazing videos.",
+            description: "Welcome to cliply.pro! Let's create some amazing videos.",
           });
         }
       }
@@ -161,7 +161,7 @@ const Auth = () => {
                 <Sparkles className="w-5 h-5 text-background" />
               </div>
               <span className="text-2xl font-display font-bold bg-gradient-primary bg-clip-text text-transparent">
-                Reely.ai
+                cliply.pro
               </span>
             </Link>
           </div>

@@ -19,7 +19,7 @@ export const Footer = () => {
                 <Play className="h-5 w-5 fill-primary-foreground text-primary-foreground" />
               </div>
               <span className="font-heading text-xl font-bold text-foreground">
-                Reely<span className="text-primary">.ai</span>
+                cliply<span className="text-primary">.pro</span>
               </span>
             </a>
             <p className="text-muted-foreground max-w-xs mb-6">
@@ -64,7 +64,7 @@ export const Footer = () => {
         {/* Bottom */}
         <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 sm:flex-row">
           <p className="text-sm text-muted-foreground">
-            © 2024 Reely.ai. All rights reserved.
+            © 2024 cliply.pro. All rights reserved.
           </p>
           <p className="text-sm text-muted-foreground">
             Built with AI for creators, by creators.

@@ -58,7 +58,7 @@ export const ResultActions = ({
     try {
       const response = await fetch(resultUrl);
       const blob = await response.blob();
-      downloadBlob(blob, `reely-${Date.now()}.${contentType === 'video' ? 'mp4' : 'png'}`);
+      downloadBlob(blob, `cliply-${Date.now()}.${contentType === 'video' ? 'mp4' : 'png'}`);
       toast.success('Plik pobrany');
     } catch (error) {
       console.error('Download error:', error);
@@ -81,7 +81,7 @@ export const ResultActions = ({
           background: '#000000',
         });
 
-        const filename = `reely-${format.platform}-${format.format}-${Date.now()}.png`;
+        const filename = `cliply-${format.platform}-${format.format}-${Date.now()}.png`;
         downloadBlob(resizedBlob, filename);
         toast.success(`Obraz przeskalowany do ${format.width}x${format.height} i pobrany!`);
       } else {
@@ -92,7 +92,7 @@ export const ResultActions = ({
           background: '#000000',
         });
 
-        const filename = `reely-${format.platform}-${format.format}-${Date.now()}.mp4`;
+        const filename = `cliply-${format.platform}-${format.format}-${Date.now()}.mp4`;
         downloadBlob(result.blob, filename);
         toast.success(`Wideo pobrane! Zalecane wymiary: ${format.width}x${format.height}`);
       }

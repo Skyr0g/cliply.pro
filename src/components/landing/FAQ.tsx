@@ -7,9 +7,9 @@ import {
 
 const faqItems = [
   {
-    question: "What is Reely.ai?",
+    question: "What is cliply.pro?",
     answer:
-      "Reely.ai is an AI-powered video creation platform. It allows you to generate scripts, images, videos, and add professional voice narration and captions - all in one place.",
+      "cliply.pro is an AI-powered video creation platform. It allows you to generate scripts, images, videos, and add professional voice narration and captions - all in one place.",
   },
   {
     question: "How does video generation work?",
@@ -51,7 +51,7 @@ export const FAQ = () => {
             Frequently Asked Questions
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">
-            Find answers to the most common questions about Reely.ai
+            Find answers to the most common questions about cliply.pro
           </p>
         </div>
 

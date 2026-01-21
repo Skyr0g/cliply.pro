@@ -96,7 +96,7 @@ export const Hero = () => {
               ))}
             </div>
             <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">10,000+</span> creators already using Reely.ai
+              <span className="font-semibold text-foreground">10,000+</span> creators already using cliply.pro
             </p>
           </motion.div>
         </div>
