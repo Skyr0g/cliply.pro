@@ -81,14 +81,6 @@ export function SocialAccounts() {
               <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
               <p className="font-medium">Brak połączonych kont</p>
               <p className="text-sm">Połącz swoje konta social media, aby publikować bezpośrednio</p>
-              <Button
-                variant="outline"
-                className="mt-4"
-                onClick={() => setShowConnectDialog(true)}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Połącz pierwsze konto
-              </Button>
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
