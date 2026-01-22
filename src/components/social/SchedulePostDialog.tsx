@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { pl } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 import { CalendarIcon, Clock, Instagram, Facebook } from 'lucide-react';
 import {
   Dialog,
@@ -88,8 +88,8 @@ export function SchedulePostDialog({
   const handleSchedule = async () => {
     if (!selectedAccountId || !date) {
       toast({
-        title: 'Uzupełnij dane',
-        description: 'Wybierz konto i datę publikacji',
+        title: 'Missing information',
+        description: 'Select an account and publication date',
         variant: 'destructive',
       });
       return;
@@ -103,8 +103,8 @@ export function SchedulePostDialog({
 
       if (scheduledAt <= new Date()) {
         toast({
-          title: 'Nieprawidłowa data',
-          description: 'Data publikacji musi być w przyszłości',
+          title: 'Invalid date',
+          description: 'Publication date must be in the future',
           variant: 'destructive',
         });
         setIsSubmitting(false);
@@ -125,8 +125,8 @@ export function SchedulePostDialog({
       if (error) throw error;
 
       toast({
-        title: 'Zaplanowano!',
-        description: `Post zostanie opublikowany ${format(scheduledAt, 'PPp', { locale: pl })}`,
+        title: 'Scheduled!',
+        description: `Post will be published on ${format(scheduledAt, 'PPp', { locale: enUS })}`,
       });
       onScheduled();
       onOpenChange(false);
@@ -139,8 +139,8 @@ export function SchedulePostDialog({
     } catch (error) {
       console.error('Error scheduling post:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zaplanować posta',
+        title: 'Error',
+        description: 'Failed to schedule post',
         variant: 'destructive',
       });
     } finally {
@@ -154,9 +154,9 @@ export function SchedulePostDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Zaplanuj publikację</DialogTitle>
+          <DialogTitle>Schedule Publication</DialogTitle>
           <DialogDescription>
-            Zaplanuj automatyczne opublikowanie "{projectName}" na social media
+            Schedule automatic publication of "{projectName}" on social media
           </DialogDescription>
         </DialogHeader>
 
@@ -174,20 +174,20 @@ export function SchedulePostDialog({
 
           {/* Account selection */}
           <div className="space-y-2">
-            <Label>Konto</Label>
+            <Label>Account</Label>
             {loadingAccounts ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-                Ładowanie...
+                Loading...
               </div>
             ) : accounts.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Brak połączonych kont. Połącz konto w zakładce Social.
+                No connected accounts. Connect an account in the Social tab.
               </p>
             ) : (
               <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Wybierz konto" />
+                  <SelectValue placeholder="Select account" />
                 </SelectTrigger>
                 <SelectContent>
                   {accounts.map((account) => {
@@ -208,9 +208,9 @@ export function SchedulePostDialog({
 
           {/* Caption */}
           <div className="space-y-2">
-            <Label>Opis (opcjonalny)</Label>
+            <Label>Caption (optional)</Label>
             <Textarea
-              placeholder="Dodaj opis do posta..."
+              placeholder="Add a caption to your post..."
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               rows={3}
@@ -220,7 +220,7 @@ export function SchedulePostDialog({
           {/* Date and time */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Data</Label>
+              <Label>Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -231,7 +231,7 @@ export function SchedulePostDialog({
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, 'PP', { locale: pl }) : 'Wybierz datę'}
+                    {date ? format(date, 'PP', { locale: enUS }) : 'Select date'}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -247,7 +247,7 @@ export function SchedulePostDialog({
             </div>
 
             <div className="space-y-2">
-              <Label>Godzina</Label>
+              <Label>Time</Label>
               <div className="relative">
                 <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <input
@@ -263,13 +263,13 @@ export function SchedulePostDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Anuluj
+            Cancel
           </Button>
           <Button 
             onClick={handleSchedule} 
             disabled={isSubmitting || !selectedAccountId || !date}
           >
-            {isSubmitting ? 'Planowanie...' : 'Zaplanuj'}
+            {isSubmitting ? 'Scheduling...' : 'Schedule'}
           </Button>
         </DialogFooter>
       </DialogContent>

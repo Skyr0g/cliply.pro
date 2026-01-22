@@ -50,7 +50,7 @@ export function SocialAccounts() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="w-5 h-5" />
-            Połączone konta
+            Connected Accounts
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -68,19 +68,19 @@ export function SocialAccounts() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <Users className="w-5 h-5" />
-            Połączone konta
+            Connected Accounts
           </CardTitle>
           <Button size="sm" onClick={() => setShowConnectDialog(true)}>
             <Plus className="w-4 h-4 mr-2" />
-            Dodaj konto
+            Add Account
           </Button>
         </CardHeader>
         <CardContent>
           {accounts.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p className="font-medium">Brak połączonych kont</p>
-              <p className="text-sm">Połącz swoje konta social media, aby publikować bezpośrednio</p>
+              <p className="font-medium">No connected accounts</p>
+              <p className="text-sm">Connect your social media accounts to publish directly</p>
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

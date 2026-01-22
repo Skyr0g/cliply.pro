@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { pl } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 import { Calendar as CalendarIcon, Clock } from 'lucide-react';
 import {
   Dialog,
@@ -61,8 +61,8 @@ export function EditScheduledPostDialog({
 
       if (scheduledAt <= new Date()) {
         toast({
-          title: 'Błąd',
-          description: 'Data publikacji musi być w przyszłości',
+          title: 'Error',
+          description: 'Publication date must be in the future',
           variant: 'destructive',
         });
         setIsSubmitting(false);
@@ -81,16 +81,16 @@ export function EditScheduledPostDialog({
       if (error) throw error;
 
       toast({
-        title: 'Zaktualizowano',
-        description: 'Zaplanowany post został zaktualizowany',
+        title: 'Updated',
+        description: 'Scheduled post has been updated',
       });
       onUpdated();
       onOpenChange(false);
     } catch (error) {
       console.error('Error updating post:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się zaktualizować posta',
+        title: 'Error',
+        description: 'Failed to update post',
         variant: 'destructive',
       });
     } finally {
@@ -102,27 +102,27 @@ export function EditScheduledPostDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edytuj zaplanowany post</DialogTitle>
+          <DialogTitle>Edit Scheduled Post</DialogTitle>
           <DialogDescription>
-            Zmień treść lub datę publikacji
+            Change content or publication date
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="caption">Opis</Label>
+            <Label htmlFor="caption">Caption</Label>
             <Textarea
               id="caption"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Wpisz opis posta..."
+              placeholder="Enter post caption..."
               rows={3}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Data</Label>
+              <Label>Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -133,7 +133,7 @@ export function EditScheduledPostDialog({
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, 'PPP', { locale: pl }) : 'Wybierz datę'}
+                    {date ? format(date, 'PPP', { locale: enUS }) : 'Select date'}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -143,14 +143,13 @@ export function EditScheduledPostDialog({
                     onSelect={setDate}
                     disabled={(date) => date < new Date()}
                     initialFocus
-                    locale={pl}
                   />
                 </PopoverContent>
               </Popover>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="time">Godzina</Label>
+              <Label htmlFor="time">Time</Label>
               <div className="relative">
                 <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <input
@@ -167,10 +166,10 @@ export function EditScheduledPostDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Anuluj
+            Cancel
           </Button>
           <Button onClick={handleUpdate} disabled={isSubmitting || !date}>
-            {isSubmitting ? 'Zapisywanie...' : 'Zapisz zmiany'}
+            {isSubmitting ? 'Saving...' : 'Save changes'}
           </Button>
         </DialogFooter>
       </DialogContent>
