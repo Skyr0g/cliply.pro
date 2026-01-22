@@ -20,14 +20,14 @@ const platforms = [
   {
     id: 'instagram',
     name: 'Instagram',
-    description: 'Posty, Stories, Reels',
+    description: 'Posts, Stories, Reels',
     icon: Instagram,
     gradient: 'from-purple-500 to-pink-500',
   },
   {
     id: 'tiktok',
     name: 'TikTok',
-    description: 'Wideo TikTok',
+    description: 'TikTok Videos',
     icon: () => (
       <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
         <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
@@ -38,7 +38,7 @@ const platforms = [
   {
     id: 'facebook',
     name: 'Facebook',
-    description: 'Posty i Reels',
+    description: 'Posts and Reels',
     icon: Facebook,
     gradient: 'from-blue-600 to-blue-700',
   },
@@ -61,8 +61,8 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
       if (error) {
         console.error('OAuth start error:', error);
         toast({
-          title: 'Błąd',
-          description: 'Nie udało się rozpocząć procesu łączenia konta.',
+          title: 'Error',
+          description: 'Failed to start account connection process.',
           variant: 'destructive',
         });
         return;
@@ -73,16 +73,16 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
         window.open(data.url, '_blank', 'noopener,noreferrer');
       } else {
         toast({
-          title: 'Błąd',
-          description: 'Nie otrzymano URL autoryzacji.',
+          title: 'Error',
+          description: 'Authorization URL not received.',
           variant: 'destructive',
         });
       }
     } catch (error) {
       console.error('Connect error:', error);
       toast({
-        title: 'Błąd',
-        description: 'Wystąpił nieoczekiwany błąd.',
+        title: 'Error',
+        description: 'An unexpected error occurred.',
         variant: 'destructive',
       });
     } finally {
@@ -94,9 +94,9 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Połącz konto social media</DialogTitle>
+          <DialogTitle>Connect social media account</DialogTitle>
           <DialogDescription>
-            Wybierz platformę, którą chcesz połączyć z cliply.pro
+            Choose a platform to connect with cliply.pro
           </DialogDescription>
         </DialogHeader>
 
@@ -122,7 +122,7 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
                   onClick={() => handleConnect(platform.id)}
                   disabled={isDisabled}
                 >
-                  {connecting === platform.id ? 'Łączenie...' : 'Połącz'}
+                  {connecting === platform.id ? 'Connecting...' : 'Connect'}
                 </Button>
               </div>
             );
@@ -130,11 +130,11 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
         </div>
 
         <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
-          <p className="font-medium mb-1">ℹ️ Wymagania:</p>
+          <p className="font-medium mb-1">ℹ️ Requirements:</p>
           <ul className="list-disc list-inside space-y-1">
-            <li>Konto Instagram Business lub Creator</li>
-            <li>Połączona strona Facebook</li>
-            <li>Uprawnienia do publikowania treści</li>
+            <li>Instagram Business or Creator account</li>
+            <li>Connected Facebook Page</li>
+            <li>Content publishing permissions</li>
           </ul>
         </div>
       </DialogContent>

@@ -62,15 +62,15 @@ export function SocialAccountCard({ account, onDeleted }: SocialAccountCardProps
       if (error) throw error;
 
       toast({
-        title: 'Konto usunięte',
-        description: `Odłączono ${account.platform_username || account.platform}`,
+        title: 'Account removed',
+        description: `Disconnected ${account.platform_username || account.platform}`,
       });
       onDeleted();
     } catch (error) {
       console.error('Error deleting account:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się usunąć konta',
+        title: 'Error',
+        description: 'Failed to remove account',
         variant: 'destructive',
       });
     } finally {
@@ -97,7 +97,7 @@ export function SocialAccountCard({ account, onDeleted }: SocialAccountCardProps
                 </Avatar>
                 <div className="min-w-0">
                   <p className="font-medium truncate">
-                    {account.platform_username || 'Połączone konto'}
+                    {account.platform_username || 'Connected account'}
                   </p>
                   <p className="text-xs text-muted-foreground capitalize">
                     {account.platform}
@@ -120,20 +120,20 @@ export function SocialAccountCard({ account, onDeleted }: SocialAccountCardProps
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Odłącz konto?</AlertDialogTitle>
+            <AlertDialogTitle>Disconnect account?</AlertDialogTitle>
             <AlertDialogDescription>
-              Czy na pewno chcesz odłączyć konto {account.platform_username || account.platform}? 
-              Zaplanowane posty dla tego konta zostaną anulowane.
+              Are you sure you want to disconnect {account.platform_username || account.platform}? 
+              Scheduled posts for this account will be cancelled.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anuluj</AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={isDeleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? 'Usuwanie...' : 'Odłącz'}
+              {isDeleting ? 'Removing...' : 'Disconnect'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

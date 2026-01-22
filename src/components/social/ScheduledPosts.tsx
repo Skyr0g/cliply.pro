@@ -1,6 +1,6 @@
 import { useState, useEffect, DragEvent } from 'react';
 import { format, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek, setHours, setMinutes, getHours, getMinutes, addWeeks, subWeeks, isSameHour, addDays } from 'date-fns';
-import { pl } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2, List, ChevronLeft, ChevronRight, GripVertical, LayoutGrid } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -57,25 +57,25 @@ const platformIcons = {
 
 const statusConfig = {
   scheduled: {
-    label: 'Zaplanowany',
+    label: 'Scheduled',
     variant: 'secondary' as const,
     icon: Clock,
     color: 'bg-blue-500',
   },
   publishing: {
-    label: 'Publikowanie...',
+    label: 'Publishing...',
     variant: 'default' as const,
     icon: Loader2,
     color: 'bg-yellow-500',
   },
   published: {
-    label: 'Opublikowany',
+    label: 'Published',
     variant: 'default' as const,
     icon: CheckCircle2,
     color: 'bg-green-500',
   },
   failed: {
-    label: 'Błąd',
+    label: 'Failed',
     variant: 'destructive' as const,
     icon: AlertCircle,
     color: 'bg-destructive',
@@ -162,15 +162,15 @@ export function ScheduledPosts() {
       if (error) throw error;
 
       toast({
-        title: 'Usunięto',
-        description: 'Zaplanowany post został usunięty',
+        title: 'Deleted',
+        description: 'Scheduled post has been deleted',
       });
       fetchPosts();
     } catch (error) {
       console.error('Error deleting post:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się usunąć posta',
+        title: 'Error',
+        description: 'Failed to delete post',
         variant: 'destructive',
       });
     } finally {
@@ -205,15 +205,15 @@ export function ScheduledPosts() {
       if (error) throw error;
 
       toast({
-        title: 'Przeniesiono',
-        description: `Post przeniesiony na ${format(newScheduledAt, 'PPp', { locale: pl })}`,
+        title: 'Moved',
+        description: `Post moved to ${format(newScheduledAt, 'PPp', { locale: enUS })}`,
       });
       fetchPosts();
     } catch (error) {
       console.error('Error moving post:', error);
       toast({
-        title: 'Błąd',
-        description: 'Nie udało się przenieść posta',
+        title: 'Error',
+        description: 'Failed to move post',
         variant: 'destructive',
       });
     }
@@ -236,7 +236,7 @@ export function ScheduledPosts() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CalendarIcon className="w-5 h-5" />
-            Zaplanowane posty
+            Scheduled Posts
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -258,15 +258,15 @@ export function ScheduledPosts() {
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <CalendarIcon className="w-5 h-5" />
-              Zaplanowane posty
+              Scheduled Posts
             </CardTitle>
             <div className="flex gap-1 border rounded-lg p-1">
               <Toggle
                 pressed={viewMode === 'calendar'}
                 onPressedChange={() => setViewMode('calendar')}
                 size="sm"
-                aria-label="Widok kalendarza miesięcznego"
-                title="Miesiąc"
+                aria-label="Monthly calendar view"
+                title="Month"
               >
                 <CalendarIcon className="w-4 h-4" />
               </Toggle>
@@ -274,8 +274,8 @@ export function ScheduledPosts() {
                 pressed={viewMode === 'week'}
                 onPressedChange={() => setViewMode('week')}
                 size="sm"
-                aria-label="Widok tygodniowy"
-                title="Tydzień"
+                aria-label="Weekly view"
+                title="Week"
               >
                 <LayoutGrid className="w-4 h-4" />
               </Toggle>
@@ -283,8 +283,8 @@ export function ScheduledPosts() {
                 pressed={viewMode === 'list'}
                 onPressedChange={() => setViewMode('list')}
                 size="sm"
-                aria-label="Widok listy"
-                title="Lista"
+                aria-label="List view"
+                title="List"
               >
                 <List className="w-4 h-4" />
               </Toggle>
@@ -295,8 +295,8 @@ export function ScheduledPosts() {
           {posts.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <CalendarIcon className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p className="font-medium">Brak zaplanowanych postów</p>
-              <p className="text-sm">Zaplanuj publikację z biblioteki projektów</p>
+              <p className="font-medium">No scheduled posts</p>
+              <p className="text-sm">Schedule a publication from your project library</p>
             </div>
           ) : viewMode === 'calendar' ? (
             <CalendarView
@@ -324,7 +324,7 @@ export function ScheduledPosts() {
             <div className="space-y-6">
               {upcomingPosts.length > 0 && (
                 <div className="space-y-3">
-                  <h4 className="text-sm font-medium text-muted-foreground">Nadchodzące</h4>
+                  <h4 className="text-sm font-medium text-muted-foreground">Upcoming</h4>
                   {upcomingPosts.map((post) => (
                     <PostCard 
                       key={post.id} 
@@ -338,7 +338,7 @@ export function ScheduledPosts() {
 
               {pastPosts.length > 0 && (
                 <div className="space-y-3">
-                  <h4 className="text-sm font-medium text-muted-foreground">Historia</h4>
+                  <h4 className="text-sm font-medium text-muted-foreground">History</h4>
                   {pastPosts.slice(0, 5).map((post) => (
                     <PostCard 
                       key={post.id} 
@@ -356,19 +356,19 @@ export function ScheduledPosts() {
       <AlertDialog open={!!deletePostId} onOpenChange={() => setDeletePostId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Usuń zaplanowany post?</AlertDialogTitle>
+            <AlertDialogTitle>Delete scheduled post?</AlertDialogTitle>
             <AlertDialogDescription>
-              Czy na pewno chcesz usunąć ten zaplanowany post? Tej akcji nie można cofnąć.
+              Are you sure you want to delete this scheduled post? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anuluj</AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={isDeleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? 'Usuwanie...' : 'Usuń'}
+              {isDeleting ? 'Deleting...' : 'Delete'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -413,7 +413,7 @@ function CalendarView({
   const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
   
   const days = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
-  const weekDays = ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Ndz'];
+  const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   const handleDragStart = (e: DragEvent<HTMLDivElement>, post: ScheduledPost) => {
     if (post.status !== 'scheduled') {
@@ -461,7 +461,7 @@ function CalendarView({
           <ChevronLeft className="w-4 h-4" />
         </Button>
         <h3 className="font-semibold">
-          {format(currentMonth, 'LLLL yyyy', { locale: pl })}
+          {format(currentMonth, 'LLLL yyyy', { locale: enUS })}
         </h3>
         <Button
           variant="outline"
@@ -474,7 +474,7 @@ function CalendarView({
 
       {draggedPost && (
         <div className="text-xs text-muted-foreground text-center py-1 bg-muted/50 rounded animate-pulse">
-          Przeciągnij "{draggedPost.project?.name}" na nowy dzień
+          Drag "{draggedPost.project?.name}" to a new day
         </div>
       )}
 
@@ -543,7 +543,7 @@ function CalendarView({
                       <PopoverContent className="w-80 p-2" align="center">
                         <div className="space-y-2">
                           <h4 className="font-medium text-sm px-2">
-                            {format(day, 'EEEE, d MMMM', { locale: pl })}
+                            {format(day, 'EEEE, MMMM d', { locale: enUS })}
                           </h4>
                           <PostCard
                             post={post}
@@ -560,13 +560,13 @@ function CalendarView({
                   <Popover>
                     <PopoverTrigger asChild>
                       <button className="text-[10px] text-muted-foreground hover:text-foreground transition-colors">
-                        +{dayPosts.length - 3} więcej
+                        +{dayPosts.length - 3} more
                       </button>
                     </PopoverTrigger>
                     <PopoverContent className="w-80 p-2" align="center">
                       <div className="space-y-2">
                         <h4 className="font-medium text-sm px-2">
-                          {format(day, 'EEEE, d MMMM', { locale: pl })}
+                          {format(day, 'EEEE, MMMM d', { locale: enUS })}
                         </h4>
                         <div className="max-h-64 overflow-auto space-y-2">
                           {dayPosts.map((post) => (
@@ -671,7 +671,7 @@ function WeekView({
           <ChevronLeft className="w-4 h-4" />
         </Button>
         <h3 className="font-semibold">
-          {format(weekStart, 'd MMM', { locale: pl })} - {format(addDays(weekStart, 6), 'd MMM yyyy', { locale: pl })}
+          {format(weekStart, 'MMM d', { locale: enUS })} - {format(addDays(weekStart, 6), 'MMM d, yyyy', { locale: enUS })}
         </h3>
         <Button
           variant="outline"
@@ -684,7 +684,7 @@ function WeekView({
 
       {draggedPost && (
         <div className="text-xs text-muted-foreground text-center py-1 bg-muted/50 rounded animate-pulse">
-          Przeciągnij "{draggedPost.project?.name}" na nową godzinę
+          Drag "{draggedPost.project?.name}" to a new time
         </div>
       )}
 
@@ -693,7 +693,7 @@ function WeekView({
           {/* Header with days */}
           <div className="grid grid-cols-[60px_repeat(7,1fr)] gap-px bg-border sticky top-0 z-10">
             <div className="bg-card p-2 text-xs font-medium text-muted-foreground text-center">
-              Godz.
+              Hour
             </div>
             {weekDays.map((day) => {
               const isToday = isSameDay(day, new Date());
@@ -706,7 +706,7 @@ function WeekView({
                   )}
                 >
                   <div className="text-xs font-medium text-muted-foreground">
-                    {format(day, 'EEE', { locale: pl })}
+                    {format(day, 'EEE', { locale: enUS })}
                   </div>
                   <div className={cn(
                     "text-sm font-semibold",
@@ -780,7 +780,7 @@ function WeekView({
                               <PopoverContent className="w-80 p-2" align="center">
                                 <div className="space-y-2">
                                   <h4 className="font-medium text-sm px-2">
-                                    {format(day, 'EEEE, d MMMM', { locale: pl })} o {format(new Date(post.scheduled_at), 'HH:mm')}
+                                    {format(day, 'EEEE, MMMM d', { locale: enUS })} at {format(new Date(post.scheduled_at), 'HH:mm')}
                                   </h4>
                                   <PostCard
                                     post={post}
@@ -837,7 +837,7 @@ function PostCard({ post, onEdit, onDelete, compact }: PostCardProps) {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className={cn("font-medium truncate", compact && "text-sm")}>
-              {post.project?.name || 'Projekt usunięty'}
+              {post.project?.name || 'Project deleted'}
             </p>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               {PlatformIcon && <PlatformIcon />}
@@ -854,7 +854,7 @@ function PostCard({ post, onEdit, onDelete, compact }: PostCardProps) {
         )}
         <div className="flex items-center justify-between mt-2">
           <p className={cn("text-xs text-muted-foreground", compact && "text-[10px]")}>
-            {format(new Date(post.scheduled_at), compact ? 'HH:mm' : 'PPp', { locale: pl })}
+            {format(new Date(post.scheduled_at), compact ? 'HH:mm' : 'PPp', { locale: enUS })}
           </p>
           {isEditable && (
             <div className="flex gap-1">

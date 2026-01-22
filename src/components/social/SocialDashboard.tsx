@@ -8,7 +8,7 @@ export function SocialDashboard() {
       <div>
         <h2 className="text-2xl font-bold mb-2">Social Media</h2>
         <p className="text-muted-foreground">
-          Zarządzaj kontami, planuj publikacje i śledź statystyki
+          Manage accounts, schedule posts and track statistics
         </p>
       </div>
 
