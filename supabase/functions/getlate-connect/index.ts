@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     // Get or create a Getlate profile for this user
     let getlateProfileId: string | null = null;
 
-    // First, check if user has an existing profile with getlate_profile_id
+    // First, check if user has an existing profile with getlate_profile_id in our DB
     const { data: existingProfile } = await supabase
       .from("social_profiles")
       .select("id, getlate_profile_id")
@@ -74,46 +74,82 @@ Deno.serve(async (req) => {
 
     if (existingProfile?.getlate_profile_id) {
       getlateProfileId = existingProfile.getlate_profile_id;
-      console.log("Using existing Getlate profile:", getlateProfileId);
+      console.log("Using existing Getlate profile from DB:", getlateProfileId);
     } else {
-      // Create a new profile in Getlate
-      console.log("Creating new Getlate profile for user");
-      const createProfileResponse = await fetch("https://getlate.dev/api/v1/profiles", {
-        method: "POST",
+      // Check if there are existing profiles in Getlate API that we can use
+      console.log("Checking for existing profiles in Getlate API...");
+      const listProfilesResponse = await fetch("https://getlate.dev/api/v1/profiles", {
+        method: "GET",
         headers: {
           "Authorization": `Bearer ${getlateApiKey}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ 
-          name: user.email || "Default Profile",
-          description: "Auto-created profile"
-        }),
       });
 
-      const createProfileText = await createProfileResponse.text();
-      console.log("Create profile response:", createProfileResponse.status, createProfileText);
-
-      if (createProfileResponse.ok) {
-        const profileData = JSON.parse(createProfileText);
-        getlateProfileId = profileData.id || profileData.profileId || profileData.profile?.id;
+      if (listProfilesResponse.ok) {
+        const profilesData = await listProfilesResponse.json();
+        const profiles = profilesData.profiles || profilesData.data || profilesData || [];
         
-        if (getlateProfileId) {
-          // Save the profile to our database
-          await supabase
-            .from("social_profiles")
-            .insert({
-              user_id: userId,
-              name: user.email || "Default Profile",
-              getlate_profile_id: getlateProfileId,
-            });
-          console.log("Created and saved Getlate profile:", getlateProfileId);
+        console.log("Found Getlate profiles:", profiles.length);
+        
+        if (Array.isArray(profiles) && profiles.length > 0) {
+          // Use the first available profile
+          const firstProfile = profiles[0];
+          getlateProfileId = firstProfile._id || firstProfile.id || firstProfile.profileId;
+          console.log("Using existing Getlate profile:", getlateProfileId, "from:", JSON.stringify(firstProfile));
+          
+          // Save to our database for future use
+          if (getlateProfileId) {
+            await supabase
+              .from("social_profiles")
+              .upsert({
+                user_id: userId,
+                name: firstProfile.name || "Default Profile",
+                getlate_profile_id: getlateProfileId,
+              }, {
+                onConflict: "getlate_profile_id",
+              });
+          }
         }
-      } else {
-        console.error("Failed to create Getlate profile:", createProfileText);
-        return new Response(
-          JSON.stringify({ error: "Failed to create profile", details: createProfileText }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+      }
+
+      // If still no profile, try to create one
+      if (!getlateProfileId) {
+        console.log("Creating new Getlate profile for user");
+        const createProfileResponse = await fetch("https://getlate.dev/api/v1/profiles", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${getlateApiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ 
+            name: user.email || "Default Profile",
+            description: "Auto-created profile"
+          }),
+        });
+
+        const createProfileText = await createProfileResponse.text();
+        console.log("Create profile response:", createProfileResponse.status, createProfileText);
+
+        if (createProfileResponse.ok) {
+          const profileData = JSON.parse(createProfileText);
+          getlateProfileId = profileData.id || profileData.profileId || profileData.profile?.id;
+          
+          if (getlateProfileId) {
+            // Save the profile to our database
+            await supabase
+              .from("social_profiles")
+              .insert({
+                user_id: userId,
+                name: user.email || "Default Profile",
+                getlate_profile_id: getlateProfileId,
+              });
+            console.log("Created and saved Getlate profile:", getlateProfileId);
+          }
+        } else {
+          console.error("Failed to create Getlate profile:", createProfileText);
+          // Don't fail here - try to use existing profiles
+        }
       }
     }
 
@@ -128,8 +164,8 @@ Deno.serve(async (req) => {
     const appUrl = Deno.env.get("APP_URL") || "https://pxayccrpkroicfletlgg.lovable.app";
     const callbackUrl = `${appUrl}/dashboard?tab=social&connected=${platform}`;
 
-    // Call Getlate API to get the OAuth connect URL with profile_id
-    const connectUrl = `https://getlate.dev/api/v1/connect/${platform}?profile_id=${getlateProfileId}&redirect_url=${encodeURIComponent(callbackUrl)}`;
+    // Call Getlate API to get the OAuth connect URL with profileId
+    const connectUrl = `https://getlate.dev/api/v1/connect/${platform}?profileId=${getlateProfileId}&redirect_url=${encodeURIComponent(callbackUrl)}`;
     console.log("Calling Getlate connect API:", connectUrl);
 
     const getlateResponse = await fetch(connectUrl, {
@@ -153,7 +189,7 @@ Deno.serve(async (req) => {
     }
 
     const connectData = JSON.parse(responseText);
-    const oauthUrl = connectData.url || connectData.connectUrl || connectData.redirect_url || connectData.oauth_url;
+    const oauthUrl = connectData.authUrl || connectData.url || connectData.connectUrl || connectData.redirect_url || connectData.oauth_url;
 
     console.log("OAuth URL received:", oauthUrl);
 
