@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, LogOut, Video, Clock, Plus, Image as ImageIcon, Play, History, CreditCard } from "lucide-react";
+import { Sparkles, LogOut, Video, Clock, Plus, Image as ImageIcon, Play, History, CreditCard, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
@@ -153,7 +153,7 @@ const Dashboard = () => {
           </div>
 
           {/* Quick actions */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
             <Link to="/studio">
               <motion.div
                 whileHover={{ scale: 1.02 }}
@@ -180,6 +180,21 @@ const Dashboard = () => {
                 <h3 className="text-xl font-heading font-semibold mb-2">Generate Image</h3>
                 <p className="text-muted-foreground">
                   Create AI images from prompts or photos
+                </p>
+              </motion.div>
+            </Link>
+
+            <Link to="/studio?tab=social">
+              <motion.div
+                whileHover={{ scale: 1.02 }}
+                className="bg-gradient-to-br from-accent/10 to-primary/10 rounded-2xl p-6 border border-accent/30 cursor-pointer group h-full"
+              >
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-accent to-primary flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <Share2 className="w-6 h-6 text-primary-foreground" />
+                </div>
+                <h3 className="text-xl font-heading font-semibold mb-2">Social Media</h3>
+                <p className="text-muted-foreground">
+                  Schedule posts, track followers & analytics
                 </p>
               </motion.div>
             </Link>

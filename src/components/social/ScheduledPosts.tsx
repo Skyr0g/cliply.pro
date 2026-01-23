@@ -1,7 +1,8 @@
 import { useState, useEffect, DragEvent } from 'react';
 import { format, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, subMonths, startOfWeek, endOfWeek, setHours, setMinutes, getHours, getMinutes, addWeeks, subWeeks, isSameHour, addDays } from 'date-fns';
 import { enUS } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2, List, ChevronLeft, ChevronRight, GripVertical, LayoutGrid } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Trash2, Pencil, Instagram, Facebook, AlertCircle, CheckCircle2, Loader2, List, ChevronLeft, ChevronRight, GripVertical, LayoutGrid, RotateCcw } from 'lucide-react';
+import { useRetryPost } from '@/hooks/useRetryPost';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -34,6 +35,7 @@ interface ScheduledPost {
   status: 'scheduled' | 'publishing' | 'published' | 'failed';
   error_message: string | null;
   created_at: string;
+  getlate_post_id: string | null;
   project: {
     id: string;
     name: string;
@@ -95,6 +97,7 @@ export function ScheduledPosts() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [draggedPost, setDraggedPost] = useState<ScheduledPost | null>(null);
+  const { retryPost, isRetrying } = useRetryPost();
 
   const fetchPosts = async () => {
     if (!user) return;
@@ -109,6 +112,7 @@ export function ScheduledPosts() {
           status,
           error_message,
           created_at,
+          getlate_post_id,
           project:projects(id, name, thumbnail_url),
           social_account:social_accounts(platform, platform_username)
         `)
@@ -330,7 +334,9 @@ export function ScheduledPosts() {
                       key={post.id} 
                       post={post} 
                       onEdit={() => setEditingPost(post)}
-                      onDelete={() => setDeletePostId(post.id)} 
+                      onDelete={() => setDeletePostId(post.id)}
+                      onRetry={() => retryPost(post.id, post.getlate_post_id)}
+                      isRetrying={isRetrying(post.id)}
                     />
                   ))}
                 </div>
@@ -343,7 +349,9 @@ export function ScheduledPosts() {
                     <PostCard 
                       key={post.id} 
                       post={post} 
-                      onDelete={() => setDeletePostId(post.id)} 
+                      onDelete={() => setDeletePostId(post.id)}
+                      onRetry={() => retryPost(post.id, post.getlate_post_id)}
+                      isRetrying={isRetrying(post.id)}
                     />
                   ))}
                 </div>
@@ -810,19 +818,23 @@ interface PostCardProps {
   post: ScheduledPost;
   onEdit?: () => void;
   onDelete: () => void;
+  onRetry?: () => void;
+  isRetrying?: boolean;
   compact?: boolean;
 }
 
-function PostCard({ post, onEdit, onDelete, compact }: PostCardProps) {
+function PostCard({ post, onEdit, onDelete, onRetry, isRetrying, compact }: PostCardProps) {
   const status = statusConfig[post.status];
   const StatusIcon = status.icon;
   const PlatformIcon = post.social_account ? platformIcons[post.social_account.platform] : null;
   const isEditable = post.status === 'scheduled';
+  const canRetry = post.status === 'failed' && onRetry;
 
   return (
     <div className={cn(
       "flex gap-3 p-3 rounded-lg border border-border bg-card",
-      compact && "p-2"
+      compact && "p-2",
+      post.status === 'failed' && "border-destructive/50"
     )}>
       {post.project?.thumbnail_url && !compact && (
         <div className="w-16 h-16 rounded-md overflow-hidden bg-muted flex-shrink-0">
@@ -856,31 +868,47 @@ function PostCard({ post, onEdit, onDelete, compact }: PostCardProps) {
           <p className={cn("text-xs text-muted-foreground", compact && "text-[10px]")}>
             {format(new Date(post.scheduled_at), compact ? 'HH:mm' : 'PPp', { locale: enUS })}
           </p>
-          {isEditable && (
-            <div className="flex gap-1">
-              {onEdit && (
+          <div className="flex gap-1">
+            {canRetry && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className={cn("h-6 gap-1 text-xs", compact && "h-5 text-[10px] px-1")}
+                onClick={onRetry}
+                disabled={isRetrying}
+              >
+                <RotateCcw className={cn("w-3 h-3", isRetrying && "animate-spin")} />
+                {!compact && (isRetrying ? 'Retrying...' : 'Retry')}
+              </Button>
+            )}
+            {isEditable && (
+              <>
+                {onEdit && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-6 w-6 p-0"
+                    onClick={onEdit}
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </Button>
+                )}
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-6 w-6 p-0"
-                  onClick={onEdit}
+                  className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                  onClick={onDelete}
                 >
-                  <Pencil className="w-3 h-3" />
+                  <Trash2 className="w-3 h-3" />
                 </Button>
-              )}
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                onClick={onDelete}
-              >
-                <Trash2 className="w-3 h-3" />
-              </Button>
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
         {post.error_message && !compact && (
-          <p className="text-xs text-destructive mt-1">{post.error_message}</p>
+          <div className="mt-2 p-2 rounded bg-destructive/10 border border-destructive/20">
+            <p className="text-xs text-destructive">{post.error_message}</p>
+          </div>
         )}
       </div>
     </div>
