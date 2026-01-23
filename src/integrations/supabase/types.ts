@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      campaigns: {
+        Row: {
+          color: string | null
+          created_at: string
+          description: string | null
+          end_date: string | null
+          id: string
+          name: string
+          start_date: string | null
+          status: string
+          tags: string[] | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          name: string
+          start_date?: string | null
+          status?: string
+          tags?: string[] | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          name?: string
+          start_date?: string | null
+          status?: string
+          tags?: string[] | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       custom_video_examples: {
         Row: {
           category: string
@@ -305,6 +347,7 @@ export type Database = {
       }
       scheduled_posts: {
         Row: {
+          campaign_id: string | null
           caption: string | null
           created_at: string
           error_message: string | null
@@ -320,6 +363,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          campaign_id?: string | null
           caption?: string | null
           created_at?: string
           error_message?: string | null
@@ -335,6 +379,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          campaign_id?: string | null
           caption?: string | null
           created_at?: string
           error_message?: string | null
@@ -350,6 +395,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "scheduled_posts_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "scheduled_posts_project_id_fkey"
             columns: ["project_id"]

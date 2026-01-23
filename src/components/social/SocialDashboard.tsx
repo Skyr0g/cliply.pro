@@ -7,7 +7,8 @@ import { QueueManager } from './QueueManager';
 import { ProfileManager } from './ProfileManager';
 import { BulkUploader } from './BulkUploader';
 import { FollowerStatsPanel } from './FollowerStatsPanel';
-import { Users, Calendar, BarChart3, Settings2, Upload, Clock, Palette, TrendingUp } from 'lucide-react';
+import { CampaignManager } from './CampaignManager';
+import { Users, Calendar, BarChart3, Settings2, Upload, Clock, Palette, TrendingUp, Layers } from 'lucide-react';
 
 export function SocialDashboard() {
   return (
@@ -20,22 +21,26 @@ export function SocialDashboard() {
       </div>
 
       <Tabs defaultValue="accounts" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+        <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
           <TabsTrigger value="accounts" className="gap-2">
             <Users className="w-4 h-4 hidden sm:block" />
-            Accounts
+            Konta
+          </TabsTrigger>
+          <TabsTrigger value="campaigns" className="gap-2">
+            <Layers className="w-4 h-4 hidden sm:block" />
+            Kampanie
           </TabsTrigger>
           <TabsTrigger value="scheduling" className="gap-2">
             <Calendar className="w-4 h-4 hidden sm:block" />
-            Scheduling
+            Harmonogram
           </TabsTrigger>
           <TabsTrigger value="analytics" className="gap-2">
             <BarChart3 className="w-4 h-4 hidden sm:block" />
-            Analytics
+            Analityka
           </TabsTrigger>
           <TabsTrigger value="tools" className="gap-2">
             <Settings2 className="w-4 h-4 hidden sm:block" />
-            Tools
+            Narzędzia
           </TabsTrigger>
         </TabsList>
 
@@ -44,6 +49,10 @@ export function SocialDashboard() {
             <SocialAccounts />
             <ProfileManager />
           </div>
+        </TabsContent>
+
+        <TabsContent value="campaigns" className="space-y-6 mt-6">
+          <CampaignManager />
         </TabsContent>
 
         <TabsContent value="scheduling" className="space-y-6 mt-6">
