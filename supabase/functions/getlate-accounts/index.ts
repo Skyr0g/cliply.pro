@@ -36,35 +36,40 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+    // Get current user properly
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
 
-    if (claimsError || !claimsData?.claims) {
-      console.error("Auth error:", claimsError);
+    if (userError || !user) {
+      console.error("Auth error:", userError);
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("Fetching connected accounts from Getlate...");
+    const userId = user.id;
+    console.log("Fetching connected accounts for user:", userId);
 
-    // First, get user's profile from database to get their getlate_profile_id
-    const userId = claimsData.claims.sub as string;
+    // Fetch accounts from Getlate API using correct endpoint /v1/accounts
+    console.log("Fetching accounts from Getlate API...");
     
-    const { data: userProfile } = await supabase
-      .from("social_profiles")
-      .select("getlate_profile_id")
-      .eq("user_id", userId)
-      .not("getlate_profile_id", "is", null)
-      .limit(1)
-      .single();
+    const accountsResponse = await fetch("https://getlate.dev/v1/accounts", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${getlateApiKey}`,
+        "Content-Type": "application/json",
+      },
+    });
 
-    let profileId = userProfile?.getlate_profile_id;
+    const accountsText = await accountsResponse.text();
+    console.log("Getlate accounts response status:", accountsResponse.status);
+    console.log("Getlate accounts response:", accountsText.substring(0, 1000));
 
-    // If no profile in DB, check Getlate API for existing profiles
-    if (!profileId) {
-      console.log("No profile in DB, checking Getlate API...");
+    if (!accountsResponse.ok) {
+      console.error("Failed to fetch accounts from Getlate, status:", accountsResponse.status);
+      
+      // Try the API v1 endpoint as fallback
+      console.log("Trying fallback endpoint /api/v1/profiles...");
       const profilesResponse = await fetch("https://getlate.dev/api/v1/profiles", {
         method: "GET",
         headers: {
@@ -73,63 +78,70 @@ Deno.serve(async (req) => {
         },
       });
 
-      if (profilesResponse.ok) {
-        const profilesData = await profilesResponse.json();
-        const profiles = profilesData.data || profilesData;
-        
-        if (Array.isArray(profiles) && profiles.length > 0) {
-          // Use the first available profile
-          const existingProfile = profiles[0];
-          profileId = existingProfile._id || existingProfile.id;
-          console.log("Found existing Getlate profile:", profileId);
+      if (!profilesResponse.ok) {
+        console.error("Profiles endpoint also failed");
+        return new Response(
+          JSON.stringify({ accounts: [] }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
 
-          // Save to database for future use
-          await supabase.from("social_profiles").upsert({
-            user_id: userId,
-            name: existingProfile.name || "Default Profile",
-            getlate_profile_id: profileId,
-          }, { onConflict: "getlate_profile_id" });
+      const profilesData = await profilesResponse.json();
+      const profiles = profilesData.profiles || profilesData.data || profilesData;
+      console.log("Fetched profiles:", JSON.stringify(profiles).substring(0, 500));
+      
+      // Profiles don't contain embedded accounts in Getlate API
+      // Return empty accounts but save the profile for future use
+      if (Array.isArray(profiles) && profiles.length > 0) {
+        const firstProfile = profiles[0];
+        const profileId = firstProfile._id || firstProfile.id;
+        
+        if (profileId) {
+          // Check if profile already exists for this user
+          const { data: existingProfile } = await supabase
+            .from("social_profiles")
+            .select("id")
+            .eq("user_id", userId)
+            .eq("getlate_profile_id", profileId)
+            .single();
+            
+          if (!existingProfile) {
+            await supabase.from("social_profiles").insert({
+              user_id: userId,
+              name: firstProfile.name || "Default Profile",
+              getlate_profile_id: profileId,
+            });
+            console.log("Saved Getlate profile to DB");
+          }
         }
       }
-    }
 
-    if (!profileId) {
-      console.log("No Getlate profile found, returning empty accounts");
       return new Response(
         JSON.stringify({ accounts: [] }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("Fetching accounts for profile:", profileId);
-
-    // Fetch accounts from Getlate API for specific profile
-    const getlateResponse = await fetch(`https://getlate.dev/api/v1/profiles/${profileId}/accounts`, {
-      method: "GET",
-      headers: {
-        "Authorization": `Bearer ${getlateApiKey}`,
-        "Content-Type": "application/json",
-      },
-    });
-
-    const responseText = await getlateResponse.text();
-    console.log("Getlate accounts response status:", getlateResponse.status);
-    console.log("Getlate accounts response:", responseText);
-
-    if (!getlateResponse.ok) {
-      console.error("Getlate API error:", responseText);
-      return new Response(
-        JSON.stringify({ error: "Failed to fetch accounts", details: responseText }),
-        { status: getlateResponse.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const accountsData = JSON.parse(responseText);
-    const accounts = accountsData.data || accountsData.accounts || accountsData;
+    // Parse the accounts response
+    const accountsData = JSON.parse(accountsText);
+    const accounts = accountsData.accounts || accountsData.data || accountsData;
+    
     console.log("Found accounts:", Array.isArray(accounts) ? accounts.length : 0);
+    console.log("Accounts data:", JSON.stringify(accounts).substring(0, 500));
+
+    // Transform accounts to a standard format
+    const transformedAccounts = (Array.isArray(accounts) ? accounts : []).map((acc: any) => ({
+      id: acc._id || acc.id,
+      platform: acc.platform?.toLowerCase() || 'unknown',
+      username: acc.username || acc.displayName || acc.name,
+      displayName: acc.displayName || acc.username,
+      profilePictureUrl: acc.profilePictureUrl || acc.profileUrl || acc.avatar,
+      isActive: acc.isActive !== false,
+      profileId: acc.profileId?._id || acc.profileId?.id || acc.profileId,
+    }));
 
     return new Response(
-      JSON.stringify({ accounts: Array.isArray(accounts) ? accounts : [] }),
+      JSON.stringify({ accounts: transformedAccounts }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
