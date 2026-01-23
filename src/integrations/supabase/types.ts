@@ -80,6 +80,47 @@ export type Database = {
         }
         Relationships: []
       }
+      follower_stats: {
+        Row: {
+          created_at: string
+          follower_count: number
+          following_count: number | null
+          id: string
+          posts_count: number | null
+          recorded_at: string
+          social_account_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_count?: number
+          following_count?: number | null
+          id?: string
+          posts_count?: number | null
+          recorded_at?: string
+          social_account_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_count?: number
+          following_count?: number | null
+          id?: string
+          posts_count?: number | null
+          recorded_at?: string
+          social_account_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follower_stats_social_account_id_fkey"
+            columns: ["social_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_statistics: {
         Row: {
           comments: number | null
@@ -226,14 +267,52 @@ export type Database = {
           },
         ]
       }
+      publishing_queues: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          time_slots: Json
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          time_slots?: Json
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          time_slots?: Json
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       scheduled_posts: {
         Row: {
           caption: string | null
           created_at: string
           error_message: string | null
+          getlate_post_id: string | null
           id: string
           platform_post_id: string | null
           project_id: string | null
+          queue_id: string | null
           scheduled_at: string
           social_account_id: string
           status: Database["public"]["Enums"]["scheduled_post_status"]
@@ -244,9 +323,11 @@ export type Database = {
           caption?: string | null
           created_at?: string
           error_message?: string | null
+          getlate_post_id?: string | null
           id?: string
           platform_post_id?: string | null
           project_id?: string | null
+          queue_id?: string | null
           scheduled_at: string
           social_account_id: string
           status?: Database["public"]["Enums"]["scheduled_post_status"]
@@ -257,9 +338,11 @@ export type Database = {
           caption?: string | null
           created_at?: string
           error_message?: string | null
+          getlate_post_id?: string | null
           id?: string
           platform_post_id?: string | null
           project_id?: string | null
+          queue_id?: string | null
           scheduled_at?: string
           social_account_id?: string
           status?: Database["public"]["Enums"]["scheduled_post_status"]
@@ -272,6 +355,13 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_posts_queue_id_fkey"
+            columns: ["queue_id"]
+            isOneToOne: false
+            referencedRelation: "publishing_queues"
             referencedColumns: ["id"]
           },
           {
@@ -291,6 +381,7 @@ export type Database = {
           platform: Database["public"]["Enums"]["social_platform"]
           platform_user_id: string
           platform_username: string | null
+          profile_id: string | null
           profile_picture_url: string | null
           refresh_token: string | null
           token_expires_at: string | null
@@ -304,6 +395,7 @@ export type Database = {
           platform: Database["public"]["Enums"]["social_platform"]
           platform_user_id: string
           platform_username?: string | null
+          profile_id?: string | null
           profile_picture_url?: string | null
           refresh_token?: string | null
           token_expires_at?: string | null
@@ -317,9 +409,51 @@ export type Database = {
           platform?: Database["public"]["Enums"]["social_platform"]
           platform_user_id?: string
           platform_username?: string | null
+          profile_id?: string | null
           profile_picture_url?: string | null
           refresh_token?: string | null
           token_expires_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_accounts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_profiles: {
+        Row: {
+          color: string | null
+          created_at: string
+          description: string | null
+          getlate_profile_id: string | null
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          getlate_profile_id?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          getlate_profile_id?: string | null
+          id?: string
+          name?: string
           updated_at?: string
           user_id?: string
         }
