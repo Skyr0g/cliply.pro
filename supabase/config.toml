@@ -59,3 +59,18 @@ verify_jwt = false
 
 [functions.getlate-connect]
 verify_jwt = false
+
+[functions.getlate-retry]
+verify_jwt = false
+
+[functions.getlate-bulk-upload]
+verify_jwt = false
+
+[functions.getlate-follower-stats]
+verify_jwt = false
+
+[functions.getlate-queues]
+verify_jwt = false
+
+[functions.getlate-profiles]
+verify_jwt = false
