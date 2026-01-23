@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { z } from "zod";
+import { Turnstile, TurnstileInstance } from "@marsidev/react-turnstile";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Sparkles, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
+
+const TURNSTILE_SITE_KEY = "0x4AAAAAABxxxxxxxx"; // Replace with your actual site key
 
 const emailSchema = z.string().email("Please enter a valid email address");
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
@@ -20,6 +23,8 @@ const Auth = () => {
   const [displayName, setDisplayName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileInstance>(null);
   
   const { signIn, signUp, signInWithGoogle, user, loading } = useAuth();
   const navigate = useNavigate();
@@ -75,11 +80,20 @@ const Auth = () => {
     
     if (!validateForm()) return;
     
+    if (!captchaToken) {
+      toast({
+        variant: "destructive",
+        title: "Verification required",
+        description: "Please complete the security check.",
+      });
+      return;
+    }
+    
     setIsLoading(true);
 
     try {
       if (isLogin) {
-        const { error } = await signIn(email, password);
+        const { error } = await signIn(email, password, captchaToken);
         if (error) {
           toast({
             variant: "destructive",
@@ -88,6 +102,9 @@ const Auth = () => {
               ? "Invalid email or password. Please try again."
               : error.message,
           });
+          // Reset captcha on error
+          turnstileRef.current?.reset();
+          setCaptchaToken(null);
         } else {
           toast({
             title: "Welcome back!",
@@ -95,7 +112,7 @@ const Auth = () => {
           });
         }
       } else {
-        const { error } = await signUp(email, password, displayName);
+        const { error } = await signUp(email, password, displayName, captchaToken);
         if (error) {
           if (error.message.includes("already registered")) {
             toast({
@@ -110,6 +127,9 @@ const Auth = () => {
               description: error.message,
             });
           }
+          // Reset captcha on error
+          turnstileRef.current?.reset();
+          setCaptchaToken(null);
         } else {
           toast({
             title: "Account created!",
@@ -270,11 +290,25 @@ const Auth = () => {
                 )}
               </div>
 
+              {/* Cloudflare Turnstile */}
+              <div className="flex justify-center">
+                <Turnstile
+                  ref={turnstileRef}
+                  siteKey={TURNSTILE_SITE_KEY}
+                  onSuccess={(token) => setCaptchaToken(token)}
+                  onExpire={() => setCaptchaToken(null)}
+                  onError={() => setCaptchaToken(null)}
+                  options={{
+                    theme: 'dark',
+                  }}
+                />
+              </div>
+
               <Button
                 type="submit"
                 variant="glow"
                 className="w-full font-semibold"
-                disabled={isLoading}
+                disabled={isLoading || !captchaToken}
               >
                 {isLoading ? (
                   <div className="flex items-center gap-2">
