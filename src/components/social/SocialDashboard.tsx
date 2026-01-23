@@ -8,6 +8,7 @@ import { ProfileManager } from './ProfileManager';
 import { BulkUploader } from './BulkUploader';
 import { FollowerStatsPanel } from './FollowerStatsPanel';
 import { CampaignManager } from './CampaignManager';
+import { CampaignCalendar } from './CampaignCalendar';
 import { Users, Calendar, BarChart3, Settings2, Upload, Clock, Palette, TrendingUp, Layers } from 'lucide-react';
 
 export function SocialDashboard() {
@@ -52,6 +53,7 @@ export function SocialDashboard() {
         </TabsContent>
 
         <TabsContent value="campaigns" className="space-y-6 mt-6">
+          <CampaignCalendar />
           <CampaignManager />
         </TabsContent>
 
