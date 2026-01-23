@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Instagram, Facebook } from 'lucide-react';
+import { Instagram, Facebook, ExternalLink } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface ConnectAccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onConnected?: () => void;
 }
 
 const platforms = [
@@ -42,39 +43,55 @@ const platforms = [
     icon: Facebook,
     gradient: 'from-blue-600 to-blue-700',
   },
+  {
+    id: 'youtube',
+    name: 'YouTube',
+    description: 'Videos and Shorts',
+    icon: () => (
+      <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
+        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+      </svg>
+    ),
+    gradient: 'from-red-600 to-red-700',
+  },
 ];
 
-export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialogProps) {
+export function ConnectAccountDialog({ open, onOpenChange, onConnected }: ConnectAccountDialogProps) {
   const [connecting, setConnecting] = useState<string | null>(null);
 
   const handleConnect = async (platformId: string) => {
     setConnecting(platformId);
 
     try {
-      // Use different edge function for TikTok vs Meta platforms
-      const functionName = platformId === 'tiktok' ? 'tiktok-oauth-start' : 'meta-oauth-start';
-      
-      const { data, error } = await supabase.functions.invoke(functionName, {
+      const { data, error } = await supabase.functions.invoke('getlate-connect', {
         body: { platform: platformId },
       });
 
       if (error) {
-        console.error('OAuth start error:', error);
+        console.error('Connect error:', error);
         toast({
           title: 'Error',
-          description: 'Failed to start account connection process.',
+          description: 'Failed to start account connection.',
           variant: 'destructive',
         });
         return;
       }
 
       if (data?.url) {
-        // Open OAuth in new window/tab (required because Facebook blocks iframes)
+        // Open getlate connect flow in new window
         window.open(data.url, '_blank', 'noopener,noreferrer');
+        
+        toast({
+          title: 'Connection started',
+          description: 'Complete the connection in the opened window. Accounts will sync automatically.',
+        });
+        
+        onConnected?.();
+        onOpenChange(false);
       } else {
         toast({
           title: 'Error',
-          description: 'Authorization URL not received.',
+          description: 'Connection URL not received.',
           variant: 'destructive',
         });
       }
@@ -88,6 +105,10 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
     } finally {
       setConnecting(null);
     }
+  };
+
+  const handleOpenGetlateDashboard = () => {
+    window.open('https://app.getlate.dev', '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -129,13 +150,24 @@ export function ConnectAccountDialog({ open, onOpenChange }: ConnectAccountDialo
           })}
         </div>
 
-        <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
-          <p className="font-medium mb-1">ℹ️ Requirements:</p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Instagram Business or Creator account</li>
-            <li>Connected Facebook Page</li>
-            <li>Content publishing permissions</li>
-          </ul>
+        <div className="flex flex-col gap-3">
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={handleOpenGetlateDashboard}
+          >
+            <ExternalLink className="w-4 h-4 mr-2" />
+            Manage accounts in dashboard
+          </Button>
+          
+          <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
+            <p className="font-medium mb-1">ℹ️ How it works:</p>
+            <ul className="list-disc list-inside space-y-1">
+              <li>Accounts are managed via getlate.dev</li>
+              <li>Once connected, they sync automatically</li>
+              <li>Publish to multiple platforms at once</li>
+            </ul>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
