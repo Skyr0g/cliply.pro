@@ -36,18 +36,17 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
 
-    if (claimsError || !claimsData?.claims) {
-      console.error("Auth error:", claimsError);
+    if (userError || !user) {
+      console.error("Auth error:", userError);
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const userId = claimsData.claims.sub;
+    const userId = user.id;
 
     // Parse request body
     const { platform } = await req.json();
@@ -61,12 +60,79 @@ Deno.serve(async (req) => {
 
     console.log("Generating connect URL for platform:", platform);
 
+    // Get or create a Getlate profile for this user
+    let getlateProfileId: string | null = null;
+
+    // First, check if user has an existing profile with getlate_profile_id
+    const { data: existingProfile } = await supabase
+      .from("social_profiles")
+      .select("id, getlate_profile_id")
+      .eq("user_id", userId)
+      .not("getlate_profile_id", "is", null)
+      .limit(1)
+      .single();
+
+    if (existingProfile?.getlate_profile_id) {
+      getlateProfileId = existingProfile.getlate_profile_id;
+      console.log("Using existing Getlate profile:", getlateProfileId);
+    } else {
+      // Create a new profile in Getlate
+      console.log("Creating new Getlate profile for user");
+      const createProfileResponse = await fetch("https://getlate.dev/api/v1/profiles", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${getlateApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ 
+          name: user.email || "Default Profile",
+          description: "Auto-created profile"
+        }),
+      });
+
+      const createProfileText = await createProfileResponse.text();
+      console.log("Create profile response:", createProfileResponse.status, createProfileText);
+
+      if (createProfileResponse.ok) {
+        const profileData = JSON.parse(createProfileText);
+        getlateProfileId = profileData.id || profileData.profileId || profileData.profile?.id;
+        
+        if (getlateProfileId) {
+          // Save the profile to our database
+          await supabase
+            .from("social_profiles")
+            .insert({
+              user_id: userId,
+              name: user.email || "Default Profile",
+              getlate_profile_id: getlateProfileId,
+            });
+          console.log("Created and saved Getlate profile:", getlateProfileId);
+        }
+      } else {
+        console.error("Failed to create Getlate profile:", createProfileText);
+        return new Response(
+          JSON.stringify({ error: "Failed to create profile", details: createProfileText }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
+    if (!getlateProfileId) {
+      return new Response(
+        JSON.stringify({ error: "Could not get or create Getlate profile" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Get the app URL for callback
     const appUrl = Deno.env.get("APP_URL") || "https://pxayccrpkroicfletlgg.lovable.app";
     const callbackUrl = `${appUrl}/dashboard?tab=social&connected=${platform}`;
 
-    // Call Getlate API to get the OAuth connect URL
-    const getlateResponse = await fetch(`https://getlate.dev/api/v1/connect/${platform}?redirect_url=${encodeURIComponent(callbackUrl)}`, {
+    // Call Getlate API to get the OAuth connect URL with profile_id
+    const connectUrl = `https://getlate.dev/api/v1/connect/${platform}?profile_id=${getlateProfileId}&redirect_url=${encodeURIComponent(callbackUrl)}`;
+    console.log("Calling Getlate connect API:", connectUrl);
+
+    const getlateResponse = await fetch(connectUrl, {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${getlateApiKey}`,
@@ -76,6 +142,7 @@ Deno.serve(async (req) => {
 
     const responseText = await getlateResponse.text();
     console.log("Getlate connect response status:", getlateResponse.status);
+    console.log("Getlate connect response:", responseText);
 
     if (!getlateResponse.ok) {
       console.error("Getlate connect API error:", responseText);
@@ -86,12 +153,12 @@ Deno.serve(async (req) => {
     }
 
     const connectData = JSON.parse(responseText);
-    const connectUrl = connectData.url || connectData.connectUrl || connectData.redirect_url;
+    const oauthUrl = connectData.url || connectData.connectUrl || connectData.redirect_url || connectData.oauth_url;
 
-    console.log("Connect URL received:", connectUrl);
+    console.log("OAuth URL received:", oauthUrl);
 
     return new Response(
-      JSON.stringify({ url: connectUrl }),
+      JSON.stringify({ url: oauthUrl }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
