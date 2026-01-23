@@ -34,14 +34,12 @@ Deno.serve(async (req) => {
     console.log("Starting scheduled post publishing...");
 
     // Verify this is an internal cron call by checking for service role key in Authorization header
+    // SECURITY: Only accept service role key - anon key is publicly visible and should not be used
     const authHeader = req.headers.get("Authorization");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     
-    // Accept either service role key or anon key from internal Supabase cron
-    const isValidInternalCall = authHeader && (
-      authHeader.includes(supabaseServiceKey) || 
-      authHeader.includes(Deno.env.get("SUPABASE_ANON_KEY")!)
-    );
+    // Strict comparison: Only accept Bearer token with service role key
+    const isValidInternalCall = authHeader === `Bearer ${supabaseServiceKey}`;
 
     if (!isValidInternalCall) {
       console.error("Unauthorized access attempt to publish-scheduled-posts");
