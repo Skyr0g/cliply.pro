@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -24,8 +23,25 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2, Calendar, Image, GripVertical, Copy } from "lucide-react";
-import { format, addDays, addHours, setHours, setMinutes } from "date-fns";
+import { Plus, Trash2, GripVertical, Copy } from "lucide-react";
+import { format, addDays } from "date-fns";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface PostDraft {
   id: string;
@@ -37,6 +53,146 @@ interface PostDraft {
 }
 
 const DEFAULT_TIMES = ["09:00", "12:00", "15:00", "18:00", "21:00"];
+
+interface SortablePostCardProps {
+  post: PostDraft;
+  index: number;
+  onUpdate: (index: number, updates: Partial<PostDraft>) => void;
+  onDuplicate: (index: number) => void;
+  onRemove: (index: number) => void;
+  canRemove: boolean;
+}
+
+function SortablePostCard({
+  post,
+  index,
+  onUpdate,
+  onDuplicate,
+  onRemove,
+  canRemove,
+}: SortablePostCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: post.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <Card ref={setNodeRef} style={style} className="relative">
+      <div
+        {...attributes}
+        {...listeners}
+        className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground cursor-grab active:cursor-grabbing hover:text-foreground transition-colors"
+      >
+        <GripVertical className="h-4 w-4" />
+      </div>
+      <CardContent className="pl-8 pt-4 pb-4">
+        <div className="flex items-start gap-4">
+          <div className="flex-1 space-y-3">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+              <span className="font-medium">Post #{index + 1}</span>
+            </div>
+
+            <Textarea
+              value={post.content}
+              onChange={(e) => onUpdate(index, { content: e.target.value })}
+              placeholder="Treść posta..."
+              rows={3}
+              className="resize-none"
+            />
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">Data</Label>
+                <Input
+                  type="date"
+                  value={post.scheduledDate}
+                  onChange={(e) => onUpdate(index, { scheduledDate: e.target.value })}
+                  min={format(new Date(), "yyyy-MM-dd")}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Godzina</Label>
+                <Select
+                  value={post.scheduledTime}
+                  onValueChange={(value) => onUpdate(index, { scheduledTime: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DEFAULT_TIMES.map((time) => (
+                      <SelectItem key={time} value={time}>
+                        {time}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Typ</Label>
+                <Select
+                  value={post.contentType}
+                  onValueChange={(value: "post" | "story" | "reel") =>
+                    onUpdate(index, { contentType: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="post">Post</SelectItem>
+                    <SelectItem value="story">Story</SelectItem>
+                    <SelectItem value="reel">Reel</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Media URL</Label>
+                <Input
+                  value={post.mediaUrl}
+                  onChange={(e) => onUpdate(index, { mediaUrl: e.target.value })}
+                  placeholder="https://..."
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onDuplicate(index)}
+              title="Duplikuj"
+            >
+              <Copy className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onRemove(index)}
+              disabled={!canRemove}
+              title="Usuń"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function CreateCampaignPostsDialog({
   campaign,
@@ -60,6 +216,25 @@ export function CreateCampaignPostsDialog({
       contentType: "post",
     },
   ]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      setPosts((items) => {
+        const oldIndex = items.findIndex((item) => item.id === active.id);
+        const newIndex = items.findIndex((item) => item.id === over.id);
+        return arrayMove(items, oldIndex, newIndex);
+      });
+    }
+  };
 
   const addPost = () => {
     const lastPost = posts[posts.length - 1];
@@ -145,6 +320,7 @@ export function CreateCampaignPostsDialog({
           <DialogTitle>Dodaj posty do kampanii</DialogTitle>
           <DialogDescription>
             Kampania: <span className="font-medium">{campaign.name}</span>
+            <span className="ml-2 text-xs">(przeciągnij, aby zmienić kolejność)</span>
           </DialogDescription>
         </DialogHeader>
 
@@ -187,7 +363,7 @@ export function CreateCampaignPostsDialog({
             </div>
           </div>
 
-          {/* Posts */}
+          {/* Posts with Drag & Drop */}
           <div className="space-y-2 flex-1 overflow-hidden flex flex-col">
             <div className="flex items-center justify-between">
               <Label>Posty ({posts.length})</Label>
@@ -198,110 +374,30 @@ export function CreateCampaignPostsDialog({
             </div>
 
             <ScrollArea className="flex-1 pr-4">
-              <div className="space-y-4">
-                {posts.map((post, index) => (
-                  <Card key={post.id} className="relative">
-                    <div className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground cursor-grab">
-                      <GripVertical className="h-4 w-4" />
-                    </div>
-                    <CardContent className="pl-8 pt-4 pb-4">
-                      <div className="flex items-start gap-4">
-                        <div className="flex-1 space-y-3">
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                            <span className="font-medium">Post #{index + 1}</span>
-                          </div>
-
-                          <Textarea
-                            value={post.content}
-                            onChange={(e) => updatePost(index, { content: e.target.value })}
-                            placeholder="Treść posta..."
-                            rows={3}
-                            className="resize-none"
-                          />
-
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                            <div className="space-y-1">
-                              <Label className="text-xs">Data</Label>
-                              <Input
-                                type="date"
-                                value={post.scheduledDate}
-                                onChange={(e) => updatePost(index, { scheduledDate: e.target.value })}
-                                min={format(new Date(), "yyyy-MM-dd")}
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs">Godzina</Label>
-                              <Select
-                                value={post.scheduledTime}
-                                onValueChange={(value) => updatePost(index, { scheduledTime: value })}
-                              >
-                                <SelectTrigger>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {DEFAULT_TIMES.map((time) => (
-                                    <SelectItem key={time} value={time}>
-                                      {time}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs">Typ</Label>
-                              <Select
-                                value={post.contentType}
-                                onValueChange={(value: "post" | "story" | "reel") =>
-                                  updatePost(index, { contentType: value })
-                                }
-                              >
-                                <SelectTrigger>
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="post">Post</SelectItem>
-                                  <SelectItem value="story">Story</SelectItem>
-                                  <SelectItem value="reel">Reel</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs">Media URL</Label>
-                              <Input
-                                value={post.mediaUrl}
-                                onChange={(e) => updatePost(index, { mediaUrl: e.target.value })}
-                                placeholder="https://..."
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => duplicatePost(index)}
-                            title="Duplikuj"
-                          >
-                            <Copy className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => removePost(index)}
-                            disabled={posts.length === 1}
-                            title="Usuń"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={posts.map((p) => p.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-4">
+                    {posts.map((post, index) => (
+                      <SortablePostCard
+                        key={post.id}
+                        post={post}
+                        index={index}
+                        onUpdate={updatePost}
+                        onDuplicate={duplicatePost}
+                        onRemove={removePost}
+                        canRemove={posts.length > 1}
+                      />
+                    ))}
+                  </div>
+                </SortableContext>
+              </DndContext>
             </ScrollArea>
           </div>
         </div>
