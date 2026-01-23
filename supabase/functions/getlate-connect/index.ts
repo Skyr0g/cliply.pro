@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const userId = user.id;
 
     // Parse request body
-    const { platform } = await req.json();
+    const { platform, callbackOrigin } = await req.json();
 
     if (!platform || !["instagram", "facebook", "tiktok", "twitter", "linkedin", "youtube", "pinterest", "threads"].includes(platform)) {
       return new Response(
@@ -161,9 +161,11 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get the app URL for callback
-    const appUrl = Deno.env.get("APP_URL") || "https://pxayccrpkroicfletlgg.lovable.app";
-    const callbackUrl = `${appUrl}/dashboard?tab=social&connected=${platform}`;
+    // Use the callback origin from the request, or fall back to APP_URL or default
+    const appUrl = callbackOrigin || Deno.env.get("APP_URL") || "https://pixel-perfect-clone-8798.lovable.app";
+    const callbackUrl = `${appUrl}/studio?connected=${platform}`;
+
+    console.log("Using callback URL:", callbackUrl);
 
     // Call Getlate API to get the OAuth connect URL with profileId
     const connectUrl = `https://getlate.dev/api/v1/connect/${platform}?profileId=${getlateProfileId}&redirect_url=${encodeURIComponent(callbackUrl)}`;

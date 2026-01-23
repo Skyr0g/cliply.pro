@@ -63,8 +63,12 @@ export function ConnectAccountDialog({ open, onOpenChange, onConnected }: Connec
     setConnecting(platformId);
 
     try {
+      // Send current origin so callback returns to the same environment
       const { data, error } = await supabase.functions.invoke('getlate-connect', {
-        body: { platform: platformId },
+        body: { 
+          platform: platformId,
+          callbackOrigin: window.location.origin,
+        },
       });
 
       if (error) {
