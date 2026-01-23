@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Sparkles, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const TURNSTILE_SITE_KEY = "0x4AAAAAABxxxxxxxx"; // Replace with your actual site key
+const TURNSTILE_SITE_KEY = "0x4AAAAAACOiWzdxbNOfcOeG";
 
 const emailSchema = z.string().email("Please enter a valid email address");
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
