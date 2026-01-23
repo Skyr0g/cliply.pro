@@ -1,0 +1,85 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2?target=deno";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const getlateApiKey = Deno.env.get("GETLATE_API_KEY");
+
+    if (!getlateApiKey) {
+      console.error("GETLATE_API_KEY not configured");
+      return new Response(
+        JSON.stringify({ error: "Getlate integration not configured" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Authenticate user
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabase = createClient(supabaseUrl!, supabaseAnonKey!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+
+    if (claimsError || !claimsData?.claims) {
+      console.error("Auth error:", claimsError);
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const userId = claimsData.claims.sub;
+
+    // Parse request body
+    const { platform } = await req.json();
+
+    if (!platform || !["instagram", "facebook", "tiktok", "twitter", "linkedin", "youtube", "pinterest", "threads"].includes(platform)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid platform" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log("Generating connect URL for platform:", platform);
+
+    // Get the app URL for callback
+    const appUrl = Deno.env.get("APP_URL") || "https://pxayccrpkroicfletlgg.lovable.app";
+    const callbackUrl = `${appUrl}/dashboard?tab=social&connected=${platform}`;
+
+    // Getlate uses a connect URL pattern
+    // The user connects accounts through Getlate's dashboard or connect flow
+    const connectUrl = `https://app.getlate.dev/connect/${platform}?callback=${encodeURIComponent(callbackUrl)}`;
+
+    console.log("Connect URL generated:", connectUrl);
+
+    return new Response(
+      JSON.stringify({ url: connectUrl }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    console.error("Getlate connect error:", error);
+    return new Response(
+      JSON.stringify({ error: "Internal server error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});

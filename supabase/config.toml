@@ -56,3 +56,15 @@ verify_jwt = true
 
 [functions.check-subscription]
 verify_jwt = true
+
+[functions.getlate-publish]
+verify_jwt = false
+
+[functions.getlate-accounts]
+verify_jwt = false
+
+[functions.getlate-analytics]
+verify_jwt = false
+
+[functions.getlate-connect]
+verify_jwt = false
