@@ -133,7 +133,8 @@ Deno.serve(async (req) => {
 
         if (createProfileResponse.ok) {
           const profileData = JSON.parse(createProfileText);
-          getlateProfileId = profileData.id || profileData.profileId || profileData.profile?.id;
+          // Handle MongoDB-style _id field from Getlate API
+          getlateProfileId = profileData.profile?._id || profileData.profile?.id || profileData._id || profileData.id || profileData.profileId;
           
           if (getlateProfileId) {
             // Save the profile to our database
