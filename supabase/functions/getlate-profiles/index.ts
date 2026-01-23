@@ -164,9 +164,54 @@ Deno.serve(async (req) => {
           .eq("user_id", userId)
           .single();
 
-        // Delete from Getlate if synced
         if (profile?.getlate_profile_id && getlateApiKey) {
+          // First, try to disconnect all accounts associated with this profile
           try {
+            // Fetch accounts for this profile
+            const accountsResponse = await fetch(
+              `https://getlate.dev/api/v1/profiles/${profile.getlate_profile_id}/accounts`,
+              {
+                method: "GET",
+                headers: {
+                  "Authorization": `Bearer ${getlateApiKey}`,
+                  "Content-Type": "application/json",
+                },
+              }
+            );
+
+            if (accountsResponse.ok) {
+              const accountsData = await accountsResponse.json();
+              const accounts = accountsData.accounts || accountsData.data || accountsData;
+
+              // Disconnect each account
+              if (Array.isArray(accounts)) {
+                for (const account of accounts) {
+                  const accountId = account._id || account.id;
+                  if (accountId) {
+                    try {
+                      console.log(`Disconnecting account ${accountId}...`);
+                      const disconnectResponse = await fetch(
+                        `https://getlate.dev/api/v1/accounts/${accountId}`,
+                        {
+                          method: "DELETE",
+                          headers: { "Authorization": `Bearer ${getlateApiKey}` },
+                        }
+                      );
+                      console.log(`Disconnect response for ${accountId}:`, disconnectResponse.status);
+                    } catch (accErr) {
+                      console.warn(`Failed to disconnect account ${accountId}:`, accErr);
+                    }
+                  }
+                }
+              }
+            }
+          } catch (err) {
+            console.warn("Failed to fetch/disconnect accounts:", err);
+          }
+
+          // Then delete the profile from Getlate
+          try {
+            console.log(`Deleting Getlate profile ${profile.getlate_profile_id}...`);
             await fetch(`https://getlate.dev/api/v1/profiles/${profile.getlate_profile_id}`, {
               method: "DELETE",
               headers: { "Authorization": `Bearer ${getlateApiKey}` },
@@ -176,6 +221,14 @@ Deno.serve(async (req) => {
           }
         }
 
+        // Delete local social accounts associated with this profile
+        await supabase
+          .from("social_accounts")
+          .delete()
+          .eq("profile_id", body.profileId)
+          .eq("user_id", userId);
+
+        // Delete the profile from local DB
         const { error } = await supabase
           .from("social_profiles")
           .delete()
