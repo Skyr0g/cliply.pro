@@ -65,11 +65,30 @@ Deno.serve(async (req) => {
     const appUrl = Deno.env.get("APP_URL") || "https://pxayccrpkroicfletlgg.lovable.app";
     const callbackUrl = `${appUrl}/dashboard?tab=social&connected=${platform}`;
 
-    // Getlate uses a connect URL pattern
-    // The user connects accounts through Getlate's dashboard or connect flow
-    const connectUrl = `https://app.getlate.dev/connect/${platform}?callback=${encodeURIComponent(callbackUrl)}`;
+    // Call Getlate API to get the OAuth connect URL
+    const getlateResponse = await fetch(`https://getlate.dev/api/v1/connect/${platform}?redirect_url=${encodeURIComponent(callbackUrl)}`, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${getlateApiKey}`,
+        "Content-Type": "application/json",
+      },
+    });
 
-    console.log("Connect URL generated:", connectUrl);
+    const responseText = await getlateResponse.text();
+    console.log("Getlate connect response status:", getlateResponse.status);
+
+    if (!getlateResponse.ok) {
+      console.error("Getlate connect API error:", responseText);
+      return new Response(
+        JSON.stringify({ error: "Failed to get connect URL", details: responseText }),
+        { status: getlateResponse.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const connectData = JSON.parse(responseText);
+    const connectUrl = connectData.url || connectData.connectUrl || connectData.redirect_url;
+
+    console.log("Connect URL received:", connectUrl);
 
     return new Response(
       JSON.stringify({ url: connectUrl }),

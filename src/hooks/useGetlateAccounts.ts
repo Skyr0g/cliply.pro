@@ -33,9 +33,18 @@ export function useGetlateAccounts() {
         throw fetchError;
       }
 
-      if (data?.accounts) {
+      // Handle different response formats from Getlate API
+      const accountsArray = Array.isArray(data?.accounts) 
+        ? data.accounts 
+        : Array.isArray(data?.data) 
+          ? data.data 
+          : Array.isArray(data) 
+            ? data 
+            : [];
+
+      if (accountsArray.length > 0) {
         // Map getlate accounts to our format
-        const mappedAccounts: GetlateAccount[] = data.accounts.map((acc: any) => ({
+        const mappedAccounts: GetlateAccount[] = accountsArray.map((acc: any) => ({
           id: acc.id || acc.accountId,
           platform: acc.platform?.toLowerCase() || 'unknown',
           username: acc.username || acc.handle || acc.name || acc.id,
