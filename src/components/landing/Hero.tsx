@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Play, Sparkles, ArrowRight, Zap, CheckCircle2 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Play, Sparkles, ArrowRight, Zap, CheckCircle2, Film, List } from "lucide-react";
+import { VideoWalkthrough } from "./VideoWalkthrough";
 import heroBg from "@/assets/hero-bg.jpg";
 
 export const Hero = () => {
@@ -154,35 +156,56 @@ export const Hero = () => {
 
       {/* Demo Modal */}
       <Dialog open={isDemoOpen} onOpenChange={setIsDemoOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-2xl font-heading flex items-center gap-2">
               <Play className="h-6 w-6 text-primary" />
               How cliply.pro Works
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 mt-4">
-            {demoSteps.map((step, index) => (
-              <motion.div
-                key={step.title}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="flex items-start gap-4 p-4 rounded-xl bg-muted/50 border border-border/50"
-              >
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-sm shrink-0">
-                  {index + 1}
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-1 flex items-center gap-2">
-                    {step.title}
-                    <CheckCircle2 className="h-4 w-4 text-primary" />
-                  </h3>
-                  <p className="text-sm text-muted-foreground">{step.description}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+          
+          <Tabs defaultValue="video" className="mt-4">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="video" className="gap-2">
+                <Film className="h-4 w-4" />
+                Interactive Demo
+              </TabsTrigger>
+              <TabsTrigger value="steps" className="gap-2">
+                <List className="h-4 w-4" />
+                Quick Overview
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="video" className="mt-4">
+              <VideoWalkthrough />
+            </TabsContent>
+            
+            <TabsContent value="steps" className="mt-4">
+              <div className="space-y-3">
+                {demoSteps.map((step, index) => (
+                  <motion.div
+                    key={step.title}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    className="flex items-start gap-4 p-4 rounded-xl bg-muted/50 border border-border/50"
+                  >
+                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-sm shrink-0">
+                      {index + 1}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold mb-1 flex items-center gap-2">
+                        {step.title}
+                        <CheckCircle2 className="h-4 w-4 text-primary" />
+                      </h3>
+                      <p className="text-sm text-muted-foreground">{step.description}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </TabsContent>
+          </Tabs>
+          
           <div className="flex gap-3 mt-6">
             <Button 
               className="flex-1" 
