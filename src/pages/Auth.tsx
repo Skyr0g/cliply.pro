@@ -179,9 +179,9 @@ const Auth = () => {
           <div className="text-center mb-8">
             <Link to="/" className="inline-flex items-center gap-2">
               <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-background" />
+                <Sparkles className="w-5 h-5 text-primary-foreground" />
               </div>
-              <span className="text-2xl font-display font-bold bg-gradient-primary bg-clip-text text-transparent">
+              <span className="text-2xl font-display font-bold text-gradient-primary">
                 cliply.pro
               </span>
             </Link>
