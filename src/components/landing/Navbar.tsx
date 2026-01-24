@@ -74,7 +74,7 @@ export const Navbar = () => {
                   <Link to="/auth">Sign In</Link>
                 </Button>
                 <Button variant="glow" size="sm" className="gap-2" asChild>
-                  <Link to="/auth">
+                  <Link to="/auth?mode=signup">
                     <Sparkles className="h-4 w-4" />
                     Get Started
                   </Link>
@@ -138,7 +138,7 @@ export const Navbar = () => {
                         <Link to="/auth">Sign In</Link>
                       </Button>
                       <Button variant="glow" className="w-full gap-2" asChild>
-                        <Link to="/auth">
+                        <Link to="/auth?mode=signup">
                           <Sparkles className="h-4 w-4" />
                           Get Started
                         </Link>
