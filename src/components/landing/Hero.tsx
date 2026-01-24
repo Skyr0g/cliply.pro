@@ -1,9 +1,23 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Play, Sparkles, ArrowRight, Zap } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Play, Sparkles, ArrowRight, Zap, CheckCircle2 } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 
 export const Hero = () => {
+  const navigate = useNavigate();
+  const [isDemoOpen, setIsDemoOpen] = useState(false);
+
+  const demoSteps = [
+    { title: "Create AI Videos", description: "Generate stunning videos with AI-powered tools using Runway, Luma, or Kling" },
+    { title: "Add Voice Narration", description: "Choose from 50+ realistic voices powered by ElevenLabs" },
+    { title: "Generate Captions", description: "Automatic captions with multiple styles: Minimal, Bold, Highlight, Karaoke" },
+    { title: "Schedule & Publish", description: "Post directly to TikTok, Instagram, Facebook, and YouTube" },
+    { title: "Track Analytics", description: "Monitor engagement, follower growth, and post performance" },
+  ];
+
   return (
     <section className="relative min-h-screen overflow-hidden pt-32 pb-20">
       {/* Background */}
@@ -68,12 +82,22 @@ export const Hero = () => {
             transition={{ duration: 0.6, delay: 0.3 }}
             className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row"
           >
-            <Button variant="hero" size="xl" className="group w-full sm:w-auto">
+            <Button 
+              variant="hero" 
+              size="xl" 
+              className="group w-full sm:w-auto"
+              onClick={() => navigate('/auth')}
+            >
               <Sparkles className="h-5 w-5" />
               Start Creating Free
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Button>
-            <Button variant="hero-outline" size="xl" className="w-full sm:w-auto">
+            <Button 
+              variant="hero-outline" 
+              size="xl" 
+              className="w-full sm:w-auto"
+              onClick={() => setIsDemoOpen(true)}
+            >
               <Play className="h-5 w-5" />
               Watch Demo
             </Button>
@@ -127,6 +151,62 @@ export const Hero = () => {
 
       {/* Bottom Gradient Fade */}
       <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
+
+      {/* Demo Modal */}
+      <Dialog open={isDemoOpen} onOpenChange={setIsDemoOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-heading flex items-center gap-2">
+              <Play className="h-6 w-6 text-primary" />
+              How cliply.pro Works
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            {demoSteps.map((step, index) => (
+              <motion.div
+                key={step.title}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.1 }}
+                className="flex items-start gap-4 p-4 rounded-xl bg-muted/50 border border-border/50"
+              >
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-sm shrink-0">
+                  {index + 1}
+                </div>
+                <div>
+                  <h3 className="font-semibold mb-1 flex items-center gap-2">
+                    {step.title}
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                  </h3>
+                  <p className="text-sm text-muted-foreground">{step.description}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+          <div className="flex gap-3 mt-6">
+            <Button 
+              className="flex-1" 
+              onClick={() => {
+                setIsDemoOpen(false);
+                navigate('/onboarding');
+              }}
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              Start Interactive Tutorial
+            </Button>
+            <Button 
+              variant="outline" 
+              className="flex-1"
+              onClick={() => {
+                setIsDemoOpen(false);
+                navigate('/auth');
+              }}
+            >
+              Sign Up Free
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 };
