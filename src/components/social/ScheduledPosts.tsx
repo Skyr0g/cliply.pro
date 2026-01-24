@@ -59,25 +59,25 @@ const platformIcons = {
 
 const statusConfig = {
   scheduled: {
-    label: 'Scheduled',
+    label: 'Zaplanowany',
     variant: 'secondary' as const,
     icon: Clock,
     color: 'bg-blue-500',
   },
   publishing: {
-    label: 'Publishing...',
+    label: 'Publikowanie...',
     variant: 'default' as const,
     icon: Loader2,
     color: 'bg-yellow-500',
   },
   published: {
-    label: 'Published',
+    label: 'Opublikowany',
     variant: 'default' as const,
     icon: CheckCircle2,
     color: 'bg-green-500',
   },
   failed: {
-    label: 'Failed',
+    label: 'Nieudany',
     variant: 'destructive' as const,
     icon: AlertCircle,
     color: 'bg-destructive',
@@ -241,7 +241,7 @@ export function ScheduledPosts() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CalendarIcon className="w-5 h-5" />
-            Scheduled Posts
+            Zaplanowane posty
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -261,17 +261,22 @@ export function ScheduledPosts() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <CalendarIcon className="w-5 h-5" />
-              Scheduled Posts
-            </CardTitle>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <CalendarIcon className="w-5 h-5" />
+                Zaplanowane posty
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">
+                Widok kalendarza wszystkich zaplanowanych publikacji. Przeciągnij post, aby zmienić datę.
+              </p>
+            </div>
             <div className="flex gap-1 border rounded-lg p-1">
               <Toggle
                 pressed={viewMode === 'calendar'}
                 onPressedChange={() => setViewMode('calendar')}
                 size="sm"
-                aria-label="Monthly calendar view"
-                title="Month"
+                aria-label="Widok miesięczny"
+                title="Miesiąc"
               >
                 <CalendarIcon className="w-4 h-4" />
               </Toggle>
@@ -279,8 +284,8 @@ export function ScheduledPosts() {
                 pressed={viewMode === 'week'}
                 onPressedChange={() => setViewMode('week')}
                 size="sm"
-                aria-label="Weekly view"
-                title="Week"
+                aria-label="Widok tygodniowy"
+                title="Tydzień"
               >
                 <LayoutGrid className="w-4 h-4" />
               </Toggle>
@@ -288,8 +293,8 @@ export function ScheduledPosts() {
                 pressed={viewMode === 'list'}
                 onPressedChange={() => setViewMode('list')}
                 size="sm"
-                aria-label="List view"
-                title="List"
+                aria-label="Widok listy"
+                title="Lista"
               >
                 <List className="w-4 h-4" />
               </Toggle>
@@ -300,8 +305,8 @@ export function ScheduledPosts() {
           {posts.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <CalendarIcon className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p className="font-medium">No scheduled posts</p>
-              <p className="text-sm">Schedule a publication from your project library</p>
+              <p className="font-medium">Brak zaplanowanych postów</p>
+              <p className="text-sm">Zaplanuj publikację z biblioteki projektów</p>
             </div>
           ) : viewMode === 'calendar' ? (
             <CalendarView
@@ -365,19 +370,19 @@ export function ScheduledPosts() {
       <AlertDialog open={!!deletePostId} onOpenChange={() => setDeletePostId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete scheduled post?</AlertDialogTitle>
+            <AlertDialogTitle>Usunąć zaplanowany post?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this scheduled post? This action cannot be undone.
+              Czy na pewno chcesz usunąć ten zaplanowany post? Tej akcji nie można cofnąć.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Anuluj</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={isDeleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? 'Deleting...' : 'Delete'}
+              {isDeleting ? 'Usuwanie...' : 'Usuń'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

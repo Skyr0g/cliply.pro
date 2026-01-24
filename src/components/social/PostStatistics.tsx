@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { enUS } from 'date-fns/locale';
+import { pl } from 'date-fns/locale';
 import { BarChart3, Eye, Heart, MessageCircle, Share2, Users, TrendingUp, Instagram, Facebook } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -87,12 +87,12 @@ export function PostStatistics() {
   const latestStats = selectedPost?.statistics?.[0];
 
   const stats = [
-    { label: 'Views', value: latestStats?.views || 0, icon: Eye, color: 'text-blue-500' },
-    { label: 'Likes', value: latestStats?.likes || 0, icon: Heart, color: 'text-red-500' },
-    { label: 'Comments', value: latestStats?.comments || 0, icon: MessageCircle, color: 'text-green-500' },
-    { label: 'Shares', value: latestStats?.shares || 0, icon: Share2, color: 'text-purple-500' },
-    { label: 'Reach', value: latestStats?.reach || 0, icon: TrendingUp, color: 'text-orange-500' },
-    { label: 'New Followers', value: latestStats?.new_followers || 0, icon: Users, color: 'text-cyan-500' },
+    { label: 'Wyświetlenia', value: latestStats?.views || 0, icon: Eye, color: 'text-blue-500' },
+    { label: 'Polubienia', value: latestStats?.likes || 0, icon: Heart, color: 'text-red-500' },
+    { label: 'Komentarze', value: latestStats?.comments || 0, icon: MessageCircle, color: 'text-green-500' },
+    { label: 'Udostępnienia', value: latestStats?.shares || 0, icon: Share2, color: 'text-purple-500' },
+    { label: 'Zasięg', value: latestStats?.reach || 0, icon: TrendingUp, color: 'text-orange-500' },
+    { label: 'Nowi obserwujący', value: latestStats?.new_followers || 0, icon: Users, color: 'text-cyan-500' },
   ];
 
   if (loading) {
@@ -101,7 +101,7 @@ export function PostStatistics() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BarChart3 className="w-5 h-5" />
-            Statystyki
+            Statystyki postów
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -118,24 +118,27 @@ export function PostStatistics() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <BarChart3 className="w-5 h-5" />
-          Statystyki
+          Statystyki postów
         </CardTitle>
+        <CardDescription>
+          Wyświetlenia, polubienia, komentarze i zasięg opublikowanych postów. Dane aktualizowane automatycznie.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {posts.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <BarChart3 className="w-12 h-12 mx-auto mb-3 opacity-50" />
-            <p className="font-medium">No published posts</p>
-            <p className="text-sm">Statistics will appear after publishing your first post</p>
+            <p className="font-medium">Brak opublikowanych postów</p>
+            <p className="text-sm">Statystyki pojawią się po opublikowaniu pierwszego posta</p>
           </div>
         ) : (
           <div className="space-y-6">
             {/* Post selector */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Select post</label>
+              <label className="text-sm font-medium">Wybierz post</label>
               <Select value={selectedPostId} onValueChange={setSelectedPostId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select post" />
+                  <SelectValue placeholder="Wybierz post" />
                 </SelectTrigger>
                 <SelectContent>
                   {posts.map((post) => {
@@ -146,7 +149,7 @@ export function PostStatistics() {
                           {PlatformIcon && <PlatformIcon />}
                           <span>{post.project?.name || 'Post'}</span>
                           <span className="text-muted-foreground">
-                            - {format(new Date(post.scheduled_at), 'PP', { locale: enUS })}
+                            - {format(new Date(post.scheduled_at), 'd MMM yyyy', { locale: pl })}
                           </span>
                         </div>
                       </SelectItem>
@@ -170,7 +173,7 @@ export function PostStatistics() {
                   <div>
                     <p className="font-medium">{selectedPost.project?.name}</p>
                     <p className="text-sm text-muted-foreground">
-                      Published: {format(new Date(selectedPost.scheduled_at), 'PPp', { locale: enUS })}
+                      Opublikowano: {format(new Date(selectedPost.scheduled_at), 'd MMM yyyy, HH:mm', { locale: pl })}
                     </p>
                   </div>
                 </div>
@@ -185,7 +188,7 @@ export function PostStatistics() {
                           <span className="text-sm text-muted-foreground">{stat.label}</span>
                         </div>
                         <p className="text-2xl font-bold">
-                          {stat.value.toLocaleString('en-US')}
+                          {stat.value.toLocaleString('pl-PL')}
                         </p>
                       </div>
                     );
@@ -194,7 +197,7 @@ export function PostStatistics() {
 
                 {latestStats?.fetched_at && (
                   <p className="text-xs text-muted-foreground text-center">
-                    Last updated: {format(new Date(latestStats.fetched_at), 'PPp', { locale: enUS })}
+                    Ostatnia aktualizacja: {format(new Date(latestStats.fetched_at), 'd MMM yyyy, HH:mm', { locale: pl })}
                   </p>
                 )}
               </>
