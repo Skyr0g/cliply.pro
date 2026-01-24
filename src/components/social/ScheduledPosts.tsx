@@ -103,6 +103,7 @@ export function ScheduledPosts() {
     if (!user) return;
     
     try {
+      // Use social_accounts_safe view to avoid exposing tokens
       const { data, error } = await supabase
         .from('scheduled_posts')
         .select(`
@@ -114,7 +115,7 @@ export function ScheduledPosts() {
           created_at,
           getlate_post_id,
           project:projects(id, name, thumbnail_url),
-          social_account:social_accounts(platform, platform_username)
+          social_account:social_accounts_safe(platform, platform_username)
         `)
         .eq('user_id', user.id)
         .order('scheduled_at', { ascending: true });

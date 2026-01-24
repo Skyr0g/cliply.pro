@@ -54,6 +54,7 @@ export function PostStatistics() {
     if (!user) return;
     
     try {
+      // Use social_accounts_safe view to avoid exposing tokens
       const { data, error } = await supabase
         .from('scheduled_posts')
         .select(`
@@ -61,7 +62,7 @@ export function PostStatistics() {
           scheduled_at,
           status,
           project:projects(name, thumbnail_url),
-          social_account:social_accounts(platform, platform_username),
+          social_account:social_accounts_safe(platform, platform_username),
           statistics:post_statistics(views, likes, comments, shares, reach, new_followers, fetched_at)
         `)
         .eq('user_id', user.id)

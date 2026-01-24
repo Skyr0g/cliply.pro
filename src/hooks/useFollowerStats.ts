@@ -72,9 +72,10 @@ export function useFollowerStats() {
   const getAccountHistory = async (accountId: string): Promise<AccountFollowerHistory | null> => {
     try {
       // Fetch from local database for historical data
+      // Use social_accounts_safe view to avoid exposing tokens
       const { data, error } = await supabase
         .from('follower_stats')
-        .select('*, social_accounts(platform, platform_username)')
+        .select('*, social_account:social_accounts_safe(platform, platform_username)')
         .eq('social_account_id', accountId)
         .order('recorded_at', { ascending: false })
         .limit(90); // Last 90 days
@@ -82,7 +83,7 @@ export function useFollowerStats() {
       if (error) throw error;
       if (!data || data.length === 0) return null;
 
-      const account = data[0].social_accounts as any;
+      const account = data[0].social_account as any;
       const history = data.map((row: any) => ({
         date: row.recorded_at,
         count: row.follower_count,
