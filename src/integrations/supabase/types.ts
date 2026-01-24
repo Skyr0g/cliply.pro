@@ -161,6 +161,13 @@ export type Database = {
             referencedRelation: "social_accounts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "follower_stats_social_account_id_fkey"
+            columns: ["social_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_accounts_safe"
+            referencedColumns: ["id"]
+          },
         ]
       }
       post_statistics: {
@@ -423,6 +430,13 @@ export type Database = {
             referencedRelation: "social_accounts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "scheduled_posts_social_account_id_fkey"
+            columns: ["social_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_accounts_safe"
+            referencedColumns: ["id"]
+          },
         ]
       }
       social_accounts: {
@@ -614,7 +628,53 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      social_accounts_safe: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          platform: Database["public"]["Enums"]["social_platform"] | null
+          platform_user_id: string | null
+          platform_username: string | null
+          profile_id: string | null
+          profile_picture_url: string | null
+          token_expires_at: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          platform?: Database["public"]["Enums"]["social_platform"] | null
+          platform_user_id?: string | null
+          platform_username?: string | null
+          profile_id?: string | null
+          profile_picture_url?: string | null
+          token_expires_at?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          platform?: Database["public"]["Enums"]["social_platform"] | null
+          platform_user_id?: string | null
+          platform_username?: string | null
+          profile_id?: string | null
+          profile_picture_url?: string | null
+          token_expires_at?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_accounts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "social_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       deduct_credits: {
