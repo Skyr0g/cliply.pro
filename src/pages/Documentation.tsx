@@ -12,7 +12,6 @@ import {
   FileText,
   Palette,
   FolderOpen,
-  CreditCard,
   Shield,
   Globe,
   Layers,
@@ -29,93 +28,92 @@ const features = [
   {
     icon: Video,
     title: 'AI Video Generation',
-    description: 'Twórz profesjonalne wideo za pomocą zaawansowanych modeli AI. Wspieramy wielu dostawców: Runway, Luma i Kling.',
+    description: 'Create professional videos using advanced AI models. We support multiple providers: Runway, Luma, and Kling.',
     details: [
-      'Prompt to Video - wygeneruj wideo z opisu tekstowego',
-      'Script to Video - zamień gotowy scenariusz w wideo',
-      'Music to Video - twórz wizualizacje muzyczne',
-      'Article to Video - przekształć artykuły w angażujące wideo',
-      'Talking Avatar - stwórz animowanego prezentera',
+      'Prompt to Video - generate video from text description',
+      'Script to Video - turn a script into video',
+      'Image to Video - animate your images with AI',
+      'Talking Avatar - create an animated presenter',
     ],
   },
   {
     icon: Image,
     title: 'AI Image Generation',
-    description: 'Generuj obrazy w różnych stylach i kategoriach za pomocą najnowszych modeli generatywnych.',
+    description: 'Generate images in various styles and categories using the latest generative models.',
     details: [
-      'Portrety i zdjęcia osób',
-      'Krajobrazy i sceny przyrodnicze',
-      'Zdjęcia produktowe do e-commerce',
-      'Architektura i wnętrza',
-      'Sci-fi, fantasy i sztuka konceptualna',
+      'Portraits and photos of people',
+      'Landscapes and nature scenes',
+      'Product photos for e-commerce',
+      'Architecture and interiors',
+      'Sci-fi, fantasy, and concept art',
     ],
   },
   {
     icon: FileText,
     title: 'AI Script Generator',
-    description: 'Automatycznie generuj scenariusze wideo dostosowane do tematu, tonu i długości.',
+    description: 'Automatically generate video scripts tailored to your topic, tone, and length.',
     details: [
-      'Wybór tonu: profesjonalny, casualowy, humorystyczny',
-      'Kontrola długości scenariusza',
-      'Optymalizacja pod platformy social media',
-      'Licznik słów i szacowany czas trwania',
+      'Tone selection: professional, casual, humorous',
+      'Script length control',
+      'Social media platform optimization',
+      'Word count and estimated duration',
     ],
   },
   {
     icon: Mic2,
     title: 'Voice Narration',
-    description: 'Dodaj profesjonalną narrację głosową do swoich filmów dzięki technologii ElevenLabs.',
+    description: 'Add professional voice narration to your videos using ElevenLabs technology.',
     details: [
-      'Szeroki wybór realistycznych głosów',
-      'Wsparcie dla wielu języków',
-      'Naturalna intonacja i emocje',
-      'Możliwość odsłuchu przed zastosowaniem',
+      'Wide selection of realistic voices',
+      'Support for multiple languages',
+      'Natural intonation and emotions',
+      'Preview before applying',
     ],
   },
   {
     icon: Subtitles,
     title: 'Dynamic Captions',
-    description: 'Automatycznie generowane napisy zsynchronizowane z dźwiękiem.',
+    description: 'Automatically generated captions synchronized with audio.',
     details: [
-      'Styl Minimal - prosty tekst',
-      'Styl Bold - pogrubione litery z cieniem',
-      'Styl Highlight - podświetlanie słowo po słowie',
-      'Styl Karaoke - animowane podświetlanie',
-      'Pełna personalizacja: rozmiar, kolor, pozycja',
+      'Minimal style - simple text',
+      'Bold style - bold letters with shadow',
+      'Highlight style - word-by-word highlighting',
+      'Karaoke style - animated highlighting',
+      'Full customization: size, color, position',
     ],
   },
   {
     icon: Palette,
     title: 'Style Presets',
-    description: 'Wybieraj z biblioteki gotowych stylów wizualnych lub twórz własne.',
+    description: 'Choose from a library of ready-made visual styles or create your own.',
     details: [
-      'Predefiniowane style artystyczne',
-      'Modyfikatory promptów dla spójnego wyglądu',
-      'Kategorie: cinematic, anime, realistic, abstract',
-      'Możliwość zapisywania własnych presetów',
+      'Predefined artistic styles',
+      'Prompt modifiers for consistent look',
+      'Categories: cinematic, anime, realistic, abstract',
+      'Ability to save custom presets',
     ],
   },
   {
     icon: FolderOpen,
     title: 'Project Management',
-    description: 'Organizuj swoje projekty w foldery i zarządzaj biblioteką treści.',
+    description: 'Organize your projects in folders and manage your content library.',
     details: [
-      'Tworzenie folderów tematycznych',
-      'Historia wszystkich generacji',
-      'Podgląd i odtwarzanie projektów',
-      'Pobieranie w różnych formatach',
+      'Create thematic folders',
+      'History of all generations',
+      'Preview and playback projects',
+      'Download in various formats',
     ],
   },
   {
     icon: Globe,
     title: 'Multi-Platform Export',
-    description: 'Eksportuj treści zoptymalizowane pod konkretne platformy social media.',
+    description: 'Export content optimized for specific social media platforms.',
     details: [
       'TikTok (9:16, 1080x1920)',
       'Instagram Reels (9:16, 1080x1920)',
       'YouTube Shorts (9:16, 1080x1920)',
-      'Facebook i Twitter/X',
-      'Automatyczne dostosowanie formatu',
+      'Facebook and Twitter/X',
+      'Automatic format adjustment',
     ],
   },
 ];
@@ -123,40 +121,15 @@ const features = [
 const providers = [
   {
     name: 'Runway',
-    description: 'Gen3a Turbo - szybka i wysokiej jakości generacja wideo',
-    credits: 10,
+    description: 'Gen3a Turbo - fast and high-quality video generation',
   },
   {
     name: 'Luma',
-    description: 'Dream Machine - zaawansowane efekty i płynne animacje',
-    credits: 15,
+    description: 'Dream Machine - advanced effects and smooth animations',
   },
   {
     name: 'Kling',
-    description: 'Najnowszy model z rewolucyjną jakością ruchu',
-    credits: 20,
-  },
-];
-
-const pricingTiers = [
-  {
-    name: 'Basic',
-    price: 9.99,
-    credits: 100,
-    features: ['~10 generacji wideo', '~20 generacji obrazów', 'Podstawowe wsparcie'],
-  },
-  {
-    name: 'Pro',
-    price: 19.99,
-    credits: 300,
-    features: ['~30 generacji wideo', '~60 generacji obrazów', 'Priorytetowe wsparcie', 'Wczesny dostęp do funkcji'],
-    popular: true,
-  },
-  {
-    name: 'Unlimited',
-    price: 39.99,
-    credits: 800,
-    features: ['~80 generacji wideo', '~160 generacji obrazów', 'Premium wsparcie', 'Własne presety stylów'],
+    description: 'Latest model with revolutionary motion quality',
   },
 ];
 
@@ -173,14 +146,14 @@ const Documentation = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Cliply-Dokumentacja.md';
+      a.download = 'cliply-documentation.md';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success('Pobrano plik Markdown');
+      toast.success('Markdown file downloaded');
     } catch (error) {
-      toast.error('Błąd podczas pobierania');
+      toast.error('Error downloading file');
     }
     setExporting(null);
   };
@@ -188,25 +161,22 @@ const Documentation = () => {
   const downloadPDF = async () => {
     setExporting('pdf');
     try {
-      // Create a new window with print-optimized content
       const printWindow = window.open('', '_blank');
       if (!printWindow) {
-        toast.error('Zablokowano otwieranie okna. Sprawdź ustawienia przeglądarki.');
+        toast.error('Popup blocked. Please check your browser settings.');
         setExporting(null);
         return;
       }
 
-      // Fetch the markdown documentation
       const response = await fetch('/docs/reely-documentation.md');
       const markdown = await response.text();
 
-      // Convert markdown to styled HTML for printing
       const htmlContent = `
         <!DOCTYPE html>
         <html>
         <head>
           <meta charset="utf-8">
-          <title>cliply.pro - Dokumentacja</title>
+          <title>cliply.pro - Documentation</title>
           <style>
             @media print {
               body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -261,17 +231,15 @@ const Documentation = () => {
       printWindow.document.write(htmlContent);
       printWindow.document.close();
       
-      // Wait for content to load, then trigger print dialog
       printWindow.onload = () => {
         printWindow.print();
-        // Close the window after printing (or canceling)
         printWindow.onafterprint = () => printWindow.close();
       };
       
-      toast.success('Otwarto okno drukowania - wybierz "Zapisz jako PDF"');
+      toast.success('Print dialog opened - select "Save as PDF"');
     } catch (error) {
       console.error('PDF error:', error);
-      toast.error('Błąd podczas generowania PDF');
+      toast.error('Error generating PDF');
     }
     setExporting(null);
   };
@@ -282,14 +250,13 @@ const Documentation = () => {
       const response = await fetch('/docs/reely-documentation.md');
       const markdown = await response.text();
       
-      // Convert markdown to HTML-like content for Word
       const htmlContent = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office" 
               xmlns:w="urn:schemas-microsoft-com:office:word" 
               xmlns="http://www.w3.org/TR/REC-html40">
         <head>
           <meta charset="utf-8">
-          <title>cliply.pro - Dokumentacja</title>
+          <title>cliply.pro - Documentation</title>
           <style>
             body { font-family: Calibri, sans-serif; font-size: 11pt; line-height: 1.5; }
             h1 { font-size: 24pt; color: #7c3aed; margin-top: 24pt; }
@@ -331,14 +298,14 @@ const Documentation = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Cliply-Dokumentacja.doc';
+      a.download = 'cliply-documentation.doc';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success('Pobrano plik Word');
+      toast.success('Word file downloaded');
     } catch (error) {
-      toast.error('Błąd podczas generowania Word');
+      toast.error('Error generating Word file');
     }
     setExporting(null);
   };
@@ -358,25 +325,24 @@ const Documentation = () => {
               className="max-w-4xl mx-auto text-center"
             >
               <span className="inline-block mb-4 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
-                Dokumentacja
+                Documentation
               </span>
               <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground mb-6">
-                Wszystko o <span className="text-primary">cliply.pro</span>
+                Everything About <span className="text-primary">cliply.pro</span>
               </h1>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-                Kompletny przewodnik po platformie do tworzenia treści wideo i obrazów 
-                z wykorzystaniem sztucznej inteligencji.
+                Complete guide to the AI-powered video and image content creation platform.
               </p>
               <div className="flex flex-wrap justify-center gap-4 mb-8">
                 <Button asChild size="lg" variant="glow">
                   <Link to="/studio">
-                    Rozpocznij tworzenie
+                    Start Creating
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
                   <a href="#features">
-                    Zobacz funkcje
+                    See Features
                   </a>
                 </Button>
               </div>
@@ -385,7 +351,7 @@ const Documentation = () => {
               <div className="flex flex-wrap justify-center gap-3">
                 <span className="text-sm text-muted-foreground self-center mr-2">
                   <Download className="h-4 w-4 inline mr-1" />
-                  Pobierz dokumentację:
+                  Download documentation:
                 </span>
                 <Button
                   variant="outline"
@@ -434,7 +400,7 @@ const Documentation = () => {
           </div>
         </section>
 
-        {/* What is Reely Section - Content for PDF */}
+        {/* What is cliply.pro Section */}
         <div ref={contentRef}>
         <section className="py-20 bg-card/30">
           <div className="container mx-auto px-4">
@@ -446,41 +412,41 @@ const Documentation = () => {
               >
                 <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-6 flex items-center gap-3">
                   <Sparkles className="h-8 w-8 text-primary" />
-                  Czym jest cliply.pro?
+                  What is cliply.pro?
                 </h2>
                 <div className="prose prose-lg prose-invert max-w-none">
                   <p className="text-lg text-muted-foreground leading-relaxed mb-6">
-                    <strong className="text-foreground">cliply.pro</strong> to kompleksowa platforma do tworzenia treści wideo 
-                    i obrazów z wykorzystaniem najnowszych technologii sztucznej inteligencji. Została zaprojektowana 
-                    z myślą o twórcach treści, marketerach i agencjach, którzy chcą szybko i efektywnie produkować 
-                    angażujące materiały na platformy social media.
+                    <strong className="text-foreground">cliply.pro</strong> is a comprehensive platform for creating video 
+                    and image content using the latest artificial intelligence technologies. It was designed 
+                    for content creators, marketers, and agencies who want to quickly and efficiently produce 
+                    engaging materials for social media platforms.
                   </p>
                   <p className="text-lg text-muted-foreground leading-relaxed mb-6">
-                    Platforma łączy w sobie generowanie scenariuszy, tworzenie obrazów i wideo, profesjonalną narrację 
-                    głosową oraz automatyczne napisy - wszystko w jednym miejscu. Dzięki integracji z wiodącymi 
-                    dostawcami AI (Runway, Luma, Kling) oraz technologią ElevenLabs, oferujemy najwyższą jakość 
-                    generowanych treści.
+                    The platform combines script generation, image and video creation, professional voice 
+                    narration, and automatic captions - all in one place. Thanks to integration with leading 
+                    AI providers (Runway, Luma, Kling) and ElevenLabs technology, we offer the highest quality 
+                    generated content.
                   </p>
                   <div className="grid md:grid-cols-3 gap-6 mt-8">
                     <div className="bg-background/50 rounded-xl p-6 border border-border/50">
                       <Zap className="h-8 w-8 text-primary mb-3" />
-                      <h3 className="font-semibold text-foreground mb-2">Szybkość</h3>
+                      <h3 className="font-semibold text-foreground mb-2">Speed</h3>
                       <p className="text-sm text-muted-foreground">
-                        Generuj treści w minuty zamiast godzin. Automatyzacja całego procesu produkcji.
+                        Generate content in minutes instead of hours. Automate the entire production process.
                       </p>
                     </div>
                     <div className="bg-background/50 rounded-xl p-6 border border-border/50">
                       <Layers className="h-8 w-8 text-primary mb-3" />
-                      <h3 className="font-semibold text-foreground mb-2">Wszechstronność</h3>
+                      <h3 className="font-semibold text-foreground mb-2">Versatility</h3>
                       <p className="text-sm text-muted-foreground">
-                        Od scenariusza po gotowe wideo z narracją i napisami - wszystko w jednym narzędziu.
+                        From script to finished video with narration and captions - all in one tool.
                       </p>
                     </div>
                     <div className="bg-background/50 rounded-xl p-6 border border-border/50">
                       <Shield className="h-8 w-8 text-primary mb-3" />
-                      <h3 className="font-semibold text-foreground mb-2">Jakość</h3>
+                      <h3 className="font-semibold text-foreground mb-2">Quality</h3>
                       <p className="text-sm text-muted-foreground">
-                        Najlepsze modele AI na rynku gwarantują profesjonalną jakość każdej generacji.
+                        The best AI models on the market guarantee professional quality for every generation.
                       </p>
                     </div>
                   </div>
@@ -500,10 +466,10 @@ const Documentation = () => {
               className="text-center mb-16"
             >
               <span className="inline-block mb-4 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
-                Funkcjonalności
+                Features
               </span>
               <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground">
-                Pełna lista funkcji
+                Complete Feature List
               </h2>
             </motion.div>
 
@@ -554,10 +520,10 @@ const Documentation = () => {
               className="text-center mb-12"
             >
               <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
-                Dostawcy generacji wideo
+                Video Generation Providers
               </h2>
               <p className="text-muted-foreground max-w-2xl mx-auto">
-                Wybierz dostawcę AI najlepiej dopasowanego do Twoich potrzeb
+                Choose the AI provider best suited to your needs
               </p>
             </motion.div>
 
@@ -574,20 +540,16 @@ const Documentation = () => {
                   <h3 className="font-heading text-xl font-semibold text-foreground mb-2">
                     {provider.name}
                   </h3>
-                  <p className="text-sm text-muted-foreground mb-4">
+                  <p className="text-sm text-muted-foreground">
                     {provider.description}
                   </p>
-                  <div className="inline-flex items-center gap-1 text-primary font-semibold">
-                    <CreditCard className="h-4 w-4" />
-                    {provider.credits} kredytów
-                  </div>
                 </motion.div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Pricing Overview */}
+        {/* How It Works */}
         <section className="py-20">
           <div className="container mx-auto px-4">
             <motion.div
@@ -597,81 +559,17 @@ const Documentation = () => {
               className="text-center mb-12"
             >
               <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
-                Plany subskrypcji
-              </h2>
-              <p className="text-muted-foreground max-w-2xl mx-auto">
-                Elastyczne plany dostosowane do Twoich potrzeb
-              </p>
-            </motion.div>
-
-            <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-              {pricingTiers.map((tier, index) => (
-                <motion.div
-                  key={tier.name}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                  className={`bg-card/50 rounded-xl p-6 border ${
-                    tier.popular ? 'border-primary' : 'border-border/50'
-                  } relative`}
-                >
-                  {tier.popular && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-xs font-semibold px-3 py-1 rounded-full">
-                      Popularny
-                    </span>
-                  )}
-                  <h3 className="font-heading text-xl font-semibold text-foreground mb-2">
-                    {tier.name}
-                  </h3>
-                  <div className="mb-4">
-                    <span className="text-3xl font-bold text-foreground">${tier.price}</span>
-                    <span className="text-muted-foreground">/msc</span>
-                  </div>
-                  <p className="text-primary font-semibold mb-4">
-                    {tier.credits} kredytów miesięcznie
-                  </p>
-                  <ul className="space-y-2">
-                    {tier.features.map((feature, i) => (
-                      <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <ArrowRight className="h-4 w-4 text-primary shrink-0" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-              ))}
-            </div>
-
-            <div className="text-center mt-8">
-              <p className="text-muted-foreground mb-4">
-                Dostępne również jednorazowe pakiety kredytów: 50 ($4.99), 150 ($9.99), 500 ($19.99)
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* How It Works */}
-        <section className="py-20 bg-card/30">
-          <div className="container mx-auto px-4">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-12"
-            >
-              <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
-                Jak to działa?
+                How It Works
               </h2>
             </motion.div>
 
             <div className="max-w-4xl mx-auto">
               <div className="grid md:grid-cols-4 gap-6">
                 {[
-                  { step: 1, title: 'Wybierz typ', desc: 'Zdecyduj czy chcesz wygenerować obraz czy wideo' },
-                  { step: 2, title: 'Opisz wizję', desc: 'Wpisz prompt opisujący co chcesz stworzyć' },
-                  { step: 3, title: 'Wybierz styl', desc: 'Zastosuj preset stylu lub użyj własnego' },
-                  { step: 4, title: 'Generuj', desc: 'AI stworzy treść w kilka minut' },
+                  { step: 1, title: 'Choose Type', desc: 'Decide whether you want to generate an image or video' },
+                  { step: 2, title: 'Describe Vision', desc: 'Enter a prompt describing what you want to create' },
+                  { step: 3, title: 'Choose Style', desc: 'Apply a style preset or use your own' },
+                  { step: 4, title: 'Generate', desc: 'AI will create the content in a few minutes' },
                 ].map((item, index) => (
                   <motion.div
                     key={item.step}
@@ -694,7 +592,7 @@ const Documentation = () => {
         </section>
 
         {/* CTA Section */}
-        <section className="py-20">
+        <section className="py-20 bg-card/30">
           <div className="container mx-auto px-4">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -703,14 +601,14 @@ const Documentation = () => {
               className="max-w-2xl mx-auto text-center"
             >
               <h2 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">
-                Gotowy do tworzenia?
+                Ready to Create?
               </h2>
               <p className="text-muted-foreground mb-8">
-                Dołącz do tysięcy twórców korzystających z cliply.pro
+                Join thousands of creators using cliply.pro
               </p>
               <Button asChild size="lg" variant="glow">
                 <Link to="/auth">
-                  Załóż bezpłatne konto
+                  Create Free Account
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
