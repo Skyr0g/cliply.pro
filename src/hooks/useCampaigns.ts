@@ -193,9 +193,10 @@ export function useCampaigns() {
   });
 
   const getCampaignPosts = async (campaignId: string) => {
+    // Use social_accounts_safe view to avoid exposing tokens
     const { data, error } = await supabase
       .from("scheduled_posts")
-      .select("*, social_accounts(*)")
+      .select("*, social_account:social_accounts_safe(id, platform, platform_username, profile_picture_url)")
       .eq("campaign_id", campaignId)
       .order("scheduled_at", { ascending: true });
 
