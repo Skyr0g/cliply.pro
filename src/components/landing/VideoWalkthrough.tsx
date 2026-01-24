@@ -6,7 +6,6 @@ import {
   Pause,
   Volume2,
   VolumeX,
-  Maximize2,
   SkipForward,
   SkipBack,
   Sparkles,
@@ -17,6 +16,14 @@ import {
   BarChart3,
 } from 'lucide-react';
 
+// Import demo screenshots
+import step1Prompt from '@/assets/demo/step-1-prompt.jpg';
+import step2Generate from '@/assets/demo/step-2-generate.jpg';
+import step3Voice from '@/assets/demo/step-3-voice.jpg';
+import step4Captions from '@/assets/demo/step-4-captions.jpg';
+import step5Schedule from '@/assets/demo/step-5-schedule.jpg';
+import step6Analytics from '@/assets/demo/step-6-analytics.jpg';
+
 interface DemoStep {
   id: number;
   title: string;
@@ -24,6 +31,7 @@ interface DemoStep {
   icon: React.ReactNode;
   duration: number; // seconds
   color: string;
+  screenshot: string;
 }
 
 const demoSteps: DemoStep[] = [
@@ -34,6 +42,7 @@ const demoSteps: DemoStep[] = [
     icon: <Sparkles className="h-8 w-8" />,
     duration: 4,
     color: 'from-primary to-primary/50',
+    screenshot: step1Prompt,
   },
   {
     id: 2,
@@ -42,6 +51,7 @@ const demoSteps: DemoStep[] = [
     icon: <Wand2 className="h-8 w-8" />,
     duration: 5,
     color: 'from-accent to-accent/50',
+    screenshot: step2Generate,
   },
   {
     id: 3,
@@ -50,6 +60,7 @@ const demoSteps: DemoStep[] = [
     icon: <Mic className="h-8 w-8" />,
     duration: 4,
     color: 'from-secondary to-secondary/50',
+    screenshot: step3Voice,
   },
   {
     id: 4,
@@ -58,6 +69,7 @@ const demoSteps: DemoStep[] = [
     icon: <Type className="h-8 w-8" />,
     duration: 4,
     color: 'from-primary to-accent',
+    screenshot: step4Captions,
   },
   {
     id: 5,
@@ -66,6 +78,7 @@ const demoSteps: DemoStep[] = [
     icon: <Share2 className="h-8 w-8" />,
     duration: 4,
     color: 'from-accent to-secondary',
+    screenshot: step5Schedule,
   },
   {
     id: 6,
@@ -74,6 +87,7 @@ const demoSteps: DemoStep[] = [
     icon: <BarChart3 className="h-8 w-8" />,
     duration: 4,
     color: 'from-secondary to-primary',
+    screenshot: step6Analytics,
   },
 ];
 
@@ -159,118 +173,122 @@ export function VideoWalkthrough() {
   return (
     <div className="relative rounded-xl overflow-hidden bg-muted/30 border border-border/50">
       {/* Video Canvas Area */}
-      <div className="aspect-video relative overflow-hidden bg-gradient-to-br from-background via-muted/50 to-background">
-        {/* Animated Background */}
-        <div className="absolute inset-0">
-          <div className={`absolute inset-0 bg-gradient-to-br ${step.color} opacity-20 transition-all duration-500`} />
-          <div className="absolute inset-0 bg-grid opacity-20" />
-          
-          {/* Floating particles */}
-          {isPlaying && (
-            <>
-              <motion.div
-                className="absolute w-2 h-2 rounded-full bg-primary/40"
-                animate={{
-                  x: [0, 100, 50, 150, 0],
-                  y: [0, 50, 100, 30, 0],
-                  opacity: [0.3, 0.6, 0.3, 0.6, 0.3],
-                }}
-                transition={{ duration: 8, repeat: Infinity }}
-                style={{ left: '20%', top: '30%' }}
-              />
-              <motion.div
-                className="absolute w-3 h-3 rounded-full bg-accent/40"
-                animate={{
-                  x: [0, -80, 20, -60, 0],
-                  y: [0, 80, 40, 90, 0],
-                  opacity: [0.2, 0.5, 0.2, 0.5, 0.2],
-                }}
-                transition={{ duration: 10, repeat: Infinity }}
-                style={{ right: '25%', top: '40%' }}
-              />
-              <motion.div
-                className="absolute w-1.5 h-1.5 rounded-full bg-secondary/50"
-                animate={{
-                  x: [0, 60, -40, 80, 0],
-                  y: [0, -60, 30, -40, 0],
-                  opacity: [0.4, 0.7, 0.4, 0.7, 0.4],
-                }}
-                transition={{ duration: 6, repeat: Infinity }}
-                style={{ left: '60%', bottom: '30%' }}
-              />
-            </>
-          )}
-        </div>
+      <div className="aspect-video relative overflow-hidden bg-background">
+        {/* Screenshot Background */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentStep}
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.5 }}
+            className="absolute inset-0"
+          >
+            <img
+              src={step.screenshot}
+              alt={step.title}
+              className="w-full h-full object-cover"
+            />
+            {/* Gradient overlay for text readability */}
+            <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent" />
+          </motion.div>
+        </AnimatePresence>
 
-        {/* Main Content */}
-        <div className="absolute inset-0 flex items-center justify-center p-8">
+        {/* Floating particles overlay */}
+        {isPlaying && (
+          <div className="absolute inset-0 pointer-events-none">
+            <motion.div
+              className="absolute w-2 h-2 rounded-full bg-primary/60"
+              animate={{
+                x: [0, 100, 50, 150, 0],
+                y: [0, 50, 100, 30, 0],
+                opacity: [0.3, 0.6, 0.3, 0.6, 0.3],
+              }}
+              transition={{ duration: 8, repeat: Infinity }}
+              style={{ left: '20%', top: '30%' }}
+            />
+            <motion.div
+              className="absolute w-3 h-3 rounded-full bg-accent/60"
+              animate={{
+                x: [0, -80, 20, -60, 0],
+                y: [0, 80, 40, 90, 0],
+                opacity: [0.2, 0.5, 0.2, 0.5, 0.2],
+              }}
+              transition={{ duration: 10, repeat: Infinity }}
+              style={{ right: '25%', top: '40%' }}
+            />
+          </div>
+        )}
+
+        {/* Bottom Content Overlay */}
+        <div className="absolute bottom-0 left-0 right-0 p-6">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentStep}
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: -20 }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.4 }}
-              className="text-center max-w-md"
+              className="flex items-end gap-4"
             >
               {/* Step Icon */}
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-                className={`inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br ${step.color} mb-6 shadow-lg`}
+                className={`flex-shrink-0 flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br ${step.color} shadow-lg`}
               >
                 <div className="text-primary-foreground">{step.icon}</div>
               </motion.div>
 
-              {/* Step Title */}
-              <motion.h3
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                className="text-2xl font-heading font-bold mb-2"
-              >
-                {step.title}
-              </motion.h3>
+              {/* Text Content */}
+              <div className="flex-1 min-w-0">
+                <motion.h3
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.3 }}
+                  className="text-xl font-heading font-bold text-foreground"
+                >
+                  {step.title}
+                </motion.h3>
+                <motion.p
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.4 }}
+                  className="text-sm text-muted-foreground"
+                >
+                  {step.description}
+                </motion.p>
+              </div>
 
-              {/* Step Description */}
-              <motion.p
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
-                className="text-muted-foreground"
-              >
-                {step.description}
-              </motion.p>
-
-              {/* Step Progress Bar */}
-              <motion.div
-                initial={{ opacity: 0, scaleX: 0 }}
-                animate={{ opacity: 1, scaleX: 1 }}
-                transition={{ delay: 0.5 }}
-                className="mt-6 h-1 bg-muted rounded-full overflow-hidden w-48 mx-auto"
-              >
-                <motion.div
-                  className={`h-full bg-gradient-to-r ${step.color}`}
-                  style={{ width: `${stepProgress}%` }}
-                  transition={{ duration: 0.1 }}
-                />
-              </motion.div>
+              {/* Step Progress */}
+              <div className="flex-shrink-0 hidden sm:flex items-center gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Step {currentStep + 1}/{demoSteps.length}
+                </span>
+                <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
+                  <motion.div
+                    className={`h-full bg-gradient-to-r ${step.color}`}
+                    style={{ width: `${stepProgress}%` }}
+                    transition={{ duration: 0.1 }}
+                  />
+                </div>
+              </div>
             </motion.div>
           </AnimatePresence>
         </div>
 
-        {/* Simulated UI Elements */}
+        {/* Top UI Badges */}
         <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
           <motion.div
-            animate={{ opacity: isPlaying ? 1 : 0.5 }}
+            animate={{ opacity: isPlaying ? 1 : 0.7 }}
             className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border/50"
           >
             <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-            <span className="text-xs font-medium">Step {currentStep + 1}/{demoSteps.length}</span>
+            <span className="text-xs font-medium">Live Demo</span>
           </motion.div>
           <motion.div
-            animate={{ opacity: isPlaying ? 1 : 0.5 }}
+            animate={{ opacity: isPlaying ? 1 : 0.7 }}
             className="px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border/50"
           >
             <span className="text-xs font-medium">cliply.pro</span>
