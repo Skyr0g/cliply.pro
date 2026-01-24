@@ -9,32 +9,32 @@ const faqItems = [
   {
     question: "What is cliply.pro?",
     answer:
-      "cliply.pro is an AI-powered video creation platform. It allows you to generate scripts, images, videos, and add professional voice narration and captions - all in one place.",
+      "cliply.pro is an AI-powered content creation platform. Generate scripts, images, and videos with professional voice narration and auto-synced captions — all in one place.",
   },
   {
     question: "How does video generation work?",
     answer:
-      "The process is simple: enter a description or prompt, choose a visual style, and our AI generates an image or video for you. You can also upload your own image as a base. The entire process takes just a few minutes.",
+      "Simply enter a description or prompt, choose a visual style, and our AI generates a video for you. You can also upload your own image to animate. We support Runway, Luma, and Kling providers.",
   },
   {
     question: "Which social media platforms are supported?",
     answer:
-      "We support all popular platforms: TikTok, Instagram Reels, YouTube Shorts, Facebook, and Twitter/X. We automatically adjust the format and aspect ratio to meet each platform's requirements.",
+      "We support all major platforms: TikTok, Instagram Reels, YouTube Shorts, Facebook, Twitter/X, and Threads. We automatically adjust the format and aspect ratio to meet each platform's requirements.",
   },
   {
     question: "Can I use my own images?",
     answer:
-      "Yes! You can upload your own photos and images to use as a base for generating videos. This is a great way to animate products, portraits, or marketing graphics.",
+      "Yes! Upload your own photos to use as a base for video generation. This is perfect for animating products, portraits, or marketing graphics with AI.",
   },
   {
     question: "How do captions and voice narration work?",
     answer:
-      "We use ElevenLabs technology to generate realistic voice narration. You can choose from many voices and languages. Captions are automatically synchronized with the audio and fully customizable.",
+      "We use ElevenLabs technology for realistic voice narration with many voices and languages. Captions are auto-synchronized with audio and fully customizable — choose from Minimal, Bold, Highlight, or Karaoke styles.",
   },
   {
-    question: "How much does the platform cost?",
+    question: "What pricing plans are available?",
     answer:
-      "We offer flexible pricing plans tailored to your needs. The Starter plan is ideal for beginners, Creator for active users, and Business for teams and agencies. Check the pricing section above.",
+      "We offer flexible plans: Starter (free) for trying out the platform, Pro for serious creators, and Enterprise for teams and agencies. Check our pricing section for details.",
   },
 ];
 

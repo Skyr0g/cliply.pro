@@ -1,199 +1,170 @@
-# cliply.pro - Dokumentacja
+# cliply.pro - Documentation
 
-## Spis treści
+## Table of Contents
 
-1. [Czym jest cliply.pro?](#czym-jest-cliply-pro)
-2. [Funkcjonalności](#funkcjonalności)
-3. [Dostawcy generacji wideo](#dostawcy-generacji-wideo)
-4. [System kredytów i subskrypcji](#system-kredytów-i-subskrypcji)
-5. [Jak to działa?](#jak-to-działa)
-
----
-
-## Czym jest cliply.pro?
-
-**cliply.pro** to kompleksowa platforma do tworzenia treści wideo i obrazów z wykorzystaniem najnowszych technologii sztucznej inteligencji. Została zaprojektowana z myślą o twórcach treści, marketerach i agencjach, którzy chcą szybko i efektywnie produkować angażujące materiały na platformy social media.
-
-Platforma łączy w sobie:
-- Generowanie scenariuszy AI
-- Tworzenie obrazów i wideo
-- Profesjonalną narrację głosową
-- Automatyczne napisy
-
-Dzięki integracji z wiodącymi dostawcami AI (Runway, Luma, Kling) oraz technologią ElevenLabs, oferujemy najwyższą jakość generowanych treści.
-
-### Kluczowe zalety
-
-| Zaleta | Opis |
-|--------|------|
-| **Szybkość** | Generuj treści w minuty zamiast godzin. Automatyzacja całego procesu produkcji. |
-| **Wszechstronność** | Od scenariusza po gotowe wideo z narracją i napisami - wszystko w jednym narzędziu. |
-| **Jakość** | Najlepsze modele AI na rynku gwarantują profesjonalną jakość każdej generacji. |
+1. [What is cliply.pro?](#what-is-cliply-pro)
+2. [Features](#features)
+3. [Video Generation Providers](#video-generation-providers)
+4. [How It Works](#how-it-works)
+5. [Supported Platforms](#supported-platforms)
 
 ---
 
-## Funkcjonalności
+## What is cliply.pro?
+
+**cliply.pro** is a comprehensive platform for creating video and image content using the latest artificial intelligence technologies. It was designed for content creators, marketers, and agencies who want to quickly and efficiently produce engaging materials for social media platforms.
+
+The platform combines:
+- AI script generation
+- Image and video creation
+- Professional voice narration
+- Automatic captions
+
+Thanks to integration with leading AI providers (Runway, Luma, Kling) and ElevenLabs technology, we offer the highest quality generated content.
+
+### Key Benefits
+
+| Benefit | Description |
+|---------|-------------|
+| **Speed** | Generate content in minutes instead of hours. Automate the entire production process. |
+| **Versatility** | From script to finished video with narration and captions - all in one tool. |
+| **Quality** | The best AI models on the market guarantee professional quality for every generation. |
+
+---
+
+## Features
 
 ### 1. AI Video Generation
 
-Twórz profesjonalne wideo za pomocą zaawansowanych modeli AI. Wspieramy wielu dostawców: Runway, Luma i Kling.
+Create professional videos using advanced AI models. We support multiple providers: Runway, Luma, and Kling.
 
-**Dostępne tryby:**
-- **Prompt to Video** - wygeneruj wideo z opisu tekstowego
-- **Script to Video** - zamień gotowy scenariusz w wideo
-- **Music to Video** - twórz wizualizacje muzyczne
-- **Article to Video** - przekształć artykuły w angażujące wideo
-- **Talking Avatar** - stwórz animowanego prezentera
+**Available modes:**
+- **Prompt to Video** - generate video from a text description
+- **Script to Video** - turn a ready script into video
+- **Image to Video** - animate your images with AI
+- **Talking Avatar** - create an animated presenter
 
 ### 2. AI Image Generation
 
-Generuj obrazy w różnych stylach i kategoriach za pomocą najnowszych modeli generatywnych.
+Generate images in various styles and categories using the latest generative models.
 
-**Kategorie:**
-- Portrety i zdjęcia osób
-- Krajobrazy i sceny przyrodnicze
-- Zdjęcia produktowe do e-commerce
-- Architektura i wnętrza
-- Sci-fi, fantasy i sztuka konceptualna
+**Categories:**
+- Portraits and photos of people
+- Landscapes and nature scenes
+- Product photos for e-commerce
+- Architecture and interiors
+- Sci-fi, fantasy, and concept art
 
 ### 3. AI Script Generator
 
-Automatycznie generuj scenariusze wideo dostosowane do tematu, tonu i długości.
+Automatically generate video scripts tailored to your topic, tone, and length.
 
-**Funkcje:**
-- Wybór tonu: profesjonalny, casualowy, humorystyczny
-- Kontrola długości scenariusza
-- Optymalizacja pod platformy social media
-- Licznik słów i szacowany czas trwania
+**Features:**
+- Tone selection: professional, casual, humorous
+- Script length control
+- Social media platform optimization
+- Word count and estimated duration
 
 ### 4. Voice Narration
 
-Dodaj profesjonalną narrację głosową do swoich filmów dzięki technologii ElevenLabs.
+Add professional voice narration to your videos using ElevenLabs technology.
 
-**Możliwości:**
-- Szeroki wybór realistycznych głosów
-- Wsparcie dla wielu języków
-- Naturalna intonacja i emocje
-- Możliwość odsłuchu przed zastosowaniem
+**Capabilities:**
+- Wide selection of realistic voices
+- Support for multiple languages
+- Natural intonation and emotions
+- Preview before applying
 
 ### 5. Dynamic Captions
 
-Automatycznie generowane napisy zsynchronizowane z dźwiękiem.
+Automatically generated captions synchronized with audio.
 
-**Style napisów:**
-| Styl | Opis |
-|------|------|
-| Minimal | Prosty tekst |
-| Bold | Pogrubione litery z cieniem |
-| Highlight | Podświetlanie słowo po słowie |
-| Karaoke | Animowane podświetlanie |
+**Caption styles:**
+| Style | Description |
+|-------|-------------|
+| Minimal | Simple text |
+| Bold | Bold letters with shadow |
+| Highlight | Word-by-word highlighting |
+| Karaoke | Animated highlighting |
 
-**Personalizacja:** rozmiar, kolor, pozycja
+**Customization:** size, color, position
 
 ### 6. Style Presets
 
-Wybieraj z biblioteki gotowych stylów wizualnych lub twórz własne.
+Choose from a library of ready-made visual styles or create your own.
 
-- Predefiniowane style artystyczne
-- Modyfikatory promptów dla spójnego wyglądu
-- Kategorie: cinematic, anime, realistic, abstract
-- Możliwość zapisywania własnych presetów
+- Predefined artistic styles
+- Prompt modifiers for consistent look
+- Categories: cinematic, anime, realistic, abstract
+- Ability to save custom presets
 
 ### 7. Project Management
 
-Organizuj swoje projekty w foldery i zarządzaj biblioteką treści.
+Organize your projects in folders and manage your content library.
 
-- Tworzenie folderów tematycznych
-- Historia wszystkich generacji
-- Podgląd i odtwarzanie projektów
-- Pobieranie w różnych formatach
+- Create thematic folders
+- History of all generations
+- Preview and playback projects
+- Download in various formats
 
 ### 8. Multi-Platform Export
 
-Eksportuj treści zoptymalizowane pod konkretne platformy social media.
+Export content optimized for specific social media platforms.
 
-| Platforma | Format | Rozdzielczość |
-|-----------|--------|---------------|
+| Platform | Format | Resolution |
+|----------|--------|------------|
 | TikTok | 9:16 | 1080x1920 |
 | Instagram Reels | 9:16 | 1080x1920 |
 | YouTube Shorts | 9:16 | 1080x1920 |
-| Facebook | 16:9 / 1:1 | Różne |
-| Twitter/X | 16:9 | Różne |
+| Facebook | 16:9 / 1:1 | Various |
+| Twitter/X | 16:9 | Various |
 
 ---
 
-## Dostawcy generacji wideo
+## Video Generation Providers
 
-Wybierz dostawcę AI najlepiej dopasowanego do Twoich potrzeb:
+Choose the AI provider best suited to your needs:
 
-| Dostawca | Opis | Koszt |
-|----------|------|-------|
-| **Runway** | Gen3a Turbo - szybka i wysokiej jakości generacja wideo | 10 kredytów |
-| **Luma** | Dream Machine - zaawansowane efekty i płynne animacje | 15 kredytów |
-| **Kling** | Najnowszy model z rewolucyjną jakością ruchu | 20 kredytów |
-
----
-
-## System kredytów i subskrypcji
-
-### Plany subskrypcji (miesięczne)
-
-| Plan | Cena | Kredyty | Główne funkcje |
-|------|------|---------|----------------|
-| **Basic** | $9.99/msc | 100 | ~10 wideo, ~20 obrazów, podstawowe wsparcie |
-| **Pro** | $19.99/msc | 300 | ~30 wideo, ~60 obrazów, priorytetowe wsparcie, wczesny dostęp |
-| **Unlimited** | $39.99/msc | 800 | ~80 wideo, ~160 obrazów, premium wsparcie, własne presety |
-
-### Jednorazowe pakiety kredytów
-
-| Pakiet | Cena | Kredyty |
-|--------|------|---------|
-| Starter | $4.99 | 50 |
-| Standard | $9.99 | 150 |
-| Pro | $19.99 | 500 |
-
-### Koszt generacji
-
-| Typ treści | Koszt w kredytach |
-|------------|-------------------|
-| Obraz | 5 kredytów |
-| Wideo (Runway) | 10 kredytów |
-| Wideo (Luma) | 15 kredytów |
-| Wideo (Kling) | 20 kredytów |
+| Provider | Description |
+|----------|-------------|
+| **Runway** | Gen3a Turbo - fast and high-quality video generation |
+| **Luma** | Dream Machine - advanced effects and smooth animations |
+| **Kling** | Latest model with revolutionary motion quality |
 
 ---
 
-## Jak to działa?
+## How It Works
 
-### Krok 1: Wybierz typ
-Zdecyduj czy chcesz wygenerować obraz czy wideo.
+### Step 1: Choose Type
+Decide whether you want to generate an image or video.
 
-### Krok 2: Opisz wizję
-Wpisz prompt opisujący co chcesz stworzyć. Im bardziej szczegółowy opis, tym lepsze rezultaty.
+### Step 2: Describe Your Vision
+Enter a prompt describing what you want to create. The more detailed the description, the better the results.
 
-### Krok 3: Wybierz styl
-Zastosuj preset stylu z biblioteki lub użyj własnego modyfikatora.
+### Step 3: Choose Style
+Apply a style preset from the library or use your own modifier.
 
-### Krok 4: Generuj
-AI stworzy treść w kilka minut. Możesz ją pobrać, edytować lub wygenerować ponownie.
+### Step 4: Generate
+AI will create the content in a few minutes. You can download it, edit it, or regenerate.
 
 ---
 
-## Wspierane platformy
+## Supported Platforms
 
 - ✅ TikTok
 - ✅ Instagram Reels
 - ✅ YouTube Shorts
 - ✅ Facebook
 - ✅ Twitter/X
+- ✅ Threads
 
 ---
 
-## Kontakt i wsparcie
+## Contact & Support
 
-Masz pytania? Skontaktuj się z nami przez przycisk feedbacku w aplikacji lub odwiedź sekcję FAQ na stronie głównej.
+Have questions? Contact us through the feedback button in the app or visit the FAQ section on the main page.
 
 ---
 
-*Dokumentacja cliply.pro - Wersja 1.0*
-*Ostatnia aktualizacja: Styczeń 2026*
+*cliply.pro Documentation - Version 1.1*
+*Last updated: January 2026*
