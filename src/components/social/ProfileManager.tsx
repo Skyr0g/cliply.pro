@@ -33,7 +33,7 @@ export function ProfileManager() {
 
   const handleCreateProfile = async () => {
     if (!newProfileName.trim()) {
-      toast({ title: 'Error', description: 'Profile name is required', variant: 'destructive' });
+      toast({ title: 'Błąd', description: 'Nazwa profilu jest wymagana', variant: 'destructive' });
       return;
     }
 
@@ -43,13 +43,13 @@ export function ProfileManager() {
         description: newProfileDescription,
         color: selectedColor,
       });
-      toast({ title: 'Success', description: 'Profile created successfully' });
+      toast({ title: 'Sukces', description: 'Profil został utworzony' });
       setShowCreateDialog(false);
       setNewProfileName('');
       setNewProfileDescription('');
       setSelectedColor(COLORS[0]);
     } catch (err) {
-      toast({ title: 'Error', description: 'Failed to create profile', variant: 'destructive' });
+      toast({ title: 'Błąd', description: 'Nie udało się utworzyć profilu', variant: 'destructive' });
     } finally {
       setIsCreating(false);
     }
@@ -58,9 +58,9 @@ export function ProfileManager() {
   const handleDelete = async (profileId: string) => {
     try {
       await deleteProfile(profileId);
-      toast({ title: 'Profile deleted' });
+      toast({ title: 'Profil usunięty' });
     } catch (err) {
-      toast({ title: 'Error', description: 'Failed to delete profile', variant: 'destructive' });
+      toast({ title: 'Błąd', description: 'Nie udało się usunąć profilu', variant: 'destructive' });
     }
   };
 
@@ -68,9 +68,9 @@ export function ProfileManager() {
     setIsSyncing(true);
     try {
       const synced = await syncProfiles();
-      toast({ title: 'Synced', description: `${synced} profiles synced from getlate.dev` });
+      toast({ title: 'Zsynchronizowano', description: `${synced} profili zsynchronizowanych` });
     } catch (err) {
-      toast({ title: 'Error', description: 'Failed to sync profiles', variant: 'destructive' });
+      toast({ title: 'Błąd', description: 'Nie udało się zsynchronizować profili', variant: 'destructive' });
     } finally {
       setIsSyncing(false);
     }
@@ -93,18 +93,20 @@ export function ProfileManager() {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Palette className="w-5 h-5" />
-              Brand Profiles
+              Profile marek
             </CardTitle>
-            <CardDescription>Organize accounts by brand or project</CardDescription>
+            <CardDescription>
+              Organizuj konta według marki lub projektu. Idealne dla agencji obsługujących wielu klientów – każda marka ma osobne konta i statystyki.
+            </CardDescription>
           </div>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onClick={handleSync} disabled={isSyncing}>
               <RefreshCw className={`w-4 h-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
-              Sync
+              Synchronizuj
             </Button>
             <Button size="sm" onClick={() => setShowCreateDialog(true)}>
               <Plus className="w-4 h-4 mr-2" />
-              New Profile
+              Nowy profil
             </Button>
           </div>
         </CardHeader>
@@ -112,8 +114,8 @@ export function ProfileManager() {
           {profiles.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Palette className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p className="font-medium">No profiles yet</p>
-              <p className="text-sm">Create a profile to organize your social accounts</p>
+              <p className="font-medium">Brak profili</p>
+              <p className="text-sm">Utwórz profil, aby organizować swoje konta social media</p>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -153,14 +155,14 @@ export function ProfileManager() {
                         ))}
                       </div>
                       <span className="text-xs text-muted-foreground">
-                        {profile.social_accounts.length} account(s)
+                        {profile.social_accounts.length} kont
                       </span>
                     </div>
                   )}
 
                   {profile.getlate_profile_id && (
                     <Badge variant="secondary" className="mt-2 text-xs">
-                      Synced
+                      Zsynchronizowany
                     </Badge>
                   )}
                 </div>
@@ -173,33 +175,33 @@ export function ProfileManager() {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create Brand Profile</DialogTitle>
+            <DialogTitle>Utwórz profil marki</DialogTitle>
             <DialogDescription>
-              Organize your social accounts by brand or project
+              Organizuj swoje konta social media według marki lub projektu
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Profile Name</Label>
+              <Label>Nazwa profilu</Label>
               <Input
-                placeholder="e.g., Main Brand, Side Project"
+                placeholder="np. Główna marka, Projekt poboczny"
                 value={newProfileName}
                 onChange={(e) => setNewProfileName(e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Description (optional)</Label>
+              <Label>Opis (opcjonalnie)</Label>
               <Input
-                placeholder="Brief description"
+                placeholder="Krótki opis"
                 value={newProfileDescription}
                 onChange={(e) => setNewProfileDescription(e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Color</Label>
+              <Label>Kolor</Label>
               <div className="flex flex-wrap gap-2">
                 {COLORS.map(color => (
                   <button
@@ -217,10 +219,10 @@ export function ProfileManager() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-              Cancel
+              Anuluj
             </Button>
             <Button onClick={handleCreateProfile} disabled={isCreating}>
-              {isCreating ? 'Creating...' : 'Create Profile'}
+              {isCreating ? 'Tworzenie...' : 'Utwórz profil'}
             </Button>
           </DialogFooter>
         </DialogContent>

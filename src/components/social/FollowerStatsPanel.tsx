@@ -74,9 +74,11 @@ export function FollowerStatsPanel() {
         <div>
           <CardTitle className="flex items-center gap-2">
             <Users className="w-5 h-5" />
-            Follower Growth
+            Wzrost obserwujących
           </CardTitle>
-          <CardDescription>Track your audience growth over time</CardDescription>
+          <CardDescription>
+            Śledź wzrost liczby obserwujących na swoich kontach. Dane zbierane automatycznie co 24 godziny.
+          </CardDescription>
         </div>
         <Button size="sm" variant="outline" onClick={() => refetch()}>
           <RefreshCw className="w-4 h-4" />
@@ -86,8 +88,8 @@ export function FollowerStatsPanel() {
         {accounts.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
-            <p className="font-medium">No accounts connected</p>
-            <p className="text-sm">Connect accounts to track follower growth</p>
+            <p className="font-medium">Brak połączonych kont</p>
+            <p className="text-sm">Połącz konta, aby śledzić wzrost obserwujących</p>
           </div>
         ) : (
           <>
@@ -112,19 +114,19 @@ export function FollowerStatsPanel() {
                 <div className="grid grid-cols-3 gap-4">
                   <div className="text-center p-3 rounded-lg bg-muted/50">
                     <p className="text-2xl font-bold">{formatNumber(accountHistory.currentFollowers)}</p>
-                    <p className="text-xs text-muted-foreground">Current Followers</p>
+                    <p className="text-xs text-muted-foreground">Obecni obserwujący</p>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/50">
                     <div className="flex items-center justify-center gap-1">
                       {renderGrowthBadge(accountHistory.growth.weekly)}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">This Week</p>
+                    <p className="text-xs text-muted-foreground mt-1">Ten tydzień</p>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/50">
                     <div className="flex items-center justify-center gap-1">
                       {renderGrowthBadge(accountHistory.growth.monthly)}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">This Month</p>
+                    <p className="text-xs text-muted-foreground mt-1">Ten miesiąc</p>
                   </div>
                 </div>
 
@@ -137,7 +139,7 @@ export function FollowerStatsPanel() {
                         <XAxis 
                           dataKey="date" 
                           tick={{ fontSize: 10 }}
-                          tickFormatter={(date) => new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
+                          tickFormatter={(date) => new Date(date).toLocaleDateString('pl', { month: 'short', day: 'numeric' })}
                         />
                         <YAxis 
                           tick={{ fontSize: 10 }}
@@ -145,8 +147,8 @@ export function FollowerStatsPanel() {
                           domain={['dataMin - 100', 'dataMax + 100']}
                         />
                         <Tooltip 
-                          formatter={(value: number) => [formatNumber(value), 'Followers']}
-                          labelFormatter={(date) => new Date(date).toLocaleDateString()}
+                          formatter={(value: number) => [formatNumber(value), 'Obserwujący']}
+                          labelFormatter={(date) => new Date(date).toLocaleDateString('pl-PL')}
                         />
                         <Line 
                           type="monotone" 
@@ -162,12 +164,12 @@ export function FollowerStatsPanel() {
               </div>
             ) : selectedAccountId ? (
               <div className="text-center py-8 text-muted-foreground">
-                <p className="text-sm">No historical data yet</p>
-                <p className="text-xs">Stats will be collected automatically</p>
+                <p className="text-sm">Brak danych historycznych</p>
+                <p className="text-xs">Statystyki będą zbierane automatycznie</p>
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground">
-                <p className="text-sm">Select an account to view stats</p>
+                <p className="text-sm">Wybierz konto, aby zobaczyć statystyki</p>
               </div>
             )}
           </>
