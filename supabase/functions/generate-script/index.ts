@@ -3,14 +3,28 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4?target
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-idempotency-key",
 };
+
+// Script generation is free but still rate-limited to prevent abuse
+const SCRIPT_CREDIT_COST = 0;
+
+// Extract client IP from request headers
+function getClientIp(req: Request): string {
+  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+         req.headers.get('x-real-ip') || 
+         'unknown';
+}
 
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Get idempotency key from header or generate one
+  const idempotencyKey = req.headers.get('x-idempotency-key') || crypto.randomUUID();
+  const clientIp = getClientIp(req);
 
   try {
     // Authentication check
@@ -59,6 +73,48 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({ error: "Topic is required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Rate limiting check (no credits deducted for scripts, but still rate-limited)
+    console.log(`[CostProtection] Checking rate limit for script generation, idempotency: ${idempotencyKey}`);
+    
+    const { data: rateData, error: rateError } = await supabase.rpc('check_rate_limit', {
+      p_user_id: userId,
+      p_client_ip: clientIp,
+      p_operation_type: 'script',
+    });
+
+    if (rateError) {
+      console.error('[CostProtection] Rate limit check error:', rateError);
+      // Continue anyway - don't block on rate limit errors
+    } else {
+      const rateResult = rateData as Array<{ allowed: boolean; remaining: number; retry_after: number }>;
+      if (rateResult && rateResult.length > 0 && !rateResult[0].allowed) {
+        console.log('[CostProtection] Rate limit exceeded for script generation');
+        return new Response(
+          JSON.stringify({ error: 'Rate limit exceeded. Please wait before trying again.' }),
+          { 
+            status: 429, 
+            headers: { 
+              ...corsHeaders, 
+              "Content-Type": "application/json",
+              'Retry-After': String(rateResult[0].retry_after || 60)
+            } 
+          }
+        );
+      }
+    }
+
+    // Check kill switch
+    const { data: enabledData } = await supabase.rpc('is_generation_enabled', {
+      p_operation_type: 'script',
+    });
+
+    if (enabledData === false) {
+      return new Response(
+        JSON.stringify({ error: 'Script generation is temporarily disabled' }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

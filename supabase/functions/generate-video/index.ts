@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4?target
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-idempotency-key',
 };
 
 type VideoProvider = 'runway' | 'luma' | 'kling';
@@ -14,7 +14,15 @@ interface GenerateVideoRequest {
   sourceImageUrl?: string;
   duration?: number;
   provider?: VideoProvider;
+  projectId?: string;
 }
+
+// Credit costs per provider
+const CREDIT_COSTS: Record<VideoProvider, number> = {
+  runway: 10,
+  luma: 15,
+  kling: 20,
+};
 
 // Retry configuration
 const MAX_RETRIES = 3;
@@ -218,10 +226,22 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
 }
 
+// Extract client IP from request headers
+function getClientIp(req: Request): string {
+  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+         req.headers.get('x-real-ip') || 
+         'unknown';
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Get idempotency key from header or generate one
+  const idempotencyKey = req.headers.get('x-idempotency-key') || crypto.randomUUID();
+  const clientIp = getClientIp(req);
+  let reservationId: string | null = null;
 
   try {
     // Authentication check
@@ -259,6 +279,7 @@ serve(async (req) => {
     let sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
     const duration = typeof body.duration === 'number' && body.duration >= 5 && body.duration <= 180 ? body.duration : 5;
     const provider: VideoProvider = body.provider || 'runway';
+    const projectId = typeof body.projectId === 'string' ? body.projectId : null;
 
     if (!prompt || prompt.trim().length === 0) {
       return new Response(
@@ -277,13 +298,60 @@ serve(async (req) => {
       );
     }
 
+    const creditCost = CREDIT_COSTS[provider];
+
+    // ATOMIC CREDIT RESERVATION with rate limiting, concurrency check, and idempotency
+    console.log(`[CostProtection] Reserving ${creditCost} credits for ${provider}, idempotency: ${idempotencyKey}`);
+    
+    const { data: reserveResult, error: reserveError } = await supabase.rpc('reserve_credits', {
+      p_idempotency_key: idempotencyKey,
+      p_operation_type: 'video',
+      p_provider: provider,
+      p_credits: creditCost,
+      p_project_id: projectId,
+      p_client_ip: clientIp,
+    });
+
+    if (reserveError) {
+      console.error('[CostProtection] Reserve error:', reserveError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to process request. Please try again.' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const reserveData = reserveResult as Array<{ success: boolean; reservation_id: string | null; message: string; balance_after: number }>;
+    
+    if (!reserveData || reserveData.length === 0 || !reserveData[0].success) {
+      const message = reserveData?.[0]?.message || 'Failed to reserve credits';
+      console.log('[CostProtection] Reservation denied:', message);
+      
+      // Determine appropriate status code
+      const isRateLimit = message.includes('Rate limit') || message.includes('concurrent');
+      const isInsufficientCredits = message.includes('Insufficient');
+      const isDisabled = message.includes('disabled');
+      
+      return new Response(
+        JSON.stringify({ error: message }),
+        { 
+          status: isRateLimit ? 429 : (isInsufficientCredits ? 402 : (isDisabled ? 503 : 400)), 
+          headers: { 
+            ...corsHeaders, 
+            'Content-Type': 'application/json',
+            ...(isRateLimit && { 'Retry-After': '60' })
+          } 
+        }
+      );
+    }
+
+    reservationId = reserveData[0].reservation_id;
+    console.log(`[CostProtection] Credits reserved successfully, reservation: ${reservationId}`);
+
     // If the image is from user-uploads bucket (now private), create a signed URL
-    // so external AI providers can fetch it
     if (sourceImageUrl.includes('/user-uploads/')) {
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
       
-      // Extract the path after 'user-uploads/'
       const pathMatch = sourceImageUrl.match(/\/user-uploads\/(.+)$/);
       if (pathMatch) {
         const filePath = pathMatch[1];
@@ -292,7 +360,7 @@ serve(async (req) => {
         const adminClient = createClient(supabaseUrl, serviceRoleKey);
         const { data: signedData, error: signedError } = await adminClient.storage
           .from('user-uploads')
-          .createSignedUrl(filePath, 3600); // 1 hour expiry
+          .createSignedUrl(filePath, 3600);
         
         if (signedError) {
           console.error('[SignedURL] Error creating signed URL:', signedError);
@@ -312,17 +380,50 @@ serve(async (req) => {
 
     let result: { taskId: string; status: string };
 
-    switch (provider) {
-      case 'luma':
-        result = await generateWithLuma(fullPrompt, sourceImageUrl || undefined, duration);
-        break;
-      case 'kling':
-        result = await generateWithKling(fullPrompt, sourceImageUrl!, duration);
-        break;
-      case 'runway':
-      default:
-        result = await generateWithRunway(fullPrompt, sourceImageUrl!, duration);
-        break;
+    try {
+      switch (provider) {
+        case 'luma':
+          result = await generateWithLuma(fullPrompt, sourceImageUrl || undefined, duration);
+          break;
+        case 'kling':
+          result = await generateWithKling(fullPrompt, sourceImageUrl!, duration);
+          break;
+        case 'runway':
+        default:
+          result = await generateWithRunway(fullPrompt, sourceImageUrl!, duration);
+          break;
+      }
+    } catch (apiError) {
+      // External API failed - refund credits
+      console.error(`[${provider}] API call failed:`, apiError);
+      
+      if (reservationId) {
+        console.log(`[CostProtection] Refunding credits for failed reservation: ${reservationId}`);
+        const { error: failError } = await supabase.rpc('fail_reservation', {
+          p_reservation_id: reservationId,
+          p_error_message: apiError instanceof Error ? apiError.message : 'API call failed',
+        });
+        
+        if (failError) {
+          console.error('[CostProtection] Failed to refund reservation:', failError);
+        } else {
+          console.log('[CostProtection] Credits refunded successfully');
+        }
+      }
+      
+      throw apiError;
+    }
+
+    // Complete the reservation with task ID
+    console.log(`[CostProtection] Completing reservation: ${reservationId}, task: ${result.taskId}`);
+    const { error: completeError } = await supabase.rpc('complete_reservation', {
+      p_reservation_id: reservationId,
+      p_task_id: result.taskId,
+    });
+
+    if (completeError) {
+      console.error('[CostProtection] Failed to complete reservation:', completeError);
+      // Don't fail the request - the video is already generating
     }
 
     console.log(`${provider} task created:`, result);
@@ -332,6 +433,7 @@ serve(async (req) => {
         taskId: result.taskId,
         status: result.status,
         provider: provider,
+        reservationId: reservationId,
         message: 'Video generation started'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -3,13 +3,27 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4?target
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-idempotency-key',
 };
+
+const IMAGE_CREDIT_COST = 5;
+
+// Extract client IP from request headers
+function getClientIp(req: Request): string {
+  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+         req.headers.get('x-real-ip') || 
+         'unknown';
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Get idempotency key from header or generate one
+  const idempotencyKey = req.headers.get('x-idempotency-key') || crypto.randomUUID();
+  const clientIp = getClientIp(req);
+  let reservationId: string | null = null;
 
   try {
     // Authentication check
@@ -50,6 +64,7 @@ serve(async (req) => {
     const prompt = typeof body.prompt === 'string' ? body.prompt.slice(0, 1000) : '';
     const styleModifier = typeof body.styleModifier === 'string' ? body.styleModifier.slice(0, 500) : '';
     const sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
+    const projectId = typeof body.projectId === 'string' ? body.projectId : null;
 
     if (!prompt || prompt.trim().length === 0) {
       return new Response(
@@ -65,6 +80,52 @@ serve(async (req) => {
       );
     }
 
+    // ATOMIC CREDIT RESERVATION with rate limiting, concurrency check, and idempotency
+    console.log(`[CostProtection] Reserving ${IMAGE_CREDIT_COST} credits for image, idempotency: ${idempotencyKey}`);
+    
+    const { data: reserveResult, error: reserveError } = await supabase.rpc('reserve_credits', {
+      p_idempotency_key: idempotencyKey,
+      p_operation_type: 'image',
+      p_provider: 'lovable',
+      p_credits: IMAGE_CREDIT_COST,
+      p_project_id: projectId,
+      p_client_ip: clientIp,
+    });
+
+    if (reserveError) {
+      console.error('[CostProtection] Reserve error:', reserveError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to process request. Please try again.' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const reserveData = reserveResult as Array<{ success: boolean; reservation_id: string | null; message: string; balance_after: number }>;
+    
+    if (!reserveData || reserveData.length === 0 || !reserveData[0].success) {
+      const message = reserveData?.[0]?.message || 'Failed to reserve credits';
+      console.log('[CostProtection] Reservation denied:', message);
+      
+      const isRateLimit = message.includes('Rate limit') || message.includes('concurrent');
+      const isInsufficientCredits = message.includes('Insufficient');
+      const isDisabled = message.includes('disabled');
+      
+      return new Response(
+        JSON.stringify({ error: message }),
+        { 
+          status: isRateLimit ? 429 : (isInsufficientCredits ? 402 : (isDisabled ? 503 : 400)), 
+          headers: { 
+            ...corsHeaders, 
+            'Content-Type': 'application/json',
+            ...(isRateLimit && { 'Retry-After': '60' })
+          } 
+        }
+      );
+    }
+
+    reservationId = reserveData[0].reservation_id;
+    console.log(`[CostProtection] Credits reserved successfully, reservation: ${reservationId}`);
+
     // Combine prompt with style modifier
     const fullPrompt = styleModifier 
       ? `${prompt}, ${styleModifier}`
@@ -73,7 +134,7 @@ serve(async (req) => {
     console.log('Image generation started');
 
     // Build messages for the AI
-    const messages: any[] = [];
+    const messages: unknown[] = [];
     
     if (sourceImageUrl) {
       // Image editing mode
@@ -100,27 +161,52 @@ serve(async (req) => {
       });
     }
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash-image-preview",
-        messages,
-        modalities: ["image", "text"]
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash-image-preview",
+          messages,
+          modalities: ["image", "text"]
+        }),
+      });
+    } catch (apiError) {
+      // API call failed - refund credits
+      console.error('[Image] API call failed:', apiError);
+      
+      if (reservationId) {
+        console.log(`[CostProtection] Refunding credits for failed reservation: ${reservationId}`);
+        await supabase.rpc('fail_reservation', {
+          p_reservation_id: reservationId,
+          p_error_message: apiError instanceof Error ? apiError.message : 'API call failed',
+        });
+      }
+      
+      throw apiError;
+    }
 
     if (!response.ok) {
       const errorText = await response.text();
       console.error('AI Gateway error:', response.status, errorText);
       
+      // Refund credits on API error
+      if (reservationId) {
+        console.log(`[CostProtection] Refunding credits for API error: ${reservationId}`);
+        await supabase.rpc('fail_reservation', {
+          p_reservation_id: reservationId,
+          p_error_message: `API error: ${response.status}`,
+        });
+      }
+      
       if (response.status === 429) {
         return new Response(
           JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } }
         );
       }
       if (response.status === 402) {
@@ -145,15 +231,36 @@ serve(async (req) => {
 
     if (!imageUrl) {
       console.error('No image in response:', JSON.stringify(data));
+      
+      // Refund credits if no image generated
+      if (reservationId) {
+        console.log(`[CostProtection] Refunding credits - no image generated: ${reservationId}`);
+        await supabase.rpc('fail_reservation', {
+          p_reservation_id: reservationId,
+          p_error_message: 'No image generated',
+        });
+      }
+      
       return new Response(
         JSON.stringify({ error: 'No image generated', details: textContent }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
+    // Complete the reservation
+    console.log(`[CostProtection] Completing reservation: ${reservationId}`);
+    const { error: completeError } = await supabase.rpc('complete_reservation', {
+      p_reservation_id: reservationId,
+    });
+
+    if (completeError) {
+      console.error('[CostProtection] Failed to complete reservation:', completeError);
+    }
+
     return new Response(
       JSON.stringify({ 
         imageUrl,
+        reservationId,
         message: textContent || 'Image generated successfully'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
