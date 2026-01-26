@@ -129,12 +129,9 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
     setError(null);
 
     try {
-      // Deduct credits before generation
-      const deducted = await deductCredits('image');
-      if (!deducted) {
-        setGenerating(false);
-        return;
-      }
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
 
       const { data, error: fnError } = await supabase.functions.invoke('generate-image', {
         body: {
@@ -147,16 +144,72 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       if (fnError) throw fnError;
       if (data.error) throw new Error(data.error);
 
-      setResult({
-        url: data.imageUrl,
-        type: 'image',
-      });
-      toast.success('Image generated successfully!');
+      // Upload base64 image to storage if it's a data URL
+      let imageUrl = data.imageUrl;
+      if (data.imageUrl && data.imageUrl.startsWith('data:')) {
+        const base64Data = data.imageUrl.split(',')[1];
+        const mimeType = data.imageUrl.split(';')[0].split(':')[1];
+        const extension = mimeType.split('/')[1] || 'png';
+        
+        // Convert base64 to blob
+        const byteCharacters = atob(base64Data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: mimeType });
+
+        // Upload to storage
+        const fileName = `image-${user.id}-${Date.now()}.${extension}`;
+        const { error: uploadError } = await supabase.storage
+          .from('generated-content')
+          .upload(fileName, blob, {
+            contentType: mimeType,
+            upsert: false,
+          });
+
+        if (uploadError) {
+          console.error('Image upload failed:', uploadError);
+          throw new Error('Failed to save image');
+        }
+
+        const { data: urlData } = supabase.storage
+          .from('generated-content')
+          .getPublicUrl(fileName);
+        imageUrl = urlData.publicUrl;
+      }
+
+      // Create project in database
+      const { error: projectError } = await supabase
+        .from('projects')
+        .insert([{
+          user_id: user.id,
+          name: prompt.slice(0, 50),
+          prompt,
+          content_type: 'image' as const,
+          status: 'completed' as const,
+          source_image_url: sourceImage,
+          style_id: selectedStyle?.id || null,
+          result_url: imageUrl,
+          thumbnail_url: imageUrl,
+        }]);
+
+      if (projectError) throw projectError;
+
+      toast.success('Image generated! Redirecting to library...');
+      
+      // Reset form
+      setPrompt('');
+      setSourceImage(null);
+      setGenerating(false);
+      
+      // Redirect to library
+      onGenerationStarted?.();
     } catch (err: any) {
       console.error('Generation error:', err);
       setError(err.message || 'Failed to generate image');
       toast.error(err.message || 'Generation error');
-    } finally {
       setGenerating(false);
     }
   };
