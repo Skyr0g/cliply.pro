@@ -441,7 +441,6 @@ export type Database = {
       }
       social_accounts: {
         Row: {
-          access_token: string
           created_at: string
           id: string
           platform: Database["public"]["Enums"]["social_platform"]
@@ -449,13 +448,11 @@ export type Database = {
           platform_username: string | null
           profile_id: string | null
           profile_picture_url: string | null
-          refresh_token: string | null
           token_expires_at: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
-          access_token: string
           created_at?: string
           id?: string
           platform: Database["public"]["Enums"]["social_platform"]
@@ -463,13 +460,11 @@ export type Database = {
           platform_username?: string | null
           profile_id?: string | null
           profile_picture_url?: string | null
-          refresh_token?: string | null
           token_expires_at?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
-          access_token?: string
           created_at?: string
           id?: string
           platform?: Database["public"]["Enums"]["social_platform"]
@@ -477,7 +472,6 @@ export type Database = {
           platform_username?: string | null
           profile_id?: string | null
           profile_picture_url?: string | null
-          refresh_token?: string | null
           token_expires_at?: string | null
           updated_at?: string
           user_id?: string
