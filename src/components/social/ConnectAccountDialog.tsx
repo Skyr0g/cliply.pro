@@ -57,10 +57,10 @@ const platforms = [
   {
     id: 'facebook',
     name: 'Facebook',
-    description: 'Wymaga Meta Business',
+    description: 'Strony i profile Business',
     icon: Facebook,
     gradient: 'from-blue-600 to-blue-700',
-    available: false,
+    available: true,
   },
 ];
 
