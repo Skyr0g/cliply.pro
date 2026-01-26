@@ -1,11 +1,24 @@
 import { useState } from 'react';
-import { Plus, Users, RefreshCw, Instagram, Facebook } from 'lucide-react';
+import { Plus, Users, RefreshCw, Instagram, Facebook, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ConnectAccountDialog } from './ConnectAccountDialog';
 import { useGetlateAccounts, GetlateAccount } from '@/hooks/useGetlateAccounts';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 const platformIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   instagram: Instagram,
@@ -31,7 +44,13 @@ const platformGradients: Record<string, string> = {
   linkedin: 'from-blue-700 to-blue-800',
 };
 
-function AccountCard({ account }: { account: GetlateAccount }) {
+interface AccountCardProps {
+  account: GetlateAccount;
+  onDisconnect: (accountId: string) => Promise<void>;
+  isDisconnecting: boolean;
+}
+
+function AccountCard({ account, onDisconnect, isDisconnecting }: AccountCardProps) {
   const Icon = platformIcons[account.platform] || Users;
   const gradient = platformGradients[account.platform] || 'from-gray-500 to-gray-600';
 
@@ -52,6 +71,40 @@ function AccountCard({ account }: { account: GetlateAccount }) {
       <Badge variant={account.isActive ? 'default' : 'secondary'} className="capitalize">
         {account.platform}
       </Badge>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+            disabled={isDisconnecting}
+          >
+            {isDisconnecting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Trash2 className="h-4 w-4" />
+            )}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Odłączyć konto?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Czy na pewno chcesz odłączyć konto @{account.username} ({account.platform})?
+              Nie będziesz mógł publikować na tym koncie do momentu ponownego połączenia.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anuluj</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => onDisconnect(account.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Odłącz
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -59,7 +112,28 @@ function AccountCard({ account }: { account: GetlateAccount }) {
 export function SocialAccounts() {
   const { accounts, loading, error, refetch } = useGetlateAccounts();
   const [showConnectDialog, setShowConnectDialog] = useState(false);
+  const [disconnectingId, setDisconnectingId] = useState<string | null>(null);
 
+  const handleDisconnect = async (accountId: string) => {
+    setDisconnectingId(accountId);
+    try {
+      const { data, error } = await supabase.functions.invoke('getlate-disconnect', {
+        body: { accountId },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      toast.success('Konto zostało odłączone');
+      refetch();
+    } catch (err) {
+      console.error('Disconnect error:', err);
+      toast.error('Nie udało się odłączyć konta');
+    } finally {
+      setDisconnectingId(null);
+    }
+  };
   return (
     <>
       <Card>
@@ -104,7 +178,12 @@ export function SocialAccounts() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {accounts.map((account) => (
-                <AccountCard key={account.id} account={account} />
+                <AccountCard 
+                  key={account.id} 
+                  account={account} 
+                  onDisconnect={handleDisconnect}
+                  isDisconnecting={disconnectingId === account.id}
+                />
               ))}
             </div>
           )}
