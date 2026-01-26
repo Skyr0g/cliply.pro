@@ -74,36 +74,56 @@ export function ConnectAccountDialog({ open, onOpenChange, onConnected }: Connec
       if (error) {
         console.error('Connect error:', error);
         toast({
-          title: 'Error',
-          description: 'Failed to start account connection.',
+          title: 'Błąd',
+          description: 'Nie udało się rozpocząć łączenia konta.',
           variant: 'destructive',
         });
         return;
       }
 
       if (data?.url) {
-        // Open getlate connect flow in new window
-        window.open(data.url, '_blank', 'noopener,noreferrer');
+        // Open OAuth in popup window to preserve session
+        const width = 600;
+        const height = 700;
+        const left = window.screenX + (window.outerWidth - width) / 2;
+        const top = window.screenY + (window.outerHeight - height) / 2;
         
-        toast({
-          title: 'Connection started',
-          description: 'Complete the connection in the opened window. Accounts will sync automatically.',
-        });
+        const popup = window.open(
+          data.url, 
+          'oauth_popup',
+          `width=${width},height=${height},left=${left},top=${top},popup=yes`
+        );
         
-        onConnected?.();
+        // Poll for popup close to trigger refresh
+        if (popup) {
+          const pollTimer = setInterval(() => {
+            if (popup.closed) {
+              clearInterval(pollTimer);
+              onConnected?.();
+              toast({
+                title: 'Połączenie zakończone',
+                description: 'Odśwież listę kont, aby zobaczyć nowe połączenie.',
+              });
+            }
+          }, 500);
+          
+          // Clear timer after 5 minutes
+          setTimeout(() => clearInterval(pollTimer), 300000);
+        }
+        
         onOpenChange(false);
       } else {
         toast({
-          title: 'Error',
-          description: 'Connection URL not received.',
+          title: 'Błąd',
+          description: 'Nie otrzymano URL do połączenia.',
           variant: 'destructive',
         });
       }
     } catch (error) {
       console.error('Connect error:', error);
       toast({
-        title: 'Error',
-        description: 'An unexpected error occurred.',
+        title: 'Błąd',
+        description: 'Wystąpił nieoczekiwany błąd.',
         variant: 'destructive',
       });
     } finally {
