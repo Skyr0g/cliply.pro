@@ -4,12 +4,11 @@ import { SocialAccounts } from './SocialAccounts';
 import { ScheduledPosts } from './ScheduledPosts';
 import { PostStatistics } from './PostStatistics';
 import { QueueManager } from './QueueManager';
-import { ProfileManager } from './ProfileManager';
 import { BulkUploader } from './BulkUploader';
 import { FollowerStatsPanel } from './FollowerStatsPanel';
 import { CampaignManager } from './CampaignManager';
 import { CampaignCalendar } from './CampaignCalendar';
-import { Users, Calendar, BarChart3, Settings2, Upload, Clock, Palette, TrendingUp, Layers } from 'lucide-react';
+import { Users, Calendar, BarChart3, Settings2, Upload, Clock, TrendingUp, Layers } from 'lucide-react';
 
 export function SocialDashboard() {
   return (
@@ -46,10 +45,7 @@ export function SocialDashboard() {
         </TabsList>
 
         <TabsContent value="accounts" className="space-y-6 mt-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <SocialAccounts />
-            <ProfileManager />
-          </div>
+          <SocialAccounts />
         </TabsContent>
 
         <TabsContent value="campaigns" className="space-y-6 mt-6">
@@ -73,7 +69,7 @@ export function SocialDashboard() {
 
         <TabsContent value="tools" className="space-y-6 mt-6">
           {/* Tools overview cards */}
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-3">
             <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
@@ -96,19 +92,6 @@ export function SocialDashboard() {
                   <div>
                     <p className="font-medium">Auto-kolejki</p>
                     <p className="text-sm text-muted-foreground">Sloty czasowe</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-secondary/10">
-                    <Palette className="w-5 h-5 text-secondary-foreground" />
-                  </div>
-                  <div>
-                    <p className="font-medium">Profile marek</p>
-                    <p className="text-sm text-muted-foreground">Organizacja</p>
                   </div>
                 </div>
               </CardContent>
@@ -146,10 +129,6 @@ export function SocialDashboard() {
                 <li className="flex items-start gap-2">
                   <span className="font-medium text-foreground">📤 Masowy upload:</span>
                   Wgraj do 100 postów naraz przez CSV. Pobierz szablon, aby zobaczyć wymagany format.
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="font-medium text-foreground">🎨 Profile marek:</span>
-                  Organizuj konta według marki lub projektu, aby łatwiej zarządzać wieloma klientami.
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="font-medium text-foreground">🔄 Nieudane posty:</span>
