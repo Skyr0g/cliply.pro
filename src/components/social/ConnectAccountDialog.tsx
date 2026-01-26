@@ -49,10 +49,10 @@ const platforms = [
   {
     id: 'instagram',
     name: 'Instagram',
-    description: 'Wymaga Meta Business',
+    description: 'Konta Business i Creator',
     icon: Instagram,
     gradient: 'from-purple-500 to-pink-500',
-    available: false,
+    available: true,
   },
   {
     id: 'facebook',
