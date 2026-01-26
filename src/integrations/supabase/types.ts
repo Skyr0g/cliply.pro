@@ -56,6 +56,110 @@ export type Database = {
         }
         Relationships: []
       }
+      cost_audit_log: {
+        Row: {
+          action: string
+          balance_after: number | null
+          balance_before: number | null
+          client_ip: string | null
+          created_at: string
+          credits_amount: number | null
+          id: string
+          metadata: Json | null
+          operation_type: string
+          provider: string | null
+          reservation_id: string | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          balance_after?: number | null
+          balance_before?: number | null
+          client_ip?: string | null
+          created_at?: string
+          credits_amount?: number | null
+          id?: string
+          metadata?: Json | null
+          operation_type: string
+          provider?: string | null
+          reservation_id?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          balance_after?: number | null
+          balance_before?: number | null
+          client_ip?: string | null
+          created_at?: string
+          credits_amount?: number | null
+          id?: string
+          metadata?: Json | null
+          operation_type?: string
+          provider?: string | null
+          reservation_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_audit_log_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "credit_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_reservations: {
+        Row: {
+          created_at: string
+          credits_reserved: number
+          error_message: string | null
+          expires_at: string
+          final_credits_used: number | null
+          id: string
+          idempotency_key: string
+          operation_type: string
+          project_id: string | null
+          provider: string | null
+          settled_at: string | null
+          status: string
+          task_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credits_reserved: number
+          error_message?: string | null
+          expires_at?: string
+          final_credits_used?: number | null
+          id?: string
+          idempotency_key: string
+          operation_type: string
+          project_id?: string | null
+          provider?: string | null
+          settled_at?: string | null
+          status?: string
+          task_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_reserved?: number
+          error_message?: string | null
+          expires_at?: string
+          final_credits_used?: number | null
+          id?: string
+          idempotency_key?: string
+          operation_type?: string
+          project_id?: string | null
+          provider?: string | null
+          settled_at?: string | null
+          status?: string
+          task_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       custom_video_examples: {
         Row: {
           category: string
@@ -352,6 +456,36 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limits: {
+        Row: {
+          client_ip: string | null
+          created_at: string
+          id: string
+          operation_type: string
+          request_count: number
+          user_id: string
+          window_start: string
+        }
+        Insert: {
+          client_ip?: string | null
+          created_at?: string
+          id?: string
+          operation_type: string
+          request_count?: number
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          client_ip?: string | null
+          created_at?: string
+          id?: string
+          operation_type?: string
+          request_count?: number
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       scheduled_posts: {
         Row: {
           campaign_id: string | null
@@ -558,6 +692,27 @@ export type Database = {
         }
         Relationships: []
       }
+      system_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
       usage_logs: {
         Row: {
           content_type: string
@@ -671,6 +826,39 @@ export type Database = {
       }
     }
     Functions: {
+      check_concurrency_limit: {
+        Args: { p_operation_type: string; p_user_id: string }
+        Returns: {
+          allowed: boolean
+          current_count: number
+          max_allowed: number
+        }[]
+      }
+      check_rate_limit: {
+        Args: {
+          p_client_ip: string
+          p_operation_type: string
+          p_user_id: string
+        }
+        Returns: {
+          allowed: boolean
+          remaining: number
+          retry_after: number
+        }[]
+      }
+      cleanup_expired_reservations: { Args: never; Returns: number }
+      complete_reservation: {
+        Args: {
+          p_final_credits?: number
+          p_reservation_id: string
+          p_task_id?: string
+        }
+        Returns: {
+          credits_refunded: number
+          message: string
+          success: boolean
+        }[]
+      }
       deduct_credits: {
         Args: {
           p_content_type?: string
@@ -684,7 +872,35 @@ export type Database = {
           success: boolean
         }[]
       }
+      fail_reservation: {
+        Args: { p_error_message?: string; p_reservation_id: string }
+        Returns: {
+          credits_refunded: number
+          message: string
+          success: boolean
+        }[]
+      }
       get_credit_balance: { Args: never; Returns: number }
+      is_generation_enabled: {
+        Args: { p_operation_type: string }
+        Returns: boolean
+      }
+      reserve_credits: {
+        Args: {
+          p_client_ip?: string
+          p_credits: number
+          p_idempotency_key: string
+          p_operation_type: string
+          p_project_id?: string
+          p_provider: string
+        }
+        Returns: {
+          balance_after: number
+          message: string
+          reservation_id: string
+          success: boolean
+        }[]
+      }
     }
     Enums: {
       content_type: "image" | "video"
