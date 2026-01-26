@@ -58,6 +58,54 @@ const ChartContainer = React.forwardRef<
 });
 ChartContainer.displayName = "Chart";
 
+// Sanitize CSS color values to prevent CSS injection attacks
+// Allows: hex colors, rgb/rgba/hsl/hsla functions, and CSS color keywords
+const sanitizeCssColor = (color: string): string | null => {
+  if (!color || typeof color !== 'string') return null;
+  
+  const trimmed = color.trim();
+  
+  // Hex colors: #rgb, #rrggbb, #rgba, #rrggbbaa
+  if (/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed)) {
+    return trimmed;
+  }
+  
+  // RGB/RGBA: rgb(r, g, b) or rgba(r, g, b, a) - with numbers, percentages, or CSS variables
+  if (/^rgba?\(\s*[\d.%\s,\/var\-()]+\s*\)$/i.test(trimmed)) {
+    return trimmed;
+  }
+  
+  // HSL/HSLA: hsl(h, s%, l%) or hsla(h, s%, l%, a) - with numbers, percentages, or CSS variables
+  if (/^hsla?\(\s*[\d.%\s,\/var\-()deg]+\s*\)$/i.test(trimmed)) {
+    return trimmed;
+  }
+  
+  // CSS color keywords (common ones)
+  const validKeywords = [
+    'transparent', 'currentcolor', 'inherit', 'initial', 'unset',
+    'black', 'white', 'red', 'green', 'blue', 'yellow', 'orange', 'purple',
+    'gray', 'grey', 'pink', 'brown', 'cyan', 'magenta', 'navy', 'teal'
+  ];
+  if (validKeywords.includes(trimmed.toLowerCase())) {
+    return trimmed;
+  }
+  
+  // CSS variable reference: var(--name) or var(--name, fallback)
+  if (/^var\(--[\w-]+(?:\s*,\s*[^)]+)?\)$/i.test(trimmed)) {
+    return trimmed;
+  }
+  
+  // Reject anything else to prevent CSS injection
+  console.warn(`[ChartStyle] Invalid color value rejected: "${trimmed}"`);
+  return null;
+};
+
+// Sanitize CSS identifier (for custom property names)
+const sanitizeCssIdentifier = (key: string): string => {
+  // Only allow alphanumeric, hyphens, and underscores
+  return key.replace(/[^a-zA-Z0-9_-]/g, '');
+};
+
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([_, config]) => config.theme || config.color);
 
@@ -74,9 +122,12 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 ${prefix} [data-chart=${id}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
+    const rawColor = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
+    const color = rawColor ? sanitizeCssColor(rawColor) : null;
+    const safeKey = sanitizeCssIdentifier(key);
+    return color && safeKey ? `  --color-${safeKey}: ${color};` : null;
   })
+  .filter(Boolean)
   .join("\n")}
 }
 `,
