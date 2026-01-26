@@ -128,7 +128,7 @@ export const ResultActions = ({
           {isRegenerating ? 'Generowanie...' : 'Regeneruj'}
         </Button>
 
-        {/* Download dropdown */}
+        {/* Download dropdown with size options */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -149,20 +149,23 @@ export const ResultActions = ({
               )}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuContent align="end" className="w-72 bg-popover">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              Rozmiar oryginału
+            </DropdownMenuLabel>
             <DropdownMenuItem onClick={handleDownload} className="cursor-pointer">
               <Download className="w-4 h-4 mr-2" />
-              <span className="flex-1">Oryginał</span>
+              <span className="flex-1">Oryginalny rozmiar</span>
             </DropdownMenuItem>
             
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Przeskaluj do formatu
+              Formaty Social Media
             </DropdownMenuLabel>
             
             {/* Instagram options */}
-            <DropdownMenuLabel className="flex items-center gap-2 text-sm">
-              <Instagram className="w-4 h-4" />
+            <DropdownMenuLabel className="flex items-center gap-2 text-sm font-medium">
+              <Instagram className="w-4 h-4 text-pink-500" />
               Instagram
             </DropdownMenuLabel>
             <DropdownMenuItem
@@ -173,7 +176,7 @@ export const ResultActions = ({
               {processingFormat === 'instagram-post' && (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               )}
-              <span className="flex-1">Post</span>
+              <span className="flex-1">Post (kwadrat)</span>
               <span className="text-xs text-muted-foreground">1080×1080</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -184,27 +187,14 @@ export const ResultActions = ({
               {processingFormat === 'instagram-story' && (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               )}
-              <span className="flex-1">Story</span>
+              <span className="flex-1">Story / Reel</span>
               <span className="text-xs text-muted-foreground">1080×1920</span>
             </DropdownMenuItem>
-            {contentType === 'video' && (
-              <DropdownMenuItem
-                onClick={() => handleDownloadForPlatform(DOWNLOAD_FORMATS[2])}
-                disabled={processingFormat === 'instagram-reel'}
-                className="cursor-pointer pl-8"
-              >
-                {processingFormat === 'instagram-reel' && (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                )}
-                <span className="flex-1">Reel</span>
-                <span className="text-xs text-muted-foreground">1080×1920</span>
-              </DropdownMenuItem>
-            )}
             
             <DropdownMenuSeparator />
             
             {/* TikTok options */}
-            <DropdownMenuLabel className="flex items-center gap-2 text-sm">
+            <DropdownMenuLabel className="flex items-center gap-2 text-sm font-medium">
               <Music2 className="w-4 h-4" />
               TikTok
             </DropdownMenuLabel>
@@ -216,7 +206,7 @@ export const ResultActions = ({
               {processingFormat === 'tiktok-video' && (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               )}
-              <span className="flex-1">Video</span>
+              <span className="flex-1">Pion (9:16)</span>
               <span className="text-xs text-muted-foreground">1080×1920</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -246,14 +236,14 @@ export const ResultActions = ({
           Zapisz
         </Button>
 
-        {/* Share - opens schedule dialog */}
+        {/* Share to Social Media */}
         <Button
-          className="flex-1 min-w-[120px] bg-gradient-to-r from-primary to-accent hover:opacity-90"
+          className="flex-1 min-w-[140px] bg-gradient-to-r from-primary to-accent hover:opacity-90"
           onClick={handleShare}
           disabled={isProcessing}
         >
           <Share2 className="w-4 h-4 mr-2" />
-          Udostępnij
+          Opublikuj
         </Button>
       </div>
 
