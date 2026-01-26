@@ -17,42 +17,50 @@ interface ConnectAccountDialogProps {
   onConnected?: () => void;
 }
 
+const TikTokIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
+    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+  </svg>
+);
+
+const YouTubeIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
+    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+  </svg>
+);
+
 const platforms = [
-  {
-    id: 'instagram',
-    name: 'Instagram',
-    description: 'Posts, Stories, Reels',
-    icon: Instagram,
-    gradient: 'from-purple-500 to-pink-500',
-  },
   {
     id: 'tiktok',
     name: 'TikTok',
-    description: 'TikTok Videos',
-    icon: () => (
-      <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
-        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
-      </svg>
-    ),
+    description: 'Filmy TikTok',
+    icon: TikTokIcon,
     gradient: 'from-black to-gray-800',
-  },
-  {
-    id: 'facebook',
-    name: 'Facebook',
-    description: 'Posts and Reels',
-    icon: Facebook,
-    gradient: 'from-blue-600 to-blue-700',
+    available: true,
   },
   {
     id: 'youtube',
     name: 'YouTube',
-    description: 'Videos and Shorts',
-    icon: () => (
-      <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor">
-        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-      </svg>
-    ),
+    description: 'Filmy i Shorts',
+    icon: YouTubeIcon,
     gradient: 'from-red-600 to-red-700',
+    available: true,
+  },
+  {
+    id: 'instagram',
+    name: 'Instagram',
+    description: 'Wymaga Meta Business',
+    icon: Instagram,
+    gradient: 'from-purple-500 to-pink-500',
+    available: false,
+  },
+  {
+    id: 'facebook',
+    name: 'Facebook',
+    description: 'Wymaga Meta Business',
+    icon: Facebook,
+    gradient: 'from-blue-600 to-blue-700',
+    available: false,
   },
 ];
 
@@ -139,26 +147,29 @@ export function ConnectAccountDialog({ open, onOpenChange, onConnected }: Connec
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Connect social media account</DialogTitle>
+          <DialogTitle>Połącz konto social media</DialogTitle>
           <DialogDescription>
-            Choose a platform to connect with cliply.pro
+            Wybierz platformę do połączenia z cliply.pro
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 py-4">
           {platforms.map((platform) => {
             const Icon = platform.icon;
-            const isDisabled = connecting === platform.id;
+            const isConnecting = connecting === platform.id;
+            const isDisabled = !platform.available || isConnecting;
             
             return (
               <div
                 key={platform.id}
-                className="flex items-center gap-3 p-3 rounded-lg border border-border transition-colors hover:bg-muted/50"
+                className={`flex items-center gap-3 p-3 rounded-lg border border-border transition-colors ${
+                  platform.available ? 'hover:bg-muted/50' : 'opacity-60'
+                }`}
               >
-                <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${platform.gradient} flex items-center justify-center text-white`}>
+                <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${platform.gradient} flex items-center justify-center text-white shrink-0`}>
                   <Icon />
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <p className="font-medium">{platform.name}</p>
                   <p className="text-sm text-muted-foreground">{platform.description}</p>
                 </div>
@@ -166,8 +177,9 @@ export function ConnectAccountDialog({ open, onOpenChange, onConnected }: Connec
                   size="sm"
                   onClick={() => handleConnect(platform.id)}
                   disabled={isDisabled}
+                  variant={platform.available ? 'default' : 'secondary'}
                 >
-                  {connecting === platform.id ? 'Connecting...' : 'Connect'}
+                  {isConnecting ? 'Łączenie...' : platform.available ? 'Połącz' : 'Niedostępne'}
                 </Button>
               </div>
             );
@@ -181,15 +193,15 @@ export function ConnectAccountDialog({ open, onOpenChange, onConnected }: Connec
             onClick={handleOpenGetlateDashboard}
           >
             <ExternalLink className="w-4 h-4 mr-2" />
-            Manage accounts in dashboard
+            Zarządzaj kontami w panelu
           </Button>
           
           <div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
-            <p className="font-medium mb-1">ℹ️ How it works:</p>
+            <p className="font-medium mb-1">ℹ️ Jak to działa:</p>
             <ul className="list-disc list-inside space-y-1">
-              <li>Accounts are managed via getlate.dev</li>
-              <li>Once connected, they sync automatically</li>
-              <li>Publish to multiple platforms at once</li>
+              <li>TikTok i YouTube - pełne wsparcie</li>
+              <li>Instagram/Facebook - wymaga Meta Business API</li>
+              <li>Połączone konta synchronizują się automatycznie</li>
             </ul>
           </div>
         </div>
