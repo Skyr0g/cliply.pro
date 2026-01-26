@@ -55,56 +55,62 @@ function AccountCard({ account, onDisconnect, isDisconnecting }: AccountCardProp
   const gradient = platformGradients[account.platform] || 'from-gray-500 to-gray-600';
 
   return (
-    <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
-      <Avatar className="h-10 w-10">
+    <div className="flex items-center gap-3 p-4 rounded-lg border border-border bg-card">
+      <Avatar className="h-12 w-12 shrink-0">
         {account.profilePictureUrl ? (
           <AvatarImage src={account.profilePictureUrl} alt={account.username} />
         ) : null}
         <AvatarFallback className={`bg-gradient-to-br ${gradient} text-white`}>
-          <Icon className="h-4 w-4" />
+          <Icon className="h-5 w-5" />
         </AvatarFallback>
       </Avatar>
       <div className="flex-1 min-w-0">
-        <p className="font-medium truncate">{account.displayName || account.username}</p>
-        <p className="text-sm text-muted-foreground truncate">@{account.username}</p>
+        <p className="font-medium text-sm leading-tight" title={account.displayName || account.username}>
+          {account.displayName || account.username}
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5" title={`@${account.username}`}>
+          @{account.username}
+        </p>
       </div>
-      <Badge variant={account.isActive ? 'default' : 'secondary'} className="capitalize">
-        {account.platform}
-      </Badge>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button 
-            size="icon" 
-            variant="ghost" 
-            className="h-8 w-8 text-muted-foreground hover:text-destructive"
-            disabled={isDisconnecting}
-          >
-            {isDisconnecting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Trash2 className="h-4 w-4" />
-            )}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Odłączyć konto?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Czy na pewno chcesz odłączyć konto @{account.username} ({account.platform})?
-              Nie będziesz mógł publikować na tym koncie do momentu ponownego połączenia.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Anuluj</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => onDisconnect(account.id)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      <div className="flex items-center gap-2 shrink-0">
+        <Badge variant={account.isActive ? 'default' : 'secondary'} className="capitalize text-xs">
+          {account.platform}
+        </Badge>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button 
+              size="icon" 
+              variant="ghost" 
+              className="h-8 w-8 text-muted-foreground hover:text-destructive"
+              disabled={isDisconnecting}
             >
-              Odłącz
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              {isDisconnecting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Odłączyć konto?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Czy na pewno chcesz odłączyć konto @{account.username} ({account.platform})?
+                Nie będziesz mógł publikować na tym koncie do momentu ponownego połączenia.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Anuluj</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => onDisconnect(account.id)}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Odłącz
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   );
 }
@@ -176,7 +182,7 @@ export function SocialAccounts() {
               <p className="text-sm">Połącz swoje konta social media, aby publikować bezpośrednio</p>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
               {accounts.map((account) => (
                 <AccountCard 
                   key={account.id} 
