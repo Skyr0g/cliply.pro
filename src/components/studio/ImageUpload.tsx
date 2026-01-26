@@ -44,11 +44,16 @@ export const ImageUpload = ({ onUpload, currentImage, onRemove }: ImageUploadPro
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
+      // Use signed URL since user-uploads bucket is private
+      const { data: signedUrlData, error: signedUrlError } = await supabase.storage
         .from('user-uploads')
-        .getPublicUrl(fileName);
+        .createSignedUrl(fileName, 3600); // 1 hour validity
 
-      onUpload(publicUrl);
+      if (signedUrlError || !signedUrlData?.signedUrl) {
+        throw new Error('Failed to generate signed URL');
+      }
+
+      onUpload(signedUrlData.signedUrl);
       toast.success('Image uploaded');
     } catch (error) {
       console.error('Upload error:', error);
