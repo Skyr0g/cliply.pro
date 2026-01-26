@@ -50,10 +50,28 @@ Deno.serve(async (req) => {
     const userId = user.id;
     console.log("Fetching connected accounts for user:", userId);
 
-    // Fetch accounts from Getlate API using correct endpoint /v1/accounts
+    // Get user's profile ID from our database first
+    const { data: userProfile } = await supabase
+      .from("social_profiles")
+      .select("getlate_profile_id")
+      .eq("user_id", userId)
+      .not("getlate_profile_id", "is", null)
+      .limit(1)
+      .single();
+
+    const profileId = userProfile?.getlate_profile_id;
+    console.log("User's Getlate profile ID:", profileId);
+
+    // Fetch accounts from Getlate API using /api/v1/accounts with profileId
     console.log("Fetching accounts from Getlate API...");
     
-    const accountsResponse = await fetch("https://getlate.dev/v1/accounts", {
+    const accountsUrl = profileId 
+      ? `https://getlate.dev/api/v1/accounts?profileId=${profileId}`
+      : "https://getlate.dev/api/v1/accounts";
+    
+    console.log("Fetching from:", accountsUrl);
+    
+    const accountsResponse = await fetch(accountsUrl, {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${getlateApiKey}`,
