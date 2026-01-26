@@ -25,6 +25,12 @@ const Studio = () => {
     const connected = searchParams.get('connected');
     const error = searchParams.get('error');
 
+    // If we're in a popup window (OAuth callback), just close it
+    if (window.opener && (connected || error)) {
+      window.close();
+      return;
+    }
+
     if (tab === 'social') {
       setActiveTab('social');
     }
