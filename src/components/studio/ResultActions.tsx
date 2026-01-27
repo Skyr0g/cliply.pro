@@ -128,6 +128,30 @@ export const ResultActions = ({
           {isRegenerating ? 'Generowanie...' : 'Regeneruj'}
         </Button>
 
+        {/* Magic Eraser - for images only */}
+        {contentType === 'image' && onMagicEraser && (
+          <Button
+            variant="outline"
+            onClick={onMagicEraser}
+            disabled={isProcessing || isRegenerating}
+            className="flex-1 min-w-[130px]"
+          >
+            <Eraser className="w-4 h-4 mr-2" />
+            Magic Eraser
+          </Button>
+        )}
+
+        {/* Save to folder */}
+        <Button
+          variant="outline"
+          onClick={onSaveToFolder}
+          disabled={isProcessing}
+          className="flex-1 min-w-[100px]"
+        >
+          <Save className="w-4 h-4 mr-2" />
+          Zapisz
+        </Button>
+
         {/* Download dropdown with size options */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -144,7 +168,7 @@ export const ResultActions = ({
               ) : (
                 <>
                   <Download className="w-4 h-4 mr-2" />
-                  Pobierz
+                  Download
                 </>
               )}
             </Button>
@@ -212,38 +236,14 @@ export const ResultActions = ({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Magic Eraser - for images only */}
-        {contentType === 'image' && onMagicEraser && (
-          <Button
-            variant="outline"
-            onClick={onMagicEraser}
-            disabled={isProcessing || isRegenerating}
-            className="flex-1 min-w-[130px]"
-          >
-            <Eraser className="w-4 h-4 mr-2" />
-            Magic Eraser
-          </Button>
-        )}
-
-        {/* Save to folder */}
-        <Button
-          variant="outline"
-          onClick={onSaveToFolder}
-          disabled={isProcessing}
-          className="flex-1 min-w-[100px]"
-        >
-          <Save className="w-4 h-4 mr-2" />
-          Zapisz
-        </Button>
-
         {/* Share to Social Media */}
         <Button
-          className="flex-1 min-w-[140px] bg-gradient-to-r from-primary to-accent hover:opacity-90"
+          className="flex-1 min-w-[120px] bg-gradient-to-r from-primary to-accent hover:opacity-90"
           onClick={handleShare}
           disabled={isProcessing}
         >
           <Share2 className="w-4 h-4 mr-2" />
-          Opublikuj
+          Share
         </Button>
       </div>
 
