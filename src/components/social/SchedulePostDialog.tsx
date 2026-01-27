@@ -103,8 +103,21 @@ export function SchedulePostDialog({
   const handlePublish = async () => {
     if (selectedAccountIds.length === 0) {
       toast({
-        title: 'No accounts selected',
-        description: 'Select at least one account to publish to',
+        title: 'Nie wybrano kont',
+        description: 'Wybierz przynajmniej jedno konto do publikacji',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Check if Facebook is selected and caption is empty
+    const selectedAccounts = accounts.filter(a => selectedAccountIds.includes(a.id));
+    const hasFacebook = selectedAccounts.some(a => a.platform === 'facebook');
+    
+    if (hasFacebook && !caption.trim()) {
+      toast({
+        title: 'Opis jest wymagany',
+        description: 'Facebook wymaga opisu (caption) dla każdego posta',
         variant: 'destructive',
       });
       return;
@@ -112,8 +125,8 @@ export function SchedulePostDialog({
 
     if (!publishNow && !date) {
       toast({
-        title: 'Missing information',
-        description: 'Select a publication date or publish now',
+        title: 'Brak daty',
+        description: 'Wybierz datę publikacji lub opublikuj teraz',
         variant: 'destructive',
       });
       return;
