@@ -6,9 +6,7 @@ import { PostStatistics } from './PostStatistics';
 import { QueueManager } from './QueueManager';
 import { BulkUploader } from './BulkUploader';
 import { FollowerStatsPanel } from './FollowerStatsPanel';
-import { CampaignManager } from './CampaignManager';
-import { CampaignCalendar } from './CampaignCalendar';
-import { Users, Calendar, BarChart3, Settings2, Upload, Clock, TrendingUp, Layers } from 'lucide-react';
+import { Users, Calendar, BarChart3, Settings2, Upload, Clock, TrendingUp } from 'lucide-react';
 
 export function SocialDashboard() {
   return (
@@ -21,14 +19,10 @@ export function SocialDashboard() {
       </div>
 
       <Tabs defaultValue="accounts" className="w-full">
-        <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
+        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
           <TabsTrigger value="accounts" className="gap-2">
             <Users className="w-4 h-4 hidden sm:block" />
             Konta
-          </TabsTrigger>
-          <TabsTrigger value="campaigns" className="gap-2">
-            <Layers className="w-4 h-4 hidden sm:block" />
-            Kampanie
           </TabsTrigger>
           <TabsTrigger value="scheduling" className="gap-2">
             <Calendar className="w-4 h-4 hidden sm:block" />
@@ -46,11 +40,6 @@ export function SocialDashboard() {
 
         <TabsContent value="accounts" className="space-y-6 mt-6">
           <SocialAccounts />
-        </TabsContent>
-
-        <TabsContent value="campaigns" className="space-y-6 mt-6">
-          <CampaignCalendar />
-          <CampaignManager />
         </TabsContent>
 
         <TabsContent value="scheduling" className="space-y-6 mt-6">

@@ -17,9 +17,7 @@ import {
   CheckCircle2,
   Play,
   Share2,
-  Layers,
   Zap,
-  Target,
   TrendingUp,
 } from 'lucide-react';
 
@@ -53,7 +51,7 @@ const steps: OnboardingStep[] = [
       {
         title: 'Unified Dashboard',
         description: 'See all your accounts and posts in one view',
-        icon: <Layers className="h-5 w-5" />,
+        icon: <BarChart3 className="h-5 w-5" />,
       },
       {
         title: 'Real-time Sync',
@@ -90,31 +88,6 @@ const steps: OnboardingStep[] = [
   },
   {
     id: 3,
-    title: 'Create Campaigns',
-    description:
-      'Organize your content into campaigns. Plan and schedule multiple posts at once, assign tags, and track performance per campaign.',
-    icon: <Layers className="h-8 w-8" />,
-    features: [
-      {
-        title: 'Bulk Scheduling',
-        description: 'Schedule entire campaigns in one go',
-        icon: <Calendar className="h-5 w-5" />,
-      },
-      {
-        title: 'Campaign Tags',
-        description: 'Categorize and filter campaigns easily',
-        icon: <Target className="h-5 w-5" />,
-      },
-      {
-        title: 'Performance Tracking',
-        description: 'Monitor results per campaign',
-        icon: <TrendingUp className="h-5 w-5" />,
-      },
-    ],
-    tip: 'Use campaigns for product launches, seasonal promotions, or content series.',
-  },
-  {
-    id: 4,
     title: 'Schedule Your Posts',
     description:
       'Use the calendar view to visualize your content schedule. Drag and drop to reschedule, edit posts, and manage publishing queues.',
@@ -139,7 +112,7 @@ const steps: OnboardingStep[] = [
     tip: 'Publishing queues automatically fill the next available time slot for your posts.',
   },
   {
-    id: 5,
+    id: 4,
     title: 'Track Your Analytics',
     description:
       'Monitor your performance with detailed analytics. Track follower growth, engagement rates, and post performance over time.',
@@ -164,7 +137,7 @@ const steps: OnboardingStep[] = [
     tip: 'Check analytics regularly to understand what content resonates with your audience.',
   },
   {
-    id: 6,
+    id: 5,
     title: 'Power Tools',
     description:
       'Supercharge your workflow with advanced tools: bulk CSV upload, automated queues, and brand profile management.',
