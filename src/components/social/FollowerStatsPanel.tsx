@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Minus, Users, RefreshCw } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Users, RefreshCw, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,11 +16,10 @@ import {
 } from 'recharts';
 
 export function FollowerStatsPanel() {
-  const { stats, loading, refetch } = useFollowerStats();
+  const { stats, loading, error, requiresAddon, refetch, getAccountHistory } = useFollowerStats();
   const { accounts } = useGetlateAccounts();
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [accountHistory, setAccountHistory] = useState<AccountFollowerHistory | null>(null);
-  const { getAccountHistory } = useFollowerStats();
 
   useEffect(() => {
     if (selectedAccountId) {
@@ -63,6 +62,29 @@ export function FollowerStatsPanel() {
       <Card>
         <CardContent className="flex items-center justify-center py-8">
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Show addon required message
+  if (requiresAddon) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Users className="w-5 h-5" />
+            Wzrost obserwujących
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">
+            <Lock className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-50" />
+            <p className="font-medium text-muted-foreground">Funkcja Premium</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Śledzenie statystyk obserwujących wymaga dodatku Analytics w Getlate.
+            </p>
+          </div>
         </CardContent>
       </Card>
     );

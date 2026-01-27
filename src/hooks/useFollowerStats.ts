@@ -35,6 +35,7 @@ export function useFollowerStats() {
   const [stats, setStats] = useState<FollowerStat[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [requiresAddon, setRequiresAddon] = useState(false);
 
   const fetchStats = useCallback(async (accountId?: string) => {
     if (!user) {
@@ -44,12 +45,29 @@ export function useFollowerStats() {
 
     setLoading(true);
     setError(null);
+    setRequiresAddon(false);
 
     try {
       const params = accountId ? `?accountId=${accountId}` : '';
       const { data, error: fetchError } = await supabase.functions.invoke(`getlate-follower-stats${params}`);
 
-      if (fetchError) throw fetchError;
+      if (fetchError) {
+        // Check if this is an add-on required error
+        const errorText = await fetchError.context?.json?.().catch(() => null);
+        if (errorText?.requiresAddon) {
+          setRequiresAddon(true);
+          setStats([]);
+          return;
+        }
+        throw fetchError;
+      }
+
+      // Check for addon requirement in response
+      if (data?.requiresAddon) {
+        setRequiresAddon(true);
+        setStats([]);
+        return;
+      }
 
       const fetchedStats = data?.stats || [];
       setStats(fetchedStats.map((stat: any) => ({
@@ -61,9 +79,15 @@ export function useFollowerStats() {
         postsCount: stat.postsCount || stat.posts,
         recordedAt: stat.recordedAt || stat.timestamp || new Date().toISOString(),
       })));
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching follower stats:', err);
-      setError('Failed to load follower stats');
+      // Check error message for addon requirement
+      const errorMessage = err?.message || '';
+      if (errorMessage.includes('Analytics add-on') || errorMessage.includes('requiresAddon')) {
+        setRequiresAddon(true);
+      } else {
+        setError('Nie udało się pobrać statystyk');
+      }
     } finally {
       setLoading(false);
     }
@@ -120,6 +144,7 @@ export function useFollowerStats() {
     stats,
     loading,
     error,
+    requiresAddon,
     refetch: fetchStats,
     getAccountHistory,
   };
