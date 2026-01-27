@@ -12,9 +12,9 @@ export function SocialDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold mb-2">Media społecznościowe</h2>
+        <h2 className="text-2xl font-bold mb-2">Social Media</h2>
         <p className="text-muted-foreground">
-          Zarządzaj kontami, planuj posty i śledź statystyki
+          Manage accounts, schedule posts, and track analytics
         </p>
       </div>
 
@@ -22,19 +22,19 @@ export function SocialDashboard() {
         <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
           <TabsTrigger value="accounts" className="gap-2">
             <Users className="w-4 h-4 hidden sm:block" />
-            Konta
+            Accounts
           </TabsTrigger>
           <TabsTrigger value="scheduling" className="gap-2">
             <Calendar className="w-4 h-4 hidden sm:block" />
-            Harmonogram
+            Schedule
           </TabsTrigger>
           <TabsTrigger value="analytics" className="gap-2">
             <BarChart3 className="w-4 h-4 hidden sm:block" />
-            Analityka
+            Analytics
           </TabsTrigger>
           <TabsTrigger value="tools" className="gap-2">
             <Settings2 className="w-4 h-4 hidden sm:block" />
-            Narzędzia
+            Tools
           </TabsTrigger>
         </TabsList>
 
@@ -66,8 +66,8 @@ export function SocialDashboard() {
                     <Upload className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <p className="font-medium">Masowy upload</p>
-                    <p className="text-sm text-muted-foreground">Import CSV</p>
+                    <p className="font-medium">Bulk Upload</p>
+                    <p className="text-sm text-muted-foreground">CSV Import</p>
                   </div>
                 </div>
               </CardContent>
@@ -79,8 +79,8 @@ export function SocialDashboard() {
                     <Clock className="w-5 h-5 text-accent" />
                   </div>
                   <div>
-                    <p className="font-medium">Auto-kolejki</p>
-                    <p className="text-sm text-muted-foreground">Sloty czasowe</p>
+                    <p className="font-medium">Auto Queues</p>
+                    <p className="text-sm text-muted-foreground">Time Slots</p>
                   </div>
                 </div>
               </CardContent>
@@ -92,8 +92,8 @@ export function SocialDashboard() {
                     <TrendingUp className="w-5 h-5 text-accent-foreground" />
                   </div>
                   <div>
-                    <p className="font-medium">Analityka</p>
-                    <p className="text-sm text-muted-foreground">Śledzenie wzrostu</p>
+                    <p className="font-medium">Analytics</p>
+                    <p className="text-sm text-muted-foreground">Growth Tracking</p>
                   </div>
                 </div>
               </CardContent>
@@ -106,22 +106,22 @@ export function SocialDashboard() {
           {/* Help card */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Szybkie wskazówki</CardTitle>
-              <CardDescription>Wykorzystaj w pełni swoje narzędzia social media</CardDescription>
+              <CardTitle className="text-lg">Quick Tips</CardTitle>
+              <CardDescription>Get the most out of your social media tools</CardDescription>
             </CardHeader>
             <CardContent>
               <ul className="space-y-3 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
-                  <span className="font-medium text-foreground">📅 Kolejki publikacji:</span>
-                  Ustaw automatyczne sloty czasowe (np. Pon-Pt o 9:00), a posty będą planowane automatycznie.
+                  <span className="font-medium text-foreground">📅 Publishing Queues:</span>
+                  Set automatic time slots (e.g., Mon-Fri at 9:00 AM), and posts will be scheduled automatically.
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="font-medium text-foreground">📤 Masowy upload:</span>
-                  Wgraj do 100 postów naraz przez CSV. Pobierz szablon, aby zobaczyć wymagany format.
+                  <span className="font-medium text-foreground">📤 Bulk Upload:</span>
+                  Upload up to 100 posts at once via CSV. Download the template to see the required format.
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="font-medium text-foreground">🔄 Nieudane posty:</span>
-                  Jeśli post się nie opublikował, użyj przycisku Ponów, aby spróbować ponownie bez tworzenia od nowa.
+                  <span className="font-medium text-foreground">🔄 Failed Posts:</span>
+                  If a post fails to publish, use the Retry button to try again without recreating it.
                 </li>
               </ul>
             </CardContent>
