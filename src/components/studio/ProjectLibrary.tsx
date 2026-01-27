@@ -479,6 +479,7 @@ export const ProjectLibrary = () => {
         projectId={scheduleProject?.id || ''}
         projectName={scheduleProject?.name || ''}
         thumbnailUrl={scheduleProject?.thumbnail_url || scheduleProject?.result_url || undefined}
+        mediaUrl={scheduleProject?.result_url || scheduleProject?.thumbnail_url || undefined}
         onScheduled={() => setScheduleProject(null)}
       />
       <div className="flex gap-2 overflow-x-auto pb-2">
