@@ -244,45 +244,56 @@ export function SchedulePostDialog({
                 Loading accounts...
               </div>
             ) : accounts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No connected accounts. Connect accounts in the Social tab.
-              </p>
-            ) : (
-              <div className="grid gap-2">
-                {accounts.map((account) => {
-                  const Icon = platformIcons[account.platform] || Instagram;
-                  const isSelected = selectedAccountIds.includes(account.id);
-                  
-                  return (
-                    <div
-                      key={account.id}
-                      className={cn(
-                        "flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors",
-                        isSelected 
-                          ? "border-primary bg-primary/5" 
-                          : "border-border hover:bg-muted/50"
-                      )}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggleAccount(account.id);
-                      }}
-                    >
-                      <Checkbox 
-                        checked={isSelected}
-                        onCheckedChange={() => toggleAccount(account.id)}
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                      <Icon className="h-4 w-4 flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">{account.displayName || account.username}</p>
-                        <p className="text-xs text-muted-foreground capitalize">{account.platform}</p>
-                      </div>
-                      {isSelected && <Check className="h-4 w-4 text-primary flex-shrink-0" />}
+            <p className="text-sm text-muted-foreground">
+              No connected accounts. Connect accounts in the Social tab.
+            </p>
+          ) : (
+            <div className="grid gap-2">
+              {accounts
+                .filter((account) => {
+                  // Hide YouTube if media is an image (not a video)
+                  if (account.platform === 'youtube' && mediaUrl) {
+                    const lowerUrl = mediaUrl.toLowerCase();
+                    const isVideo = lowerUrl.includes('.mp4') || lowerUrl.includes('.mov') || 
+                                    lowerUrl.includes('.webm') || lowerUrl.includes('.avi');
+                    return isVideo;
+                  }
+                  return true;
+                })
+                .map((account) => {
+                const Icon = platformIcons[account.platform] || Instagram;
+                const isSelected = selectedAccountIds.includes(account.id);
+                
+                return (
+                  <div
+                    key={account.id}
+                    className={cn(
+                      "flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors",
+                      isSelected 
+                        ? "border-primary bg-primary/5" 
+                        : "border-border hover:bg-muted/50"
+                    )}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      toggleAccount(account.id);
+                    }}
+                  >
+                    <Checkbox 
+                      checked={isSelected}
+                      onCheckedChange={() => toggleAccount(account.id)}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                    <Icon className="h-4 w-4 flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm truncate">{account.displayName || account.username}</p>
+                      <p className="text-xs text-muted-foreground capitalize">{account.platform}</p>
                     </div>
-                  );
-                })}
-              </div>
+                    {isSelected && <Check className="h-4 w-4 text-primary flex-shrink-0" />}
+                  </div>
+                );
+              })}
+            </div>
             )}
           </div>
 
