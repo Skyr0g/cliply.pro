@@ -110,14 +110,11 @@ export function SchedulePostDialog({
       return;
     }
 
-    // Check if Facebook is selected and caption is empty
-    const selectedAccounts = accounts.filter(a => selectedAccountIds.includes(a.id));
-    const hasFacebook = selectedAccounts.some(a => a.platform === 'facebook');
-    
-    if (hasFacebook && !caption.trim()) {
+    // Check if caption is empty - most platforms require content
+    if (!caption.trim()) {
       toast({
         title: 'Opis jest wymagany',
-        description: 'Facebook wymaga opisu (caption) dla każdego posta',
+        description: 'Dodaj opis (caption) do swojego posta',
         variant: 'destructive',
       });
       return;
