@@ -130,14 +130,16 @@ export function SchedulePostDialog({
       }));
 
       // Call getlate-publish
+      console.log('Publishing with mediaUrl:', mediaUrl);
       const { data, error } = await supabase.functions.invoke('getlate-publish', {
         body: {
           content: caption,
-          mediaUrls: mediaUrl ? [mediaUrl] : undefined,
+          mediaUrls: mediaUrl ? [mediaUrl] : [],
           platforms,
           scheduledFor: scheduledAt ? scheduledAt.toISOString() : undefined,
         },
       });
+      console.log('Publish response:', data, error);
 
       if (error) throw error;
 
