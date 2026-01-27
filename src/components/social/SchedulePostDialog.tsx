@@ -103,8 +103,8 @@ export function SchedulePostDialog({
   const handlePublish = async () => {
     if (selectedAccountIds.length === 0) {
       toast({
-        title: 'Nie wybrano kont',
-        description: 'Wybierz przynajmniej jedno konto do publikacji',
+        title: 'No accounts selected',
+        description: 'Select at least one account to publish to',
         variant: 'destructive',
       });
       return;
@@ -113,8 +113,8 @@ export function SchedulePostDialog({
     // Check if caption is empty - most platforms require content
     if (!caption.trim()) {
       toast({
-        title: 'Opis jest wymagany',
-        description: 'Dodaj opis (caption) do swojego posta',
+        title: 'Caption is required',
+        description: 'Add a caption to your post',
         variant: 'destructive',
       });
       return;
@@ -131,8 +131,8 @@ export function SchedulePostDialog({
       
       if (!isVideo) {
         toast({
-          title: 'YouTube wymaga wideo',
-          description: 'YouTube obsługuje tylko filmy wideo, nie zdjęcia. Odznacz YouTube lub wybierz inne media.',
+          title: 'YouTube requires video',
+          description: 'YouTube only supports video files, not images. Uncheck YouTube or select different media.',
           variant: 'destructive',
         });
         return;
@@ -141,8 +141,8 @@ export function SchedulePostDialog({
 
     if (!publishNow && !date) {
       toast({
-        title: 'Brak daty',
-        description: 'Wybierz datę publikacji lub opublikuj teraz',
+        title: 'No date selected',
+        description: 'Select a publication date or publish now',
         variant: 'destructive',
       });
       return;

@@ -17,7 +17,7 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { usePublishingQueues, PublishingQueue } from '@/hooks/usePublishingQueues';
 
-const DAYS = ['Nd', 'Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface TimeSlot {
   dayOfWeek: number;
@@ -35,12 +35,12 @@ export function QueueManager() {
 
   const handleCreateQueue = async () => {
     if (!newQueueName.trim()) {
-      toast({ title: 'Błąd', description: 'Nazwa kolejki jest wymagana', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Queue name is required', variant: 'destructive' });
       return;
     }
 
     if (selectedDays.length === 0) {
-      toast({ title: 'Błąd', description: 'Wybierz przynajmniej jeden dzień', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Select at least one day', variant: 'destructive' });
       return;
     }
 
@@ -54,13 +54,13 @@ export function QueueManager() {
       }));
 
       await createQueue(newQueueName, timeSlots);
-      toast({ title: 'Sukces', description: 'Kolejka została utworzona' });
+      toast({ title: 'Success', description: 'Queue has been created' });
       setShowCreateDialog(false);
       setNewQueueName('');
       setSelectedDays([1, 2, 3, 4, 5]);
       setSelectedTime('09:00');
     } catch (err) {
-      toast({ title: 'Błąd', description: 'Nie udało się utworzyć kolejki', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to create queue', variant: 'destructive' });
     } finally {
       setIsCreating(false);
     }
@@ -69,18 +69,18 @@ export function QueueManager() {
   const handleToggleActive = async (queue: PublishingQueue) => {
     try {
       await updateQueue(queue.id, { is_active: !queue.is_active });
-      toast({ title: queue.is_active ? 'Kolejka wstrzymana' : 'Kolejka aktywowana' });
+      toast({ title: queue.is_active ? 'Queue paused' : 'Queue activated' });
     } catch (err) {
-      toast({ title: 'Błąd', description: 'Nie udało się zaktualizować kolejki', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to update queue', variant: 'destructive' });
     }
   };
 
   const handleDelete = async (queueId: string) => {
     try {
       await deleteQueue(queueId);
-      toast({ title: 'Kolejka usunięta' });
+      toast({ title: 'Queue deleted' });
     } catch (err) {
-      toast({ title: 'Błąd', description: 'Nie udało się usunąć kolejki', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to delete queue', variant: 'destructive' });
     }
   };
 
@@ -89,17 +89,17 @@ export function QueueManager() {
       const nextSlot = await getNextSlot(queueId);
       if (nextSlot) {
         toast({
-          title: 'Następny slot',
-          description: nextSlot.toLocaleString('pl-PL'),
+          title: 'Next slot',
+          description: nextSlot.toLocaleString('en-US'),
         });
       }
     } catch (err) {
-      toast({ title: 'Błąd', description: 'Nie udało się pobrać następnego slotu', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to get next slot', variant: 'destructive' });
     }
   };
 
   const formatTimeSlots = (slots: TimeSlot[]) => {
-    if (!slots || slots.length === 0) return 'Brak skonfigurowanych slotów';
+    if (!slots || slots.length === 0) return 'No configured slots';
     
     const groupedByTime: Record<string, number[]> = {};
     slots.forEach(slot => {
@@ -110,7 +110,7 @@ export function QueueManager() {
 
     return Object.entries(groupedByTime).map(([time, days]) => {
       const dayNames = days.sort().map(d => DAYS[d]).join(', ');
-      return `${dayNames} o ${time}`;
+      return `${dayNames} at ${time}`;
     }).join(' | ');
   };
 
@@ -131,23 +131,23 @@ export function QueueManager() {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Calendar className="w-5 h-5" />
-              Kolejki publikacji
+              Publishing Queues
             </CardTitle>
             <CardDescription>
-              Automatyczne sloty czasowe dla postów. Ustaw np. Pon-Pt o 9:00, a posty będą planowane automatycznie według kolejki.
+              Automatic time slots for posts. Set e.g. Mon-Fri at 9:00 AM, and posts will be scheduled automatically.
             </CardDescription>
           </div>
           <Button size="sm" onClick={() => setShowCreateDialog(true)}>
             <Plus className="w-4 h-4 mr-2" />
-            Nowa kolejka
+            New Queue
           </Button>
         </CardHeader>
         <CardContent>
           {queues.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p className="font-medium">Brak kolejek</p>
-              <p className="text-sm">Utwórz kolejkę, aby automatycznie planować posty</p>
+              <p className="font-medium">No queues</p>
+              <p className="text-sm">Create a queue to automatically schedule posts</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -160,7 +160,7 @@ export function QueueManager() {
                     <div className="flex items-center gap-2">
                       <p className="font-medium">{queue.name}</p>
                       <Badge variant={queue.is_active ? 'default' : 'secondary'}>
-                        {queue.is_active ? 'Aktywna' : 'Wstrzymana'}
+                        {queue.is_active ? 'Active' : 'Paused'}
                       </Badge>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1">
@@ -172,7 +172,7 @@ export function QueueManager() {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleShowNextSlot(queue.id)}
-                      title="Pokaż następny slot"
+                      title="Show next slot"
                     >
                       <Clock className="w-4 h-4" />
                     </Button>
@@ -206,24 +206,24 @@ export function QueueManager() {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Utwórz kolejkę publikacji</DialogTitle>
+            <DialogTitle>Create Publishing Queue</DialogTitle>
             <DialogDescription>
-              Ustaw automatyczne sloty czasowe dla swoich postów
+              Set automatic time slots for your posts
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Nazwa kolejki</Label>
+              <Label>Queue Name</Label>
               <Input
-                placeholder="np. Codzienne posty, Treści weekendowe"
+                placeholder="e.g., Daily Posts, Weekend Content"
                 value={newQueueName}
                 onChange={(e) => setNewQueueName(e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Dni</Label>
+              <Label>Days</Label>
               <div className="flex flex-wrap gap-2">
                 {DAYS.map((day, index) => (
                   <div key={day} className="flex items-center gap-2">
@@ -245,7 +245,7 @@ export function QueueManager() {
             </div>
 
             <div className="space-y-2">
-              <Label>Godzina</Label>
+              <Label>Time</Label>
               <Input
                 type="time"
                 value={selectedTime}
@@ -257,10 +257,10 @@ export function QueueManager() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-              Anuluj
+              Cancel
             </Button>
             <Button onClick={handleCreateQueue} disabled={isCreating}>
-              {isCreating ? 'Tworzenie...' : 'Utwórz kolejkę'}
+              {isCreating ? 'Creating...' : 'Create Queue'}
             </Button>
           </DialogFooter>
         </DialogContent>
