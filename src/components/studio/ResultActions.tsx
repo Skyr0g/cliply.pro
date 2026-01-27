@@ -255,6 +255,7 @@ export const ResultActions = ({
           projectId={projectId}
           projectName={projectName || 'Projekt'}
           thumbnailUrl={thumbnailUrl || resultUrl}
+          mediaUrl={resultUrl}
           onScheduled={() => {
             toast.success('Post zaplanowany!');
           }}
