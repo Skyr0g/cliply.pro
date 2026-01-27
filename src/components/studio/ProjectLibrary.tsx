@@ -365,25 +365,6 @@ export const ProjectLibrary = () => {
           </div>
 
           <div className="flex flex-wrap gap-2 pt-4">
-            <Button
-              variant="outline"
-              onClick={() => previewProject && downloadProject(previewProject)}
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Download
-            </Button>
-            
-            <Button
-              variant="outline"
-              onClick={() => {
-                setScheduleProject(previewProject);
-                setPreviewProject(null);
-              }}
-            >
-              <Clock className="w-4 h-4 mr-2" />
-              Zaplanuj
-            </Button>
-            
             {previewProject?.content_type === 'video' && (
               <Button
                 variant="outline"
@@ -391,66 +372,70 @@ export const ProjectLibrary = () => {
                   setPreviewProject(null);
                   previewProject && openEditor(previewProject.id);
                 }}
-                className="flex-1"
               >
                 <Pencil className="w-4 h-4 mr-2" />
                 Edytuj
               </Button>
             )}
             
+            {/* Download dropdown with size options */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button className="flex-1 bg-gradient-to-r from-primary to-accent">
+                <Button variant="outline">
                   {processingFormat ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Processing...
+                      Przetwarzanie...
                     </>
                   ) : (
                     <>
-                      <Share2 className="w-4 h-4 mr-2" />
-                      Share
+                      <Download className="w-4 h-4 mr-2" />
+                      Download
                     </>
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuContent align="end" className="w-72 bg-popover">
                 <DropdownMenuLabel className="text-xs text-muted-foreground">
-                  File will be resized to selected format
+                  Rozmiar oryginału
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  onClick={() => previewProject && downloadProject(previewProject)} 
+                  className="cursor-pointer"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  <span className="flex-1">Oryginalny rozmiar</span>
+                </DropdownMenuItem>
                 
-                <DropdownMenuLabel className="flex items-center gap-2 text-sm">
-                  <Instagram className="w-4 h-4" />
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  Formaty Social Media
+                </DropdownMenuLabel>
+                
+                {/* Instagram options */}
+                <DropdownMenuLabel className="flex items-center gap-2 text-sm font-medium">
+                  <Instagram className="w-4 h-4 text-primary" />
                   Instagram
                 </DropdownMenuLabel>
                 <DropdownMenuItem
                   onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[0])}
                   className="cursor-pointer pl-8"
                 >
-                  <span className="flex-1">Post</span>
+                  <span className="flex-1">Post (kwadrat)</span>
                   <span className="text-xs text-muted-foreground">1080×1080</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[1])}
                   className="cursor-pointer pl-8"
                 >
-                  <span className="flex-1">Story</span>
+                  <span className="flex-1">Story / Reel</span>
                   <span className="text-xs text-muted-foreground">1080×1920</span>
                 </DropdownMenuItem>
-                {previewProject?.content_type === 'video' && (
-                  <DropdownMenuItem
-                    onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[2])}
-                    className="cursor-pointer pl-8"
-                  >
-                    <span className="flex-1">Reel</span>
-                    <span className="text-xs text-muted-foreground">1080×1920</span>
-                  </DropdownMenuItem>
-                )}
                 
                 <DropdownMenuSeparator />
                 
-                <DropdownMenuLabel className="flex items-center gap-2 text-sm">
+                {/* TikTok options */}
+                <DropdownMenuLabel className="flex items-center gap-2 text-sm font-medium">
                   <Music2 className="w-4 h-4" />
                   TikTok
                 </DropdownMenuLabel>
@@ -458,11 +443,23 @@ export const ProjectLibrary = () => {
                   onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[3])}
                   className="cursor-pointer pl-8"
                 >
-                  <span className="flex-1">Video</span>
+                  <span className="flex-1">Pion (9:16)</span>
                   <span className="text-xs text-muted-foreground">1080×1920</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Share button - opens scheduling dialog */}
+            <Button
+              className="flex-1 bg-gradient-to-r from-primary to-accent hover:opacity-90"
+              onClick={() => {
+                setScheduleProject(previewProject);
+                setPreviewProject(null);
+              }}
+            >
+              <Share2 className="w-4 h-4 mr-2" />
+              Share
+            </Button>
           </div>
 
           <div className="text-sm text-muted-foreground pt-2">
