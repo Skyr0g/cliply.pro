@@ -120,6 +120,25 @@ export function SchedulePostDialog({
       return;
     }
 
+    // Check if YouTube is selected with non-video content
+    const selectedAccounts = accounts.filter(a => selectedAccountIds.includes(a.id));
+    const hasYouTube = selectedAccounts.some(a => a.platform === 'youtube');
+    
+    if (hasYouTube && mediaUrl) {
+      const lowerUrl = mediaUrl.toLowerCase();
+      const isVideo = lowerUrl.includes('.mp4') || lowerUrl.includes('.mov') || 
+                      lowerUrl.includes('.webm') || lowerUrl.includes('.avi');
+      
+      if (!isVideo) {
+        toast({
+          title: 'YouTube wymaga wideo',
+          description: 'YouTube obsługuje tylko filmy wideo, nie zdjęcia. Odznacz YouTube lub wybierz inne media.',
+          variant: 'destructive',
+        });
+        return;
+      }
+    }
+
     if (!publishNow && !date) {
       toast({
         title: 'Brak daty',
