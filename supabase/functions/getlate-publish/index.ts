@@ -92,9 +92,16 @@ Deno.serve(async (req) => {
       })),
     };
 
-    // Add media items if provided
+    // Add media items if provided - detect type from URL extension
     if (mediaUrls && mediaUrls.length > 0) {
-      getlatePayload.mediaItems = mediaUrls.map(url => ({ url }));
+      getlatePayload.mediaItems = mediaUrls.map(url => {
+        const lowerUrl = url.toLowerCase();
+        let type = "image"; // default
+        if (lowerUrl.includes(".mp4") || lowerUrl.includes(".mov") || lowerUrl.includes(".webm") || lowerUrl.includes(".avi")) {
+          type = "video";
+        }
+        return { url, type };
+      });
     }
 
     // Schedule or publish now
