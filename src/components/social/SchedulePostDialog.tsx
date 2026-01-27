@@ -65,16 +65,29 @@ export function SchedulePostDialog({
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [caption, setCaption] = useState('');
   const [date, setDate] = useState<Date>();
-  const [time, setTime] = useState('12:00');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [publishNow, setPublishNow] = useState(false);
+
+  // Get default time as current time + 1 hour, rounded to nearest 15 minutes
+  const getDefaultTime = () => {
+    const now = new Date();
+    now.setHours(now.getHours() + 1);
+    const minutes = Math.ceil(now.getMinutes() / 15) * 15;
+    now.setMinutes(minutes % 60);
+    if (minutes >= 60) now.setHours(now.getHours() + 1);
+    const hours = now.getHours().toString().padStart(2, '0');
+    const mins = now.getMinutes().toString().padStart(2, '0');
+    return `${hours}:${mins}`;
+  };
+
+  const [time, setTime] = useState(getDefaultTime);
 
   useEffect(() => {
     if (!open) {
       setSelectedAccountIds([]);
       setCaption('');
       setDate(undefined);
-      setTime('12:00');
+      setTime(getDefaultTime());
       setPublishNow(false);
     }
   }, [open]);
@@ -290,8 +303,15 @@ export function SchedulePostDialog({
                       mode="single"
                       selected={date}
                       onSelect={setDate}
-                      disabled={(date) => date < new Date()}
+                      disabled={(d) => {
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const compareDate = new Date(d);
+                        compareDate.setHours(0, 0, 0, 0);
+                        return compareDate < today;
+                      }}
                       initialFocus
+                      className="pointer-events-auto"
                     />
                   </PopoverContent>
                 </Popover>
