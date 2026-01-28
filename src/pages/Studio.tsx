@@ -3,15 +3,17 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Sparkles, LogOut, Wand2, FolderOpen, Share2 } from 'lucide-react';
+import { Sparkles, LogOut, Wand2, FolderOpen, Share2, Calendar } from 'lucide-react';
 import { StudioCreator } from '@/components/studio/StudioCreator';
 import { ProjectLibrary } from '@/components/studio/ProjectLibrary';
 import { CreditsDisplay } from '@/components/studio/CreditsDisplay';
 import { SocialDashboard } from '@/components/social/SocialDashboard';
+import { ScheduledPosts } from '@/components/social/ScheduledPosts';
+import { QueueManager } from '@/components/social/QueueManager';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-type Tab = 'create' | 'library' | 'social';
+type Tab = 'create' | 'library' | 'schedule' | 'social';
 
 const Studio = () => {
   const { user, loading, signOut } = useAuth();
@@ -33,6 +35,8 @@ const Studio = () => {
 
     if (tab === 'social') {
       setActiveTab('social');
+    } else if (tab === 'schedule') {
+      setActiveTab('schedule');
     }
 
     if (connected) {
@@ -130,6 +134,18 @@ const Studio = () => {
               Library
             </button>
             <button
+              onClick={() => setActiveTab('schedule')}
+              className={cn(
+                'px-6 py-4 font-medium text-sm flex items-center gap-2 border-b-2 transition-colors',
+                activeTab === 'schedule'
+                  ? 'border-primary text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Calendar className="w-4 h-4" />
+              Schedule
+            </button>
+            <button
               onClick={() => setActiveTab('social')}
               className={cn(
                 'px-6 py-4 font-medium text-sm flex items-center gap-2 border-b-2 transition-colors',
@@ -157,6 +173,20 @@ const Studio = () => {
             <StudioCreator onGenerationStarted={() => setActiveTab('library')} />
           )}
           {activeTab === 'library' && <ProjectLibrary />}
+          {activeTab === 'schedule' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold mb-2">Schedule</h2>
+                <p className="text-muted-foreground">
+                  Manage your scheduled posts and publishing queues
+                </p>
+              </div>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <ScheduledPosts />
+                <QueueManager />
+              </div>
+            </div>
+          )}
           {activeTab === 'social' && <SocialDashboard />}
         </motion.div>
       </main>

@@ -1,12 +1,10 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SocialAccounts } from './SocialAccounts';
-import { ScheduledPosts } from './ScheduledPosts';
 import { PostStatistics } from './PostStatistics';
-import { QueueManager } from './QueueManager';
 import { BulkUploader } from './BulkUploader';
 import { FollowerStatsPanel } from './FollowerStatsPanel';
-import { Users, Calendar, BarChart3, Settings2, Upload, Clock, TrendingUp } from 'lucide-react';
+import { Users, BarChart3, Settings2, Upload, Clock, TrendingUp } from 'lucide-react';
 
 export function SocialDashboard() {
   return (
@@ -19,14 +17,10 @@ export function SocialDashboard() {
       </div>
 
       <Tabs defaultValue="accounts" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
           <TabsTrigger value="accounts" className="gap-2">
             <Users className="w-4 h-4 hidden sm:block" />
             Accounts
-          </TabsTrigger>
-          <TabsTrigger value="scheduling" className="gap-2">
-            <Calendar className="w-4 h-4 hidden sm:block" />
-            Schedule
           </TabsTrigger>
           <TabsTrigger value="analytics" className="gap-2">
             <BarChart3 className="w-4 h-4 hidden sm:block" />
@@ -40,13 +34,6 @@ export function SocialDashboard() {
 
         <TabsContent value="accounts" className="space-y-6 mt-6">
           <SocialAccounts />
-        </TabsContent>
-
-        <TabsContent value="scheduling" className="space-y-6 mt-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <ScheduledPosts />
-            <QueueManager />
-          </div>
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6 mt-6">
