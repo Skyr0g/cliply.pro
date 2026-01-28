@@ -71,6 +71,20 @@ Deno.serve(async (req) => {
 
     if (!response.ok) {
       console.error("Getlate follower stats error:", responseText);
+      
+      // Check if this is an "add-on required" error
+      try {
+        const errorData = JSON.parse(responseText);
+        if (errorData.requiresAddon || errorData.error?.includes("add-on") || errorData.message?.includes("add-on")) {
+          return new Response(
+            JSON.stringify({ requiresAddon: true, stats: [] }),
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      } catch {
+        // Not JSON, continue with standard error
+      }
+      
       return new Response(
         JSON.stringify({ error: "Failed to fetch follower stats", details: responseText }),
         { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
