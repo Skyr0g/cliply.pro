@@ -4,7 +4,7 @@ import { SocialAccounts } from './SocialAccounts';
 import { PostStatistics } from './PostStatistics';
 import { BulkUploader } from './BulkUploader';
 import { FollowerStatsPanel } from './FollowerStatsPanel';
-import { Users, BarChart3, Settings2, Upload, Clock, TrendingUp } from 'lucide-react';
+import { Clock, Users, BarChart3, Settings2, Upload, TrendingUp } from 'lucide-react';
 
 export function SocialDashboard() {
   return (
