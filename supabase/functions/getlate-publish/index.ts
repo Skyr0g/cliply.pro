@@ -141,10 +141,50 @@ Deno.serve(async (req) => {
     const result = JSON.parse(responseText);
     console.log("Post published successfully:", result);
 
+    // Save scheduled posts to local database for each platform
+    const getlatePostId = result.post?._id || result._id || result.id || result.postId;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    
+    if (serviceRoleKey) {
+      const adminClient = createClient(supabaseUrl!, serviceRoleKey);
+      
+      for (const platformInfo of platforms) {
+        // Look up the social account to get the proper UUID
+        const { data: socialAccount } = await adminClient
+          .from("social_accounts")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("id", platformInfo.accountId)
+          .maybeSingle();
+        
+        if (socialAccount) {
+          const scheduledAt = scheduledFor || new Date().toISOString();
+          const status = scheduledFor ? "scheduled" : "publishing";
+          
+          const { error: insertError } = await adminClient
+            .from("scheduled_posts")
+            .insert({
+              user_id: userId,
+              social_account_id: socialAccount.id,
+              scheduled_at: scheduledAt,
+              status: status,
+              caption: content || "",
+              getlate_post_id: getlatePostId,
+            });
+          
+          if (insertError) {
+            console.error("Error saving scheduled post:", insertError);
+          } else {
+            console.log("Saved scheduled post for platform:", platformInfo.platform);
+          }
+        }
+      }
+    }
+
     return new Response(
       JSON.stringify({ 
         success: true, 
-        postId: result.id || result.postId,
+        postId: getlatePostId,
         data: result 
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
