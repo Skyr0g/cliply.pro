@@ -81,10 +81,42 @@ Deno.serve(async (req) => {
 
     console.log("Publishing to platforms:", platforms.map(p => p.platform).join(", "));
 
+    // Look up Getlate IDs from local social_accounts if we have UUIDs
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const adminClient = serviceRoleKey 
+      ? createClient(supabaseUrl!, serviceRoleKey)
+      : null;
+
+    // For each platform, resolve the accountId to a Getlate ID if needed
+    const resolvedPlatforms = [];
+    for (const p of platforms) {
+      let getlateAccountId = p.accountId;
+      
+      // If accountId looks like a UUID, look up the Getlate ID
+      if (adminClient && p.accountId.includes("-") && p.accountId.length === 36) {
+        const { data: account } = await adminClient
+          .from("social_accounts")
+          .select("platform_user_id")
+          .eq("id", p.accountId)
+          .maybeSingle();
+        
+        if (account?.platform_user_id) {
+          getlateAccountId = account.platform_user_id;
+          console.log("Resolved UUID to Getlate ID:", p.accountId, "->", getlateAccountId);
+        }
+      }
+      
+      resolvedPlatforms.push({
+        platform: p.platform,
+        accountId: getlateAccountId,
+        localAccountId: p.accountId, // Keep original for local DB
+      });
+    }
+
     // Build Getlate API request
     const getlatePayload: Record<string, unknown> = {
       content: content || "",
-      platforms: platforms.map(p => ({
+      platforms: resolvedPlatforms.map(p => ({
         platform: p.platform,
         accountId: p.accountId,
         ...(contentType === "story" && { contentType: "story" }),
@@ -143,21 +175,26 @@ Deno.serve(async (req) => {
 
     // Save scheduled posts to local database for each platform
     const getlatePostId = result.post?._id || result._id || result.id || result.postId;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     
-    if (serviceRoleKey) {
-      const adminClient = createClient(supabaseUrl!, serviceRoleKey);
-      
-      for (const platformInfo of platforms) {
-        // Look up the social account to get the proper UUID
-        const { data: socialAccount } = await adminClient
-          .from("social_accounts")
-          .select("id")
-          .eq("user_id", userId)
-          .eq("id", platformInfo.accountId)
-          .maybeSingle();
+    if (adminClient) {
+      for (const platformInfo of resolvedPlatforms) {
+        // Use localAccountId (which might be UUID or Getlate ID)
+        let socialAccountId = platformInfo.localAccountId;
         
-        if (socialAccount) {
+        // If it's a UUID, use it directly
+        // If not, look up by platform_user_id
+        if (!socialAccountId.includes("-") || socialAccountId.length !== 36) {
+          const { data: account } = await adminClient
+            .from("social_accounts")
+            .select("id")
+            .eq("user_id", userId)
+            .eq("platform_user_id", platformInfo.accountId)
+            .maybeSingle();
+          
+          socialAccountId = account?.id;
+        }
+        
+        if (socialAccountId) {
           const scheduledAt = scheduledFor || new Date().toISOString();
           const status = scheduledFor ? "scheduled" : "publishing";
           
@@ -165,7 +202,7 @@ Deno.serve(async (req) => {
             .from("scheduled_posts")
             .insert({
               user_id: userId,
-              social_account_id: socialAccount.id,
+              social_account_id: socialAccountId,
               scheduled_at: scheduledAt,
               status: status,
               caption: content || "",
@@ -177,6 +214,8 @@ Deno.serve(async (req) => {
           } else {
             console.log("Saved scheduled post for platform:", platformInfo.platform);
           }
+        } else {
+          console.error("Could not find social_account_id for platform:", platformInfo.platform);
         }
       }
     }

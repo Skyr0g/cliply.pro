@@ -13,6 +13,7 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const getlateApiKey = Deno.env.get("GETLATE_API_KEY");
 
     if (!getlateApiKey) {
@@ -147,16 +148,91 @@ Deno.serve(async (req) => {
     console.log("Found accounts:", Array.isArray(accounts) ? accounts.length : 0);
     console.log("Accounts data:", JSON.stringify(accounts).substring(0, 500));
 
-    // Transform accounts to a standard format
-    const transformedAccounts = (Array.isArray(accounts) ? accounts : []).map((acc: any) => ({
-      id: acc._id || acc.id,
-      platform: acc.platform?.toLowerCase() || 'unknown',
-      username: acc.username || acc.displayName || acc.name,
-      displayName: acc.displayName || acc.username,
-      profilePictureUrl: acc.profilePictureUrl || acc.profileUrl || acc.avatar,
-      isActive: acc.isActive !== false,
-      profileId: acc.profileId?._id || acc.profileId?.id || acc.profileId,
-    }));
+    // Create admin client for upserting social_accounts
+    const adminClient = serviceRoleKey 
+      ? createClient(supabaseUrl!, serviceRoleKey)
+      : null;
+
+    // Transform accounts and sync to local database
+    const transformedAccounts = [];
+    
+    for (const acc of (Array.isArray(accounts) ? accounts : [])) {
+      const getlateId = acc._id || acc.id;
+      const platform = acc.platform?.toLowerCase() || 'unknown';
+      const username = acc.username || acc.displayName || acc.name || getlateId;
+      const displayName = acc.displayName || acc.username;
+      const profilePictureUrl = acc.profilePictureUrl || acc.profileUrl || acc.avatar;
+      
+      // Sync to local social_accounts table using getlate ID as platform_user_id
+      if (adminClient && getlateId) {
+        // Check if account exists
+        const { data: existingAccount } = await adminClient
+          .from("social_accounts")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("platform_user_id", getlateId)
+          .maybeSingle();
+        
+        let localId = existingAccount?.id;
+        
+        if (!localId) {
+          // Insert new account - need to map platform to valid enum
+          const validPlatforms = ['instagram', 'tiktok', 'facebook'];
+          const platformEnum = validPlatforms.includes(platform) ? platform : 'instagram';
+          
+          const { data: newAccount, error: insertError } = await adminClient
+            .from("social_accounts")
+            .insert({
+              user_id: userId,
+              platform: platformEnum,
+              platform_user_id: getlateId,
+              platform_username: username,
+              profile_picture_url: profilePictureUrl,
+            })
+            .select("id")
+            .single();
+          
+          if (insertError) {
+            console.error("Error syncing account to local DB:", insertError);
+          } else {
+            localId = newAccount?.id;
+            console.log("Synced new account to local DB:", localId);
+          }
+        } else {
+          // Update existing account
+          await adminClient
+            .from("social_accounts")
+            .update({
+              platform_username: username,
+              profile_picture_url: profilePictureUrl,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", localId);
+        }
+        
+        transformedAccounts.push({
+          id: localId || getlateId, // Use local UUID if available
+          getlateId: getlateId, // Keep Getlate ID for API calls
+          platform: platform,
+          username: username,
+          displayName: displayName,
+          profilePictureUrl: profilePictureUrl,
+          isActive: acc.isActive !== false,
+          profileId: acc.profileId?._id || acc.profileId?.id || acc.profileId,
+        });
+      } else {
+        transformedAccounts.push({
+          id: getlateId,
+          getlateId: getlateId,
+          platform: platform,
+          username: username,
+          displayName: displayName,
+          profilePictureUrl: profilePictureUrl,
+          isActive: acc.isActive !== false,
+          profileId: acc.profileId?._id || acc.profileId?.id || acc.profileId,
+        });
+      }
+    }
 
     return new Response(
       JSON.stringify({ accounts: transformedAccounts }),
