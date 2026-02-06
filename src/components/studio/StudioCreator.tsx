@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageUpload } from './ImageUpload';
+import { TextFileUpload } from './TextFileUpload';
 import { StyleSelector } from './StyleSelector';
 import { ResultActions } from './ResultActions';
 import { FolderSelector } from './FolderSelector';
@@ -517,6 +518,22 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               onScriptGenerated={(script) => setPrompt(script)}
               disabled={generating}
             />
+          )}
+
+          {/* Text file upload - only for article-to-video */}
+          {contentType === 'video' && videoCategory === 'article-to-video' && (
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                Upload article file
+              </label>
+              <TextFileUpload
+                onTextExtracted={(text) => setPrompt(text)}
+                disabled={generating}
+              />
+              <p className="text-xs text-muted-foreground mt-2">
+                Upload a text file to extract content, or type/paste your article below
+              </p>
+            </div>
           )}
 
           {/* Prompt/Script input */}
