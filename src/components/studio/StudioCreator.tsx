@@ -80,16 +80,17 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const [videoProvider, setVideoProvider] = useState<VideoProvider>('runway');
   const [activeProvider, setActiveProvider] = useState<VideoProvider>('runway');
   const [showMagicEraser, setShowMagicEraser] = useState(false);
-  const [videoDuration, setVideoDuration] = useState(10);
+  const [videoDuration, setVideoDuration] = useState(5);
 
   // Estimate script duration based on word count (~150 words per minute for narration)
+  // Clamped to max 10s since providers only support 5-10 second clips
   const estimatedScriptDuration = useMemo(() => {
     if (videoCategory !== 'script-to-video' || !prompt.trim()) return null;
     const wordCount = prompt.trim().split(/\s+/).length;
     const wordsPerMinute = 150;
     const seconds = Math.ceil((wordCount / wordsPerMinute) * 60);
-    // Clamp between 5 and 180 seconds
-    return Math.max(5, Math.min(180, seconds));
+    // Clamp between 5 and 10 seconds (provider max)
+    return Math.max(5, Math.min(10, seconds));
   }, [videoCategory, prompt]);
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
@@ -610,7 +611,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               value={videoDuration}
               onChange={setVideoDuration}
               disabled={generating}
-              maxDuration={180}
+              maxDuration={10}
             />
           )}
 
