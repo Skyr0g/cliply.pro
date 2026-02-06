@@ -2,8 +2,9 @@ import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { FileText, X, Upload, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import mammoth from 'mammoth';
 
-const ACCEPTED_EXTENSIONS = ['.txt', '.md', '.csv', '.json', '.xml', '.html', '.rtf'];
+const ACCEPTED_EXTENSIONS = ['.txt', '.md', '.csv', '.json', '.xml', '.html', '.rtf', '.docx'];
 const ACCEPTED_MIME_TYPES = [
   'text/plain',
   'text/markdown',
@@ -14,6 +15,7 @@ const ACCEPTED_MIME_TYPES = [
   'text/html',
   'application/rtf',
   'text/rtf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
@@ -41,7 +43,7 @@ export const TextFileUpload = ({ onTextExtracted, disabled }: TextFileUploadProp
     if (!file) return;
 
     if (!isAcceptedFile(file)) {
-      toast.error('Unsupported file type. Use TXT, MD, CSV, JSON, XML, or HTML.');
+      toast.error('Unsupported file type. Use TXT, MD, CSV, JSON, XML, HTML, or DOCX.');
       return;
     }
 
@@ -52,31 +54,43 @@ export const TextFileUpload = ({ onTextExtracted, disabled }: TextFileUploadProp
 
     setLoading(true);
     try {
-      const text = await file.text();
-
-      if (!text.trim()) {
-        toast.error('File is empty');
-        return;
-      }
-
-      // Clean up JSON or structured content into readable text
-      let extracted = text;
       const ext = file.name.split('.').pop()?.toLowerCase();
+      let extracted = '';
 
-      if (ext === 'json') {
-        try {
-          const parsed = JSON.parse(text);
-          extracted = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
-        } catch {
-          // Use raw text if JSON parsing fails
+      if (ext === 'docx') {
+        // Parse DOCX using mammoth
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        extracted = result.value;
+      } else {
+        const text = await file.text();
+
+        if (!text.trim()) {
+          toast.error('File is empty');
+          return;
+        }
+
+        extracted = text;
+
+        if (ext === 'json') {
+          try {
+            const parsed = JSON.parse(text);
+            extracted = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
+          } catch {
+            // Use raw text if JSON parsing fails
+          }
+        }
+
+        if (ext === 'html' || ext === 'xml') {
+          const div = document.createElement('div');
+          div.innerHTML = extracted;
+          extracted = div.textContent || div.innerText || extracted;
         }
       }
 
-      if (ext === 'html' || ext === 'xml') {
-        // Strip tags for a cleaner text extraction
-        const div = document.createElement('div');
-        div.innerHTML = extracted;
-        extracted = div.textContent || div.innerText || extracted;
+      if (!extracted.trim()) {
+        toast.error('File is empty');
+        return;
       }
 
       // Truncate very long texts with a warning
@@ -142,7 +156,7 @@ export const TextFileUpload = ({ onTextExtracted, disabled }: TextFileUploadProp
               </div>
               <div className="text-center">
                 <p className="font-medium text-sm">Upload article file</p>
-                <p className="text-xs text-muted-foreground">TXT, MD, CSV, JSON, HTML up to 5MB</p>
+                <p className="text-xs text-muted-foreground">TXT, MD, CSV, JSON, HTML, DOCX up to 5MB</p>
               </div>
             </>
           )}
