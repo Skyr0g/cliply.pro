@@ -775,6 +775,136 @@ export type Database = {
         }
         Relationships: []
       }
+      video_compositions: {
+        Row: {
+          audio_url: string | null
+          caption_config: Json | null
+          created_at: string
+          error_message: string | null
+          final_video_url: string | null
+          id: string
+          metadata: Json | null
+          project_id: string | null
+          script: string
+          shotstack_render_id: string | null
+          status: string
+          title: string
+          total_duration: number
+          updated_at: string
+          user_id: string
+          voice_id: string | null
+        }
+        Insert: {
+          audio_url?: string | null
+          caption_config?: Json | null
+          created_at?: string
+          error_message?: string | null
+          final_video_url?: string | null
+          id?: string
+          metadata?: Json | null
+          project_id?: string | null
+          script: string
+          shotstack_render_id?: string | null
+          status?: string
+          title: string
+          total_duration?: number
+          updated_at?: string
+          user_id: string
+          voice_id?: string | null
+        }
+        Update: {
+          audio_url?: string | null
+          caption_config?: Json | null
+          created_at?: string
+          error_message?: string | null
+          final_video_url?: string | null
+          id?: string
+          metadata?: Json | null
+          project_id?: string | null
+          script?: string
+          shotstack_render_id?: string | null
+          status?: string
+          title?: string
+          total_duration?: number
+          updated_at?: string
+          user_id?: string
+          voice_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_compositions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      video_segments: {
+        Row: {
+          ai_provider: string | null
+          ai_task_id: string | null
+          composition_id: string
+          created_at: string
+          duration: number
+          id: string
+          media_query: string | null
+          media_type: string
+          media_url: string | null
+          metadata: Json | null
+          segment_index: number
+          status: string
+          text: string
+          thumbnail_url: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_provider?: string | null
+          ai_task_id?: string | null
+          composition_id: string
+          created_at?: string
+          duration?: number
+          id?: string
+          media_query?: string | null
+          media_type?: string
+          media_url?: string | null
+          metadata?: Json | null
+          segment_index: number
+          status?: string
+          text: string
+          thumbnail_url?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_provider?: string | null
+          ai_task_id?: string | null
+          composition_id?: string
+          created_at?: string
+          duration?: number
+          id?: string
+          media_query?: string | null
+          media_type?: string
+          media_url?: string | null
+          metadata?: Json | null
+          segment_index?: number
+          status?: string
+          text?: string
+          thumbnail_url?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_segments_composition_id_fkey"
+            columns: ["composition_id"]
+            isOneToOne: false
+            referencedRelation: "video_compositions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       social_accounts_safe: {
