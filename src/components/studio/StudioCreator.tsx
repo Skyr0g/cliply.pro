@@ -565,7 +565,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
             )}
           </div>
 
-          {/* Source image upload (optional) */}
+          {/* Source image upload (optional) - hidden for article-to-video */}
+          {!(contentType === 'video' && videoCategory === 'article-to-video') && (
           <div>
             <label className="text-sm font-medium mb-2 block">
               Source image (optional)
@@ -581,6 +582,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                 : 'Upload an image to be animated'}
             </p>
           </div>
+          )}
 
           {/* Style selector */}
           <div>
