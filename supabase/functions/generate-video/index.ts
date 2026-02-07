@@ -139,8 +139,8 @@ async function generateWithLuma(prompt: string, sourceImageUrl?: string, duratio
     throw new Error('LUMA_API_KEY is not configured');
   }
 
-  // Luma supports "5s" or "10s" duration
-  const lumaDuration = duration && duration >= 10 ? "10s" : "5s";
+  // Luma ray-2 supports "5s" or "9s" duration
+  const lumaDuration = duration && duration >= 9 ? "9s" : "5s";
 
   const lumaPayload: Record<string, unknown> = {
     prompt: prompt,
