@@ -217,8 +217,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
 
   const generateVideo = async () => {
     // Determine if this should use hybrid composition (long video with stock footage)
-    const isComposition = videoCategory === 'script-to-video' && 
-      (estimatedScriptDuration ? estimatedScriptDuration > 10 : videoDuration > 10);
+    const effectiveDuration = estimatedScriptDuration || videoDuration;
+    const isComposition = effectiveDuration > 10;
 
     if (isComposition) {
       return generateComposition();
@@ -379,6 +379,9 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           title: prompt.slice(0, 50),
           voiceId: narrationConfig.voiceId,
           captionConfig: narrationConfig.captionConfig,
+          sourceImageUrl: sourceImage || undefined,
+          videoCategory,
+          duration: estimatedScriptDuration || videoDuration,
         },
       });
 
@@ -665,10 +668,10 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           {/* Video Duration Selector - for video only */}
           {contentType === 'video' && (
             <VideoDurationSelector
-              value={videoCategory === 'script-to-video' && estimatedScriptDuration ? estimatedScriptDuration : videoDuration}
+              value={estimatedScriptDuration || videoDuration}
               onChange={setVideoDuration}
               disabled={generating}
-              maxDuration={videoCategory === 'script-to-video' ? 180 : 10}
+              maxDuration={180}
               scriptBasedDuration={videoCategory === 'script-to-video' ? estimatedScriptDuration : null}
             />
           )}
