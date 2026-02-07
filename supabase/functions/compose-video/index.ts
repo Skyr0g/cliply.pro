@@ -12,6 +12,9 @@ interface ComposeVideoRequest {
   voiceId?: string;
   captionConfig?: Record<string, unknown>;
   userMediaUrls?: string[];
+  duration?: number;
+  videoCategory?: string;
+  sourceImageUrl?: string;
 }
 
 interface ScriptSegment {
@@ -142,14 +145,71 @@ async function generateTTS(
   }
 }
 
-// Use AI to split script into segments with visual search queries
-async function splitScriptIntoSegments(script: string): Promise<ScriptSegment[]> {
+// Expand a short prompt into a full narration script for the target duration
+async function expandPromptToScript(prompt: string, targetDuration: number): Promise<string> {
   const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
   if (!LOVABLE_API_KEY) {
     throw new Error('LOVABLE_API_KEY is not configured');
   }
 
+  // ~150 words per minute → calculate target word count
+  const targetWords = Math.ceil((targetDuration / 60) * 150);
+
+  const systemPrompt = `You are a professional video script writer. Given a short video concept/prompt, expand it into a detailed narration script suitable for a ${targetDuration}-second video.
+
+Rules:
+- Write approximately ${targetWords} words (for ~${targetDuration} seconds of narration at 150 words/min)
+- Write in a cinematic, engaging narration style
+- Break into natural paragraphs representing visual scenes
+- Each scene should describe a distinct visual moment
+- Keep the same language as the input prompt
+- Return ONLY the narration script text, no formatting or metadata`;
+
+  const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'google/gemini-2.5-flash',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: `Expand this concept into a ${targetDuration}-second narration script (~${targetWords} words):\n\n${prompt}` },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    console.error('[AI] Script expansion failed:', response.status);
+    throw new Error('Failed to expand prompt into script');
+  }
+
+  const data = await response.json();
+  const expandedScript = data.choices?.[0]?.message?.content?.trim() || '';
+
+  if (!expandedScript) {
+    throw new Error('AI returned empty script');
+  }
+
+  console.log(`[compose-video] Expanded prompt (${prompt.length} chars) to script (${expandedScript.length} chars, ~${expandedScript.split(/\s+/).length} words)`);
+  return expandedScript;
+}
+
+// Use AI to split script into segments with visual search queries
+async function splitScriptIntoSegments(script: string, targetDuration: number): Promise<ScriptSegment[]> {
+  const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+  if (!LOVABLE_API_KEY) {
+    throw new Error('LOVABLE_API_KEY is not configured');
+  }
+
+  // Calculate expected segment count (aim for 5-8s per segment)
+  const idealSegmentDuration = 6;
+  const expectedSegments = Math.max(2, Math.ceil(targetDuration / idealSegmentDuration));
+
   const systemPrompt = `You are a video production assistant. Your job is to split a narration script into visual segments for a stock footage video.
+
+The target total duration is ${targetDuration} seconds. You should create approximately ${expectedSegments} segments.
 
 For each segment:
 - "text": The narration text for this segment
@@ -157,15 +217,17 @@ For each segment:
 - "duration": Estimated narration duration in seconds (based on ~150 words/minute)
 
 Rules:
-- Each segment should be 3-8 seconds long
+- Each segment should be 4-8 seconds long
+- The sum of all segment durations MUST be approximately ${targetDuration} seconds (within ±5 seconds)
 - Split at natural sentence boundaries
 - Make search queries visually descriptive and specific
+- If the script is shorter than needed, extend segment durations to fill the target time
 - Return valid JSON array only, no markdown
 
 Example output:
 [
-  {"text": "The sun rises over the calm ocean.", "searchQuery": "sunrise ocean calm waves", "duration": 4},
-  {"text": "Birds fly across the golden sky.", "searchQuery": "birds flying golden sky sunset", "duration": 3}
+  {"text": "The sun rises over the calm ocean.", "searchQuery": "sunrise ocean calm waves", "duration": 6},
+  {"text": "Birds fly across the golden sky.", "searchQuery": "birds flying golden sky sunset", "duration": 5}
 ]`;
 
   const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -178,7 +240,7 @@ Example output:
       model: 'google/gemini-2.5-flash',
       messages: [
         { role: 'system', content: systemPrompt },
-        { role: 'user', content: `Split this script into visual segments:\n\n${script}` },
+        { role: 'user', content: `Split this script into ~${expectedSegments} visual segments totaling ~${targetDuration} seconds:\n\n${script}` },
       ],
     }),
   });
@@ -206,12 +268,32 @@ Example output:
       throw new Error('No segments parsed');
     }
 
-    // Sanitize and clamp durations
-    return segments.map(seg => ({
+    // Sanitize durations
+    const parsedSegments = segments.map(seg => ({
       text: typeof seg.text === 'string' ? seg.text.slice(0, 500) : '',
       searchQuery: typeof seg.searchQuery === 'string' ? seg.searchQuery.slice(0, 200) : 'nature landscape',
-      duration: typeof seg.duration === 'number' ? Math.max(3, Math.min(10, seg.duration)) : 5,
+      duration: typeof seg.duration === 'number' ? Math.max(3, Math.min(15, seg.duration)) : 5,
     })).filter(seg => seg.text.length > 0);
+
+    // Adjust durations to match target
+    const currentTotal = parsedSegments.reduce((sum, s) => sum + s.duration, 0);
+    if (currentTotal > 0 && Math.abs(currentTotal - targetDuration) > 3) {
+      const ratio = targetDuration / currentTotal;
+      parsedSegments.forEach(seg => {
+        seg.duration = Math.max(3, Math.min(15, Math.round(seg.duration * ratio)));
+      });
+      
+      // Fix rounding errors by adjusting the last segment
+      const adjustedTotal = parsedSegments.reduce((sum, s) => sum + s.duration, 0);
+      const diff = targetDuration - adjustedTotal;
+      if (parsedSegments.length > 0) {
+        parsedSegments[parsedSegments.length - 1].duration = Math.max(3,
+          parsedSegments[parsedSegments.length - 1].duration + diff
+        );
+      }
+    }
+
+    return parsedSegments;
   } catch (parseErr) {
     console.error('[AI] JSON parse error:', parseErr, 'Content:', jsonMatch[0]);
     throw new Error('Failed to parse script segments JSON');
@@ -270,6 +352,8 @@ serve(async (req) => {
     const title = typeof body.title === 'string' ? body.title.trim().slice(0, 100) : script.slice(0, 50);
     const voiceId = typeof body.voiceId === 'string' ? body.voiceId.slice(0, 50) : 'EXAVITQu4vr4xnSDxMaL';
     const captionConfig = body.captionConfig || {};
+    const requestedDuration = typeof body.duration === 'number' ? Math.max(10, Math.min(180, body.duration)) : 60;
+    const videoCategory = typeof body.videoCategory === 'string' ? body.videoCategory : 'script-to-video';
 
     if (!script) {
       return new Response(
@@ -283,10 +367,23 @@ serve(async (req) => {
       throw new Error('PEXELS_API_KEY is not configured');
     }
 
-    // Credit cost for composition (based on estimated duration)
+    // Determine if the script needs expanding (short prompts vs full scripts)
     const wordCount = script.split(/\s+/).length;
-    const estimatedDuration = Math.ceil((wordCount / 150) * 60);
-    const creditCost = Math.max(20, Math.ceil(estimatedDuration / 10) * 5); // 5 credits per 10s, min 20
+    const estimatedScriptDuration = Math.ceil((wordCount / 150) * 60);
+    const needsExpansion = videoCategory !== 'script-to-video' || estimatedScriptDuration < requestedDuration * 0.5;
+
+    let fullScript = script;
+    if (needsExpansion) {
+      console.log(`[compose-video] Script too short (~${estimatedScriptDuration}s) for ${requestedDuration}s video. Expanding...`);
+      fullScript = await expandPromptToScript(script, requestedDuration);
+    }
+
+    // Recalculate after potential expansion
+    const finalWordCount = fullScript.split(/\s+/).length;
+    const estimatedDuration = Math.ceil((finalWordCount / 150) * 60);
+
+    // Credit cost for composition
+    const creditCost = Math.max(20, Math.ceil(requestedDuration / 10) * 5); // 5 credits per 10s, min 20
 
     // Reserve credits
     console.log(`[compose-video] Reserving ${creditCost} credits, duration ~${estimatedDuration}s`);
@@ -327,13 +424,13 @@ serve(async (req) => {
     console.log(`[compose-video] Credits reserved: ${reservationId}`);
 
     // Step 1: Split script into segments using AI
-    console.log('[compose-video] Step 1: Splitting script into segments...');
-    const segments = await splitScriptIntoSegments(script);
-    console.log(`[compose-video] Got ${segments.length} segments`);
+    console.log(`[compose-video] Step 1: Splitting script into ${requestedDuration}s segments...`);
+    const segments = await splitScriptIntoSegments(fullScript, requestedDuration);
+    console.log(`[compose-video] Got ${segments.length} segments, total ~${segments.reduce((s, seg) => s + seg.duration, 0)}s`);
 
     // Step 2: Generate TTS audio
     console.log('[compose-video] Step 2: Generating TTS audio...');
-    const audioUrl = await generateTTS(script, voiceId, supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, userId);
+    const audioUrl = await generateTTS(fullScript, voiceId, supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, userId);
     console.log('[compose-video] Audio URL:', audioUrl ? 'generated' : 'failed');
 
     // Step 3: Search Pexels for each segment (parallel)
@@ -346,14 +443,14 @@ serve(async (req) => {
     const totalDuration = segments.reduce((sum, seg) => sum + seg.duration, 0);
 
     // Step 5: Create composition in database
-    console.log('[compose-video] Step 4: Creating composition in database...');
+    console.log('[compose-video] Step 5: Creating composition in database...');
     
     const { data: composition, error: compError } = await supabase
       .from('video_compositions')
       .insert({
         user_id: userId,
         title,
-        script,
+        script: fullScript,
         voice_id: voiceId,
         audio_url: audioUrl,
         total_duration: totalDuration,
@@ -362,8 +459,11 @@ serve(async (req) => {
         metadata: {
           reservationId,
           estimatedDuration,
+          requestedDuration,
           creditCost,
           segmentCount: segments.length,
+          videoCategory,
+          originalPrompt: needsExpansion ? script : undefined,
         },
       })
       .select('id')
