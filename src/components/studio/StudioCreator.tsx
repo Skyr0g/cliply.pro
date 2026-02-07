@@ -89,8 +89,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
     const wordCount = prompt.trim().split(/\s+/).length;
     const wordsPerMinute = 150;
     const seconds = Math.ceil((wordCount / wordsPerMinute) * 60);
-    // Clamp between 5 and 10 seconds (provider max)
-    return Math.max(5, Math.min(10, seconds));
+    return Math.max(5, Math.min(180, seconds));
   }, [videoCategory, prompt]);
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
@@ -611,7 +610,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               value={videoDuration}
               onChange={setVideoDuration}
               disabled={generating}
-              maxDuration={10}
+              maxDuration={180}
             />
           )}
 

@@ -28,7 +28,7 @@ export const VideoDurationSelector = ({
     return `${secs}s`;
   };
 
-  const presets = [5, 10].filter(p => p <= maxDuration);
+  const presets = [5, 10, 30, 60, 120, 180].filter(p => p <= maxDuration);
 
   return (
     <div className={cn("space-y-3", className)}>
