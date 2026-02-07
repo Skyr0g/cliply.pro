@@ -216,6 +216,14 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   };
 
   const generateVideo = async () => {
+    // Determine if this should use hybrid composition (long video with stock footage)
+    const isComposition = videoCategory === 'script-to-video' && 
+      (estimatedScriptDuration ? estimatedScriptDuration > 10 : videoDuration > 10);
+
+    if (isComposition) {
+      return generateComposition();
+    }
+
     // Check credits first
     const hasCredits = await checkCredits(videoProvider as CreditProvider);
     if (!hasCredits) return;
@@ -294,11 +302,10 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           }
         } catch (ttsError) {
           console.error('TTS error:', ttsError);
-          // Continue without audio - don't block video generation
         }
       }
 
-      // Start video generation
+      // Start video generation (short clip, single provider)
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
         body: {
           prompt,
@@ -351,6 +358,57 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       console.error('Generation error:', err);
       setError(err.message || 'Failed to start video generation');
       toast.error(err.message || 'Generation error');
+      setGenerating(false);
+    }
+  };
+
+  // Hybrid composition for long videos (>10s) using stock footage + Shotstack
+  const generateComposition = async () => {
+    setGenerating(true);
+    setError(null);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Not authenticated');
+
+      toast.info('Tworzenie kompozycji wideo ze stock footage...');
+
+      const { data, error: fnError } = await supabase.functions.invoke('compose-video', {
+        body: {
+          script: prompt,
+          title: prompt.slice(0, 50),
+          voiceId: narrationConfig.voiceId,
+          captionConfig: narrationConfig.captionConfig,
+        },
+      });
+
+      if (fnError) throw fnError;
+      if (data.error) throw new Error(data.error);
+
+      const compositionId = data.compositionId;
+      toast.success(`Kompozycja utworzona (${data.segmentCount} segmentów). Rozpoczynam renderowanie...`);
+
+      // Trigger Shotstack render
+      const { data: renderData, error: renderError } = await supabase.functions.invoke('shotstack-render', {
+        body: { compositionId },
+      });
+
+      if (renderError) throw renderError;
+      if (renderData.error) throw new Error(renderData.error);
+
+      toast.success('Renderowanie wideo rozpoczęte! Sprawdź bibliotekę projektów.');
+
+      // Reset form
+      setPrompt('');
+      setSourceImage(null);
+      setGenerating(false);
+
+      // Redirect to library
+      onGenerationStarted?.();
+    } catch (err: any) {
+      console.error('Composition error:', err);
+      setError(err.message || 'Failed to create composition');
+      toast.error(err.message || 'Composition error');
       setGenerating(false);
     }
   };
@@ -604,13 +662,14 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
             />
           )}
 
-          {/* Video Duration Selector - for video only, except script-to-video */}
-          {contentType === 'video' && videoCategory !== 'script-to-video' && (
+          {/* Video Duration Selector - for video only */}
+          {contentType === 'video' && (
             <VideoDurationSelector
-              value={videoDuration}
+              value={videoCategory === 'script-to-video' && estimatedScriptDuration ? estimatedScriptDuration : videoDuration}
               onChange={setVideoDuration}
               disabled={generating}
-              maxDuration={180}
+              maxDuration={videoCategory === 'script-to-video' ? 180 : 10}
+              scriptBasedDuration={videoCategory === 'script-to-video' ? estimatedScriptDuration : null}
             />
           )}
 
