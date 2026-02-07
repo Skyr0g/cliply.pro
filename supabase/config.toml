@@ -77,3 +77,15 @@ verify_jwt = false
 
 [functions.admin-cleanup-reservations]
 verify_jwt = false
+
+[functions.pexels-search]
+verify_jwt = false
+
+[functions.compose-video]
+verify_jwt = false
+
+[functions.shotstack-render]
+verify_jwt = false
+
+[functions.check-composition-status]
+verify_jwt = false

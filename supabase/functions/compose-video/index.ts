@@ -1,0 +1,457 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4?target=deno";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-idempotency-key',
+};
+
+interface ComposeVideoRequest {
+  script: string;
+  title?: string;
+  voiceId?: string;
+  captionConfig?: Record<string, unknown>;
+  userMediaUrls?: string[];
+}
+
+interface ScriptSegment {
+  text: string;
+  searchQuery: string;
+  duration: number;
+}
+
+// Search Pexels for stock video matching a query
+async function searchPexels(query: string, apiKey: string): Promise<{ url: string; duration: number; thumbnail: string } | null> {
+  try {
+    const params = new URLSearchParams({
+      query,
+      per_page: '3',
+      orientation: 'landscape',
+    });
+
+    const response = await fetch(`https://api.pexels.com/videos/search?${params}`, {
+      headers: { 'Authorization': apiKey },
+    });
+
+    if (!response.ok) {
+      console.error(`[Pexels] Search failed for "${query}":`, response.status);
+      return null;
+    }
+
+    const data = await response.json();
+    const videos = data.videos || [];
+
+    if (videos.length === 0) {
+      console.log(`[Pexels] No results for "${query}"`);
+      return null;
+    }
+
+    // Pick the first video, select HD mp4 file
+    const video = videos[0];
+    const hdFile = video.video_files
+      ?.filter((f: { file_type: string }) => f.file_type === 'video/mp4')
+      ?.sort((a: { width: number }, b: { width: number }) => {
+        const aDiff = Math.abs(a.width - 1920);
+        const bDiff = Math.abs(b.width - 1920);
+        return aDiff - bDiff;
+      })?.[0];
+
+    return {
+      url: hdFile?.link || video.video_files?.[0]?.link,
+      duration: video.duration || 5,
+      thumbnail: video.image || '',
+    };
+  } catch (err) {
+    console.error(`[Pexels] Error searching for "${query}":`, err);
+    return null;
+  }
+}
+
+// Generate TTS audio using ElevenLabs
+async function generateTTS(
+  text: string,
+  voiceId: string,
+  supabaseUrl: string,
+  supabaseKey: string,
+  userId: string
+): Promise<string | null> {
+  try {
+    const ELEVENLABS_API_KEY = Deno.env.get('ELEVENLABS_API_KEY');
+    if (!ELEVENLABS_API_KEY) {
+      console.error('[TTS] ELEVENLABS_API_KEY not configured');
+      return null;
+    }
+
+    console.log('[TTS] Generating audio...');
+    
+    const response = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
+      {
+        method: 'POST',
+        headers: {
+          'xi-api-key': ELEVENLABS_API_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          text,
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: {
+            stability: 0.5,
+            similarity_boost: 0.75,
+            style: 0.5,
+            use_speaker_boost: true,
+          },
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      console.error('[TTS] ElevenLabs error:', response.status);
+      return null;
+    }
+
+    const audioBuffer = await response.arrayBuffer();
+    console.log(`[TTS] Audio generated: ${audioBuffer.byteLength} bytes`);
+
+    // Upload to Supabase storage using service role
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    const audioFileName = `narration-${userId}-${Date.now()}.mp3`;
+    const { error: uploadError } = await adminClient.storage
+      .from('generated-content')
+      .upload(audioFileName, audioBuffer, {
+        contentType: 'audio/mpeg',
+        upsert: false,
+      });
+
+    if (uploadError) {
+      console.error('[TTS] Upload error:', uploadError);
+      return null;
+    }
+
+    const { data: urlData } = adminClient.storage
+      .from('generated-content')
+      .getPublicUrl(audioFileName);
+
+    console.log('[TTS] Audio uploaded:', urlData.publicUrl);
+    return urlData.publicUrl;
+  } catch (err) {
+    console.error('[TTS] Error:', err);
+    return null;
+  }
+}
+
+// Use AI to split script into segments with visual search queries
+async function splitScriptIntoSegments(script: string): Promise<ScriptSegment[]> {
+  const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+  if (!LOVABLE_API_KEY) {
+    throw new Error('LOVABLE_API_KEY is not configured');
+  }
+
+  const systemPrompt = `You are a video production assistant. Your job is to split a narration script into visual segments for a stock footage video.
+
+For each segment:
+- "text": The narration text for this segment
+- "searchQuery": 2-4 English keywords to search for matching stock footage on Pexels (always in English, even if script is in another language)
+- "duration": Estimated narration duration in seconds (based on ~150 words/minute)
+
+Rules:
+- Each segment should be 3-8 seconds long
+- Split at natural sentence boundaries
+- Make search queries visually descriptive and specific
+- Return valid JSON array only, no markdown
+
+Example output:
+[
+  {"text": "The sun rises over the calm ocean.", "searchQuery": "sunrise ocean calm waves", "duration": 4},
+  {"text": "Birds fly across the golden sky.", "searchQuery": "birds flying golden sky sunset", "duration": 3}
+]`;
+
+  const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'google/gemini-2.5-flash',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: `Split this script into visual segments:\n\n${script}` },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    console.error('[AI] Script splitting failed:', response.status);
+    throw new Error('Failed to split script into segments');
+  }
+
+  const data = await response.json();
+  const content = data.choices?.[0]?.message?.content || '';
+
+  // Extract JSON from response (handle markdown code blocks)
+  const jsonMatch = content.match(/\[[\s\S]*\]/);
+  if (!jsonMatch) {
+    console.error('[AI] Could not parse segments from response:', content);
+    throw new Error('Failed to parse script segments');
+  }
+
+  try {
+    const segments: ScriptSegment[] = JSON.parse(jsonMatch[0]);
+    
+    // Validate segments
+    if (!Array.isArray(segments) || segments.length === 0) {
+      throw new Error('No segments parsed');
+    }
+
+    // Sanitize and clamp durations
+    return segments.map(seg => ({
+      text: typeof seg.text === 'string' ? seg.text.slice(0, 500) : '',
+      searchQuery: typeof seg.searchQuery === 'string' ? seg.searchQuery.slice(0, 200) : 'nature landscape',
+      duration: typeof seg.duration === 'number' ? Math.max(3, Math.min(10, seg.duration)) : 5,
+    })).filter(seg => seg.text.length > 0);
+  } catch (parseErr) {
+    console.error('[AI] JSON parse error:', parseErr, 'Content:', jsonMatch[0]);
+    throw new Error('Failed to parse script segments JSON');
+  }
+}
+
+// Extract client IP from request headers
+function getClientIp(req: Request): string {
+  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+         req.headers.get('x-real-ip') || 
+         'unknown';
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const idempotencyKey = req.headers.get('x-idempotency-key') || crypto.randomUUID();
+  const clientIp = getClientIp(req);
+  let reservationId: string | null = null;
+
+  try {
+    // Authentication check
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+
+    if (claimsError || !claimsData?.claims) {
+      return new Response(
+        JSON.stringify({ error: "Invalid authentication" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const userId = claimsData.claims.sub as string;
+    console.log("[compose-video] User:", userId);
+
+    // Parse request
+    const body: ComposeVideoRequest = await req.json();
+    const script = typeof body.script === 'string' ? body.script.trim().slice(0, 5000) : '';
+    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 100) : script.slice(0, 50);
+    const voiceId = typeof body.voiceId === 'string' ? body.voiceId.slice(0, 50) : 'EXAVITQu4vr4xnSDxMaL';
+    const captionConfig = body.captionConfig || {};
+
+    if (!script) {
+      return new Response(
+        JSON.stringify({ error: 'Script is required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const PEXELS_API_KEY = Deno.env.get('PEXELS_API_KEY');
+    if (!PEXELS_API_KEY) {
+      throw new Error('PEXELS_API_KEY is not configured');
+    }
+
+    // Credit cost for composition (based on estimated duration)
+    const wordCount = script.split(/\s+/).length;
+    const estimatedDuration = Math.ceil((wordCount / 150) * 60);
+    const creditCost = Math.max(20, Math.ceil(estimatedDuration / 10) * 5); // 5 credits per 10s, min 20
+
+    // Reserve credits
+    console.log(`[compose-video] Reserving ${creditCost} credits, duration ~${estimatedDuration}s`);
+    
+    const { data: reserveResult, error: reserveError } = await supabase.rpc('reserve_credits', {
+      p_idempotency_key: idempotencyKey,
+      p_operation_type: 'composition',
+      p_provider: 'shotstack',
+      p_credits: creditCost,
+      p_client_ip: clientIp,
+    });
+
+    if (reserveError) {
+      console.error('[compose-video] Reserve error:', reserveError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to process request. Please try again.' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const reserveData = reserveResult as Array<{ success: boolean; reservation_id: string | null; message: string; balance_after: number }>;
+    
+    if (!reserveData?.[0]?.success) {
+      const message = reserveData?.[0]?.message || 'Failed to reserve credits';
+      const isRateLimit = message.includes('Rate limit') || message.includes('concurrent');
+      const isInsufficientCredits = message.includes('Insufficient');
+      
+      return new Response(
+        JSON.stringify({ error: message }),
+        { 
+          status: isRateLimit ? 429 : (isInsufficientCredits ? 402 : 400), 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      );
+    }
+
+    reservationId = reserveData[0].reservation_id;
+    console.log(`[compose-video] Credits reserved: ${reservationId}`);
+
+    // Step 1: Split script into segments using AI
+    console.log('[compose-video] Step 1: Splitting script into segments...');
+    const segments = await splitScriptIntoSegments(script);
+    console.log(`[compose-video] Got ${segments.length} segments`);
+
+    // Step 2: Generate TTS audio
+    console.log('[compose-video] Step 2: Generating TTS audio...');
+    const audioUrl = await generateTTS(script, voiceId, supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, userId);
+    console.log('[compose-video] Audio URL:', audioUrl ? 'generated' : 'failed');
+
+    // Step 3: Search Pexels for each segment (parallel)
+    console.log('[compose-video] Step 3: Searching Pexels for stock footage...');
+    const pexelsResults = await Promise.all(
+      segments.map(seg => searchPexels(seg.searchQuery, PEXELS_API_KEY))
+    );
+
+    // Step 4: Calculate total duration
+    const totalDuration = segments.reduce((sum, seg) => sum + seg.duration, 0);
+
+    // Step 5: Create composition in database
+    console.log('[compose-video] Step 4: Creating composition in database...');
+    
+    const { data: composition, error: compError } = await supabase
+      .from('video_compositions')
+      .insert({
+        user_id: userId,
+        title,
+        script,
+        voice_id: voiceId,
+        audio_url: audioUrl,
+        total_duration: totalDuration,
+        caption_config: captionConfig,
+        status: 'segments_ready',
+        metadata: {
+          reservationId,
+          estimatedDuration,
+          creditCost,
+          segmentCount: segments.length,
+        },
+      })
+      .select('id')
+      .single();
+
+    if (compError || !composition) {
+      console.error('[compose-video] DB error:', compError);
+      throw new Error('Failed to create composition');
+    }
+
+    const compositionId = composition.id;
+    console.log('[compose-video] Composition created:', compositionId);
+
+    // Step 6: Create segments in database
+    const segmentInserts = segments.map((seg, index) => {
+      const pexelsResult = pexelsResults[index];
+      return {
+        composition_id: compositionId,
+        user_id: userId,
+        segment_index: index,
+        text: seg.text,
+        duration: seg.duration,
+        media_type: pexelsResult ? 'stock' : 'stock',
+        media_query: seg.searchQuery,
+        media_url: pexelsResult?.url || null,
+        thumbnail_url: pexelsResult?.thumbnail || null,
+        status: pexelsResult?.url ? 'ready' : 'pending',
+        metadata: {
+          pexelsResult: pexelsResult ? { duration: pexelsResult.duration } : null,
+        },
+      };
+    });
+
+    const { error: segError } = await supabase
+      .from('video_segments')
+      .insert(segmentInserts);
+
+    if (segError) {
+      console.error('[compose-video] Segments DB error:', segError);
+      throw new Error('Failed to create segments');
+    }
+
+    console.log(`[compose-video] ${segmentInserts.length} segments created`);
+
+    // Check how many segments got media
+    const readyCount = segmentInserts.filter(s => s.media_url).length;
+    const totalCount = segmentInserts.length;
+
+    return new Response(
+      JSON.stringify({
+        compositionId,
+        totalDuration,
+        segmentCount: totalCount,
+        readySegments: readyCount,
+        audioUrl,
+        status: 'segments_ready',
+        message: `Composition created with ${totalCount} segments (${readyCount} with media ready)`,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: unknown) {
+    console.error('[compose-video] Error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+
+    // Refund credits on failure
+    if (reservationId) {
+      try {
+        const authHeader = req.headers.get("Authorization");
+        const supabase = createClient(
+          Deno.env.get("SUPABASE_URL")!,
+          Deno.env.get("SUPABASE_ANON_KEY")!,
+          { global: { headers: { Authorization: authHeader || '' } } }
+        );
+
+        await supabase.rpc('fail_reservation', {
+          p_reservation_id: reservationId,
+          p_error_message: errorMessage,
+        });
+        console.log('[compose-video] Credits refunded');
+      } catch (refundErr) {
+        console.error('[compose-video] Refund failed:', refundErr);
+      }
+    }
+
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
