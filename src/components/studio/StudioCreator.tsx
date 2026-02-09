@@ -18,6 +18,7 @@ import { VideoCategorySelector, VideoCategory, CategoryExample } from './VideoCa
 import { ImageCategorySelector, ImageCategory, CategoryImageExample } from './ImageCategorySelector';
 import { VideoDurationSelector } from './VideoDurationSelector';
 import { MagicEraser } from './MagicEraser';
+import { ImageTierSelector, ImageTier, IMAGE_TIER_CREDITS } from './ImageTierSelector';
 import { useCredits, CreditProvider } from '@/hooks/useCredits';
 import { PROVIDER_COSTS } from './CreditsDisplay';
 import { 
@@ -81,6 +82,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const [activeProvider, setActiveProvider] = useState<VideoProvider>('runway');
   const [showMagicEraser, setShowMagicEraser] = useState(false);
   const [videoDuration, setVideoDuration] = useState(5);
+  const [imageTier, setImageTier] = useState<ImageTier>('standard');
 
   // Estimate script duration based on word count (~150 words per minute for narration)
   // Clamped to max 10s since providers only support 5-10 second clips
@@ -93,7 +95,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   }, [videoCategory, prompt]);
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
-  const { checkCredits, deductCredits } = useCredits();
+  const { balance, checkCredits, deductCredits } = useCredits();
 
   const handleVideoExampleSelect = (example: CategoryExample) => {
     if (example.prompt) {
@@ -122,9 +124,12 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   }, []);
 
   const generateImage = async () => {
-    // Check credits first
-    const hasCredits = await checkCredits('image');
-    if (!hasCredits) return;
+    // Credits are reserved server-side based on tier, just do a local check
+    const tierCost = IMAGE_TIER_CREDITS[imageTier];
+    if (balance !== null && balance < tierCost) {
+      toast.error(`Insufficient credits. You need ${tierCost} credits but have ${balance}.`);
+      return;
+    }
 
     setGenerating(true);
     setError(null);
@@ -139,6 +144,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           prompt,
           styleModifier: selectedStyle?.prompt_modifier || null,
           sourceImageUrl: sourceImage,
+          tier: imageTier,
         },
       });
 
@@ -566,11 +572,18 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
 
           {/* Image Category Selector - for image only */}
           {contentType === 'image' && (
-            <ImageCategorySelector
-              selectedCategory={imageCategory}
-              onCategoryChange={setImageCategory}
-              onExampleSelect={handleImageExampleSelect}
-            />
+            <>
+              <ImageCategorySelector
+                selectedCategory={imageCategory}
+                onCategoryChange={setImageCategory}
+                onExampleSelect={handleImageExampleSelect}
+              />
+              <ImageTierSelector
+                value={imageTier}
+                onChange={setImageTier}
+                disabled={generating}
+              />
+            </>
           )}
 
           {/* Script Generator - only for script-to-video, above prompt */}
@@ -701,7 +714,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                 Generate {contentType === 'image' ? 'image' : 'video'}
                 <span className="ml-2 text-sm opacity-80 flex items-center gap-1">
                   <Coins className="w-3.5 h-3.5" />
-                  {contentType === 'image' ? PROVIDER_COSTS.image : PROVIDER_COSTS[videoProvider]}
+                  {contentType === 'image' ? IMAGE_TIER_CREDITS[imageTier] : PROVIDER_COSTS[videoProvider]}
                 </span>
               </>
             )}

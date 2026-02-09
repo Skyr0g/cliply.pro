@@ -15,7 +15,10 @@ export const PROVIDER_COSTS = {
   runway: 10,
   luma: 15,
   kling: 20,
-  image: 5,
+  image: 1, // Standard tier default
+  'image-standard': 1,
+  'image-advanced': 4,
+  'image-professional': 16,
 } as const;
 
 interface CreditsDisplayProps {
@@ -114,20 +117,30 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
           <TooltipContent side="bottom" className="max-w-[250px]">
             <p className="font-medium mb-2">Credit Costs</p>
             <div className="space-y-1 text-xs">
+              <p className="font-medium text-muted-foreground mb-1">Images</p>
               <div className="flex justify-between">
-                <span>Image generation</span>
-                <span className="font-mono">{PROVIDER_COSTS.image} credits</span>
+                <span>Standard</span>
+                <span className="font-mono">1 credit</span>
               </div>
               <div className="flex justify-between">
-                <span>Video (Runway)</span>
+                <span>Advanced</span>
+                <span className="font-mono">4 credits</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Professional</span>
+                <span className="font-mono">16 credits</span>
+              </div>
+              <p className="font-medium text-muted-foreground mt-2 mb-1">Videos</p>
+              <div className="flex justify-between">
+                <span>Runway</span>
                 <span className="font-mono">{PROVIDER_COSTS.runway} credits</span>
               </div>
               <div className="flex justify-between">
-                <span>Video (Luma)</span>
+                <span>Luma</span>
                 <span className="font-mono">{PROVIDER_COSTS.luma} credits</span>
               </div>
               <div className="flex justify-between">
-                <span>Video (Kling)</span>
+                <span>Kling</span>
                 <span className="font-mono">{PROVIDER_COSTS.kling} credits</span>
               </div>
             </div>
