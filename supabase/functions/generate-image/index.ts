@@ -6,7 +6,31 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-idempotency-key',
 };
 
-const IMAGE_CREDIT_COST = 5;
+// Tier credit costs
+const TIER_CREDITS: Record<string, number> = {
+  standard: 1,
+  advanced: 4,
+  professional: 16,
+};
+
+// Tier model mapping
+const TIER_MODELS: Record<string, string> = {
+  standard: 'google/gemini-2.5-flash-image-preview',
+  advanced: 'google/gemini-2.5-flash-image-preview',
+  professional: 'google/gemini-3-pro-image-preview',
+};
+
+// Enhanced system prompt for Advanced & Professional tiers
+const ENHANCED_SYSTEM_PROMPT = `You are a world-class AI image generator. Apply these principles to every image you create:
+- Professional composition following the rule of thirds
+- Cinematic lighting with natural shadows and highlights
+- Rich color grading with harmonious palette
+- High level of detail and sharp focus on the subject
+- Atmospheric depth with subtle bokeh or environmental effects
+- Clean, aesthetically pleasing framing
+Always produce the highest quality image possible.`;
+
+const ENHANCED_PROMPT_SUFFIX = ', ultra high resolution, professional photography, cinematic lighting, sharp focus, masterful composition, rich details, 8K quality';
 
 // Extract client IP from request headers
 function getClientIp(req: Request): string {
@@ -65,6 +89,15 @@ serve(async (req) => {
     const styleModifier = typeof body.styleModifier === 'string' ? body.styleModifier.slice(0, 500) : '';
     const sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
     const projectId = typeof body.projectId === 'string' ? body.projectId : null;
+    const tier = typeof body.tier === 'string' && ['standard', 'advanced', 'professional'].includes(body.tier) 
+      ? body.tier 
+      : 'standard';
+
+    const creditCost = TIER_CREDITS[tier] || 1;
+    const model = TIER_MODELS[tier] || TIER_MODELS.standard;
+    const useEnhancedPrompt = tier === 'advanced' || tier === 'professional';
+
+    console.log(`[Tier] ${tier}, credits: ${creditCost}, model: ${model}, enhanced: ${useEnhancedPrompt}`);
 
     if (!prompt || prompt.trim().length === 0) {
       return new Response(
@@ -81,13 +114,13 @@ serve(async (req) => {
     }
 
     // ATOMIC CREDIT RESERVATION with rate limiting, concurrency check, and idempotency
-    console.log(`[CostProtection] Reserving ${IMAGE_CREDIT_COST} credits for image, idempotency: ${idempotencyKey}`);
+    console.log(`[CostProtection] Reserving ${creditCost} credits for image (${tier}), idempotency: ${idempotencyKey}`);
     
     const { data: reserveResult, error: reserveError } = await supabase.rpc('reserve_credits', {
       p_idempotency_key: idempotencyKey,
       p_operation_type: 'image',
       p_provider: 'lovable',
-      p_credits: IMAGE_CREDIT_COST,
+      p_credits: creditCost,
       p_project_id: projectId,
       p_client_ip: clientIp,
     });
@@ -126,15 +159,28 @@ serve(async (req) => {
     reservationId = reserveData[0].reservation_id;
     console.log(`[CostProtection] Credits reserved successfully, reservation: ${reservationId}`);
 
-    // Combine prompt with style modifier
-    const fullPrompt = styleModifier 
+    // Combine prompt with style modifier and tier enhancements
+    let fullPrompt = styleModifier 
       ? `${prompt}, ${styleModifier}`
       : prompt;
 
-    console.log('Image generation started');
+    // Apply enhanced prompt suffix for advanced/professional tiers
+    if (useEnhancedPrompt) {
+      fullPrompt = fullPrompt + ENHANCED_PROMPT_SUFFIX;
+    }
+
+    console.log(`Image generation started (tier: ${tier}, model: ${model})`);
 
     // Build messages for the AI
     const messages: unknown[] = [];
+    
+    // Add system prompt for enhanced tiers
+    if (useEnhancedPrompt) {
+      messages.push({
+        role: "system",
+        content: ENHANCED_SYSTEM_PROMPT
+      });
+    }
     
     if (sourceImageUrl) {
       // Image editing mode
@@ -170,7 +216,7 @@ serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash-image-preview",
+          model,
           messages,
           modalities: ["image", "text"]
         }),
