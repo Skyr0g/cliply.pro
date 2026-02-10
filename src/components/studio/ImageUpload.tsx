@@ -8,25 +8,41 @@ interface ImageUploadProps {
   onUpload: (url: string) => void;
   currentImage?: string | null;
   onRemove?: () => void;
+  accept?: string;
+  label?: string;
+  sublabel?: string;
+  maxSizeMB?: number;
 }
 
-export const ImageUpload = ({ onUpload, currentImage, onRemove }: ImageUploadProps) => {
+export const ImageUpload = ({ 
+  onUpload, 
+  currentImage, 
+  onRemove, 
+  accept = 'image/*',
+  label = 'Drag file or click',
+  sublabel = 'PNG, JPG up to 10MB',
+  maxSizeMB = 10,
+}: ImageUploadProps) => {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const isMediaFile = (file: File) => {
+    return file.type.startsWith('image/') || file.type.startsWith('audio/') || file.type.startsWith('video/');
+  };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+    if (!isMediaFile(file)) {
+      toast.error('Please select a supported file');
       return;
     }
 
-    // Validate file size (max 10MB)
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('File is too large (max 10MB)');
+    // Validate file size
+    if (file.size > maxSizeMB * 1024 * 1024) {
+      toast.error(`File is too large (max ${maxSizeMB}MB)`);
       return;
     }
 
@@ -72,7 +88,7 @@ export const ImageUpload = ({ onUpload, currentImage, onRemove }: ImageUploadPro
         type="file"
         ref={fileInputRef}
         onChange={handleUpload}
-        accept="image/*"
+        accept={accept}
         className="hidden"
       />
       
@@ -107,10 +123,10 @@ export const ImageUpload = ({ onUpload, currentImage, onRemove }: ImageUploadPro
               <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
                 <Upload className="w-6 h-6 text-muted-foreground" />
               </div>
-              <div className="text-center">
-                <p className="font-medium">Drag image or click</p>
-                <p className="text-sm text-muted-foreground">PNG, JPG up to 10MB</p>
-              </div>
+               <div className="text-center">
+                <p className="font-medium">{label}</p>
+                <p className="text-sm text-muted-foreground">{sublabel}</p>
+               </div>
             </>
           )}
         </Button>
