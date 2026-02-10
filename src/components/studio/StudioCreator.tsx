@@ -643,7 +643,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           {!(contentType === 'video' && videoCategory === 'article-to-video') && (
           <div>
             <label className="text-sm font-medium mb-2 block">
-              {contentType === 'video' && videoCategory === 'music-to-video'
+              {contentType === 'video' && videoCategory === 'audio-video-to-video'
                 ? 'Source file (audio/video)'
                 : 'Source image (optional)'}
             </label>
@@ -651,7 +651,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               currentImage={sourceImage}
               onUpload={setSourceImage}
               onRemove={() => setSourceImage(null)}
-              {...(contentType === 'video' && videoCategory === 'music-to-video' ? {
+              {...(contentType === 'video' && videoCategory === 'audio-video-to-video' ? {
                 accept: 'audio/*,video/*',
                 label: 'Drag audio or video file',
                 sublabel: 'MP3, WAV, MP4, MOV up to 50MB',
@@ -661,7 +661,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
             <p className="text-xs text-muted-foreground mt-2">
               {contentType === 'image'
                 ? 'Upload an image to edit or use as inspiration'
-                : videoCategory === 'music-to-video'
+                : videoCategory === 'audio-video-to-video'
                   ? 'Upload an audio or video file as source'
                   : 'Upload an image to be animated'}
             </p>
