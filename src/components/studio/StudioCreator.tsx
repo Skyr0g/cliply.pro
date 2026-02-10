@@ -254,12 +254,17 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         ? estimatedScriptDuration 
         : videoDuration;
 
-      // Auto-switch to Luma if no source image (only Luma supports text-to-video)
+      // Auto-switch to Luma if no source image or if source is video/audio (only Luma supports these)
       let effectiveProvider = videoProvider;
-      if (!sourceImage && videoProvider !== 'luma') {
+      const videoAudioExts = ['.mp4', '.mov', '.webm', '.avi', '.mkv', '.mp3', '.wav', '.m4a', '.ogg', '.flac'];
+      const isSourceVideoOrAudio = sourceImage && videoAudioExts.some(ext => sourceImage.toLowerCase().split('?')[0].endsWith(ext));
+      
+      if ((!sourceImage || isSourceVideoOrAudio) && videoProvider !== 'luma') {
         effectiveProvider = 'luma';
         setVideoProvider('luma');
-        toast.info('Automatycznie wybrano Luma (tylko Luma obsługuje generowanie wideo bez obrazu)');
+        toast.info(isSourceVideoOrAudio 
+          ? 'Automatycznie wybrano Luma (Runway i Kling nie obsługują plików audio/wideo jako źródła)'
+          : 'Automatycznie wybrano Luma (tylko Luma obsługuje generowanie wideo bez obrazu)');
       }
 
       // Generate TTS audio for script-to-video

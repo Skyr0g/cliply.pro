@@ -295,6 +295,18 @@ serve(async (req) => {
     // Runway and Kling require source image, Luma supports text-to-video
     const hasValidSourceImage = sourceImageUrl && sourceImageUrl.startsWith('http');
     
+    // Check if source file is a video/audio (not an image) - these can't be used as promptImage for Runway/Kling
+    const videoAudioExtensions = ['.mp4', '.mov', '.webm', '.avi', '.mkv', '.mp3', '.wav', '.m4a', '.ogg', '.flac'];
+    const sourceUrlLower = sourceImageUrl.toLowerCase().split('?')[0]; // strip query params
+    const isVideoOrAudio = videoAudioExtensions.some(ext => sourceUrlLower.endsWith(ext));
+    
+    if (isVideoOrAudio && (provider === 'runway' || provider === 'kling')) {
+      return new Response(
+        JSON.stringify({ error: 'Runway and Kling only accept images as source. Use Luma (Advanced) for audio/video source files, or upload an image instead.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (!hasValidSourceImage && (provider === 'runway' || provider === 'kling')) {
       return new Response(
         JSON.stringify({ error: 'Source image is required for Runway and Kling. Use Luma for text-to-video.' }),
