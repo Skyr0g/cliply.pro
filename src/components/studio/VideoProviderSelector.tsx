@@ -13,39 +13,39 @@ export type VideoProvider = 'runway' | 'luma' | 'kling';
 interface ProviderOption {
   id: VideoProvider;
   name: string;
+  tierName: string;
   description: string;
   icon: React.ReactNode;
   badge?: string;
-  speed: 'Fast' | 'Medium' | 'Slow';
-  quality: 'Good' | 'Great' | 'Best';
+  credits: number;
 }
 
 const providers: ProviderOption[] = [
   {
     id: 'runway',
-    name: 'Runway',
+    name: 'Standard',
+    tierName: 'Standard',
     description: 'Fast & reliable, great for quick iterations',
     icon: <Zap className="w-5 h-5" />,
     badge: 'Default',
-    speed: 'Fast',
-    quality: 'Great',
+    credits: 10,
   },
   {
     id: 'luma',
-    name: 'Luma',
+    name: 'Advanced',
+    tierName: 'Advanced',
     description: 'Cinematic quality, realistic camera movements',
     icon: <Sparkles className="w-5 h-5" />,
-    speed: 'Medium',
-    quality: 'Best',
+    credits: 15,
   },
   {
     id: 'kling',
-    name: 'Kling',
+    name: 'Professional',
+    tierName: 'Professional',
     description: 'Ultra-realistic results, best for portraits',
     icon: <Star className="w-5 h-5" />,
     badge: 'Premium',
-    speed: 'Slow',
-    quality: 'Best',
+    credits: 20,
   },
 ];
 
@@ -104,9 +104,8 @@ export const VideoProviderSelector = ({
                 <p className="text-xs text-muted-foreground mt-1">
                   {provider.description}
                 </p>
-                <div className="flex gap-3 mt-2 text-xs">
-                  <span>Speed: {provider.speed}</span>
-                  <span>Quality: {provider.quality}</span>
+                <div className="mt-2 text-xs">
+                  <span>{provider.credits} credits per video</span>
                 </div>
               </TooltipContent>
             </Tooltip>

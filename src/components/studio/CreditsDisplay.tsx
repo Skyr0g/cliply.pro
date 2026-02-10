@@ -132,15 +132,15 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
               </div>
               <p className="font-medium text-muted-foreground mt-2 mb-1">Videos</p>
               <div className="flex justify-between">
-                <span>Runway</span>
+                <span>Standard</span>
                 <span className="font-mono">{PROVIDER_COSTS.runway} credits</span>
               </div>
               <div className="flex justify-between">
-                <span>Luma</span>
+                <span>Advanced</span>
                 <span className="font-mono">{PROVIDER_COSTS.luma} credits</span>
               </div>
               <div className="flex justify-between">
-                <span>Kling</span>
+                <span>Professional</span>
                 <span className="font-mono">{PROVIDER_COSTS.kling} credits</span>
               </div>
             </div>
