@@ -402,6 +402,28 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       const compositionId = data.compositionId;
       toast.success(`Kompozycja utworzona (${data.segmentCount} segmentów). Rozpoczynam renderowanie...`);
 
+      // Create project entry so it appears in the library
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const compositionMetadata = JSON.parse(JSON.stringify({
+          compositionId,
+          provider: 'shotstack',
+          videoCategory,
+        }));
+
+        await supabase
+          .from('projects')
+          .insert([{
+            user_id: user.id,
+            name: prompt.slice(0, 50),
+            prompt,
+            content_type: 'video' as const,
+            status: 'processing' as const,
+            source_image_url: sourceImage,
+            metadata: compositionMetadata,
+          }]);
+      }
+
       // Trigger Shotstack render
       const { data: renderData, error: renderError } = await supabase.functions.invoke('shotstack-render', {
         body: { compositionId },
