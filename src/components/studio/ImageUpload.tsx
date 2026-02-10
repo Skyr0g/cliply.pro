@@ -12,6 +12,7 @@ interface ImageUploadProps {
   label?: string;
   sublabel?: string;
   maxSizeMB?: number;
+  successMessage?: string;
 }
 
 export const ImageUpload = ({ 
@@ -22,6 +23,7 @@ export const ImageUpload = ({
   label = 'Drag file or click',
   sublabel = 'PNG, JPG up to 10MB',
   maxSizeMB = 10,
+  successMessage = 'Image uploaded',
 }: ImageUploadProps) => {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -70,7 +72,7 @@ export const ImageUpload = ({
       }
 
       onUpload(signedUrlData.signedUrl);
-      toast.success('Image uploaded');
+      toast.success(successMessage || 'Image uploaded');
     } catch (error) {
       console.error('Upload error:', error);
       toast.error('Failed to upload image');

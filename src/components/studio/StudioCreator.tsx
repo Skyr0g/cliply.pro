@@ -656,6 +656,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                 label: 'Drag audio or video file',
                 sublabel: 'MP3, WAV, MP4, MOV up to 50MB',
                 maxSizeMB: 50,
+                successMessage: 'File uploaded',
               } : {})}
             />
             <p className="text-xs text-muted-foreground mt-2">
