@@ -652,9 +652,9 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               onUpload={setSourceImage}
               onRemove={() => setSourceImage(null)}
               {...(contentType === 'video' && videoCategory === 'music-to-video' ? {
-                accept: 'image/*,audio/*,video/*',
-                label: 'Drag image, audio or video',
-                sublabel: 'PNG, JPG, MP3, WAV, MP4, MOV up to 50MB',
+                accept: 'audio/*,video/*',
+                label: 'Drag audio or video file',
+                sublabel: 'MP3, WAV, MP4, MOV up to 50MB',
                 maxSizeMB: 50,
               } : {})}
             />
@@ -662,7 +662,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               {contentType === 'image'
                 ? 'Upload an image to edit or use as inspiration'
                 : videoCategory === 'music-to-video'
-                  ? 'Upload an image, audio or video file as source'
+                  ? 'Upload an audio or video file as source'
                   : 'Upload an image to be animated'}
             </p>
           </div>
