@@ -186,7 +186,7 @@ async function generateWithLuma(prompt: string, sourceImageUrl?: string, duratio
   return { taskId: data.id, status: data.state };
 }
 
-// Kling AI
+// Kling AI - v2 Master (upgraded from v1 for better motion quality)
 async function generateWithKling(prompt: string, sourceImageUrl: string, duration: number): Promise<{ taskId: string; status: string }> {
   const KLING_API_KEY = Deno.env.get('KLING_API_KEY');
   if (!KLING_API_KEY) {
@@ -196,15 +196,15 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   // Kling supports 5s or 10s only
   const klingDuration = duration <= 5 ? "5" : "10";
 
-  const klingPayload = {
+  const klingPayload: Record<string, unknown> = {
+    model_name: "kling-v2-master",
     prompt: prompt,
-    image_url: sourceImageUrl,
+    image: sourceImageUrl,
     duration: klingDuration,
-    aspect_ratio: "16:9",
-    mode: "std"
+    mode: "std",
   };
 
-  console.log("[Kling] Sending payload:", JSON.stringify(klingPayload));
+  console.log("[Kling v2-master] Sending payload:", JSON.stringify(klingPayload));
 
   const response = await fetchWithRetry(
     "https://api.klingai.com/v1/videos/image2video",
@@ -226,7 +226,7 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   }
 
   const data = await response.json();
-  console.log("[Kling] Response:", JSON.stringify(data));
+  console.log("[Kling v2-master] Response:", JSON.stringify(data));
   return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
 }
 
