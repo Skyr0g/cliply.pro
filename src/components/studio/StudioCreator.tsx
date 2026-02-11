@@ -261,7 +261,10 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       const videoAudioExts = ['.mp4', '.mov', '.webm', '.avi', '.mkv', '.mp3', '.wav', '.m4a', '.ogg', '.flac'];
       const isSourceVideoOrAudio = sourceImage && videoAudioExts.some(ext => sourceImage.toLowerCase().split('?')[0].endsWith(ext));
       
-      if ((!sourceImage || isSourceVideoOrAudio) && videoProvider !== 'luma') {
+      // Check if we have ANY source image (single or from multi-image array)
+      const hasAnySourceImage = !!(sourceImage || (sourceImages && sourceImages.length > 0));
+      
+      if ((!hasAnySourceImage || isSourceVideoOrAudio) && videoProvider !== 'luma') {
         effectiveProvider = 'luma';
         setVideoProvider('luma');
         toast.info(isSourceVideoOrAudio 
