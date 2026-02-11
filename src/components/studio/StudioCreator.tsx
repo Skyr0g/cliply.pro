@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageUpload } from './ImageUpload';
+import { MultiImageUpload } from './MultiImageUpload';
 import { TextFileUpload } from './TextFileUpload';
 import { StyleSelector } from './StyleSelector';
 import { ResultActions } from './ResultActions';
@@ -59,6 +60,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const [imageCategory, setImageCategory] = useState<ImageCategory | null>(null);
   const [prompt, setPrompt] = useState('');
   const [sourceImage, setSourceImage] = useState<string | null>(null);
+  const [sourceImages, setSourceImages] = useState<string[]>([]);
   const [selectedStyle, setSelectedStyle] = useState<Style | null>(null);
   const [generating, setGenerating] = useState(false);
   const [result, setResult] = useState<GenerationResult | null>(null);
@@ -321,7 +323,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         body: {
           prompt,
           styleModifier: selectedStyle?.prompt_modifier || null,
-          sourceImageUrl: sourceImage,
+          sourceImageUrl: sourceImages.length > 0 ? sourceImages[0] : sourceImage,
+          sourceImageUrls: sourceImages.length > 0 ? sourceImages : (sourceImage ? [sourceImage] : []),
           duration: durationToUse,
           provider: effectiveProvider,
         },
@@ -361,6 +364,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       // Reset form
       setPrompt('');
       setSourceImage(null);
+      setSourceImages([]);
       setGenerating(false);
       
       // Redirect to library
@@ -390,7 +394,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
           title: prompt.slice(0, 50),
           voiceId: narrationConfig.voiceId,
           captionConfig: narrationConfig.captionConfig,
-          sourceImageUrl: sourceImage || undefined,
+          sourceImageUrl: sourceImages.length > 0 ? sourceImages[0] : (sourceImage || undefined),
+          sourceImageUrls: sourceImages.length > 0 ? sourceImages : undefined,
           videoCategory,
           duration: estimatedScriptDuration || videoDuration,
         },
@@ -437,6 +442,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       // Reset form
       setPrompt('');
       setSourceImage(null);
+      setSourceImages([]);
       setGenerating(false);
 
       // Redirect to library
@@ -666,33 +672,49 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
             )}
           </div>
 
-          {/* Source file upload (optional) - hidden for article-to-video */}
+          {/* Source file upload - varies by content type */}
           {!(contentType === 'video' && videoCategory === 'article-to-video') && (
           <div>
             <label className="text-sm font-medium mb-2 block">
               {contentType === 'video' && videoCategory === 'audio-video-to-video'
                 ? 'Source file (audio/video)'
-                : 'Source image (optional)'}
+                : contentType === 'video'
+                  ? 'Reference images (optional)'
+                  : 'Source image (optional)'}
             </label>
-            <ImageUpload
-              currentImage={sourceImage}
-              onUpload={setSourceImage}
-              onRemove={() => setSourceImage(null)}
-              {...(contentType === 'video' && videoCategory === 'audio-video-to-video' ? {
-                accept: 'audio/*,video/*',
-                label: 'Drag audio or video file',
-                sublabel: 'MP3, WAV, MP4, MOV up to 50MB',
-                maxSizeMB: 50,
-                successMessage: 'File uploaded',
-              } : {})}
-            />
-            <p className="text-xs text-muted-foreground mt-2">
-              {contentType === 'image'
-                ? 'Upload an image to edit or use as inspiration'
-                : videoCategory === 'audio-video-to-video'
-                  ? 'Upload an audio or video file as source'
-                  : 'Upload an image to be animated'}
-            </p>
+            {contentType === 'video' && videoCategory !== 'audio-video-to-video' ? (
+              <>
+                <MultiImageUpload
+                  images={sourceImages}
+                  onImagesChange={setSourceImages}
+                  maxImages={6}
+                  disabled={generating}
+                />
+                <p className="text-xs text-muted-foreground mt-2">
+                  Add up to 6 reference images. First image is used as the main source for AI generation, others provide visual context.
+                </p>
+              </>
+            ) : (
+              <>
+                <ImageUpload
+                  currentImage={sourceImage}
+                  onUpload={setSourceImage}
+                  onRemove={() => setSourceImage(null)}
+                  {...(contentType === 'video' && videoCategory === 'audio-video-to-video' ? {
+                    accept: 'audio/*,video/*',
+                    label: 'Drag audio or video file',
+                    sublabel: 'MP3, WAV, MP4, MOV up to 50MB',
+                    maxSizeMB: 50,
+                    successMessage: 'File uploaded',
+                  } : {})}
+                />
+                <p className="text-xs text-muted-foreground mt-2">
+                  {contentType === 'image'
+                    ? 'Upload an image to edit or use as inspiration'
+                    : 'Upload an audio or video file as source'}
+                </p>
+              </>
+            )}
           </div>
           )}
 
