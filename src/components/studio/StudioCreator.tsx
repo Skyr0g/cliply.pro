@@ -232,7 +232,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       return generateComposition();
     }
 
-    // Check credits first
+    // Check credits first (local check only - edge function handles atomic reservation)
     const hasCredits = await checkCredits(videoProvider as CreditProvider);
     if (!hasCredits) return;
 
@@ -240,13 +240,6 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
     setError(null);
 
     try {
-      // Deduct credits before generation
-      const deducted = await deductCredits(videoProvider as CreditProvider);
-      if (!deducted) {
-        setGenerating(false);
-        return;
-      }
-
       // Get current user
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
