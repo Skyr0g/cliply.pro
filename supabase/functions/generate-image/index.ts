@@ -13,14 +13,27 @@ const TIER_CREDITS: Record<string, number> = {
   professional: 16,
 };
 
-// Tier model mapping
+// Tier model mapping (for Gemini)
 const TIER_MODELS: Record<string, string> = {
   standard: 'google/gemini-2.5-flash-image-preview',
   advanced: 'google/gemini-2.5-flash-image-preview',
   professional: 'google/gemini-3-pro-image-preview',
 };
 
-// Enhanced system prompt for Advanced & Professional tiers
+type ImageProvider = 'seedream' | 'gemini' | 'flux';
+
+// Provider routing per tier:
+// Standard: Seedream (cheapest) → Flux → Gemini
+// Advanced/Professional: Gemini (enhanced prompts) → Flux → Seedream
+const TIER_PROVIDER_CHAIN: Record<string, ImageProvider[]> = {
+  standard: ['seedream', 'flux', 'gemini'],
+  advanced: ['gemini', 'flux', 'seedream'],
+  professional: ['gemini', 'flux', 'seedream'],
+};
+
+// For image editing (sourceImageUrl), only Gemini supports it
+const EDITING_PROVIDER_CHAIN: ImageProvider[] = ['gemini'];
+
 const ENHANCED_SYSTEM_PROMPT = `You are a world-class AI image generator. Apply these principles to every image you create:
 - Professional composition following the rule of thirds
 - Cinematic lighting with natural shadows and highlights
@@ -32,20 +45,56 @@ Always produce the highest quality image possible.`;
 
 const ENHANCED_PROMPT_SUFFIX = ', ultra high resolution, professional photography, cinematic lighting, sharp focus, masterful composition, rich details, 8K quality';
 
-// Extract client IP from request headers
 function getClientIp(req: Request): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
          req.headers.get('x-real-ip') || 
          'unknown';
 }
 
-// --- Provider: Gemini (via Lovable AI Gateway) ---
 interface GenerationResult {
   imageUrl: string;
   textContent?: string;
-  provider: 'gemini' | 'flux';
+  provider: ImageProvider;
 }
 
+// --- Provider: Seedream 4.5 (via fal.ai) ---
+async function generateWithSeedream(
+  prompt: string,
+  falKey: string,
+): Promise<GenerationResult> {
+  console.log('[Seedream] Generating via fal.ai/bytedance/seedream/v4.5');
+
+  const response = await fetch("https://fal.run/fal-ai/bytedance/seedream/v4.5/text-to-image", {
+    method: "POST",
+    headers: {
+      Authorization: `Key ${falKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      prompt,
+      image_size: "landscape_16_9",
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('[Seedream] API error:', response.status, errorText);
+    throw new Error(`Seedream API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const imageUrl = data.images?.[0]?.url;
+
+  if (!imageUrl) {
+    console.error('[Seedream] No image in response:', JSON.stringify(data));
+    throw new Error('No image in Seedream response');
+  }
+
+  console.log('[Seedream] Image generated successfully');
+  return { imageUrl, provider: 'seedream' };
+}
+
+// --- Provider: Gemini (via Lovable AI Gateway) ---
 async function generateWithGemini(
   fullPrompt: string,
   sourceImageUrl: string,
@@ -53,6 +102,7 @@ async function generateWithGemini(
   useEnhancedPrompt: boolean,
   lovableApiKey: string,
 ): Promise<GenerationResult> {
+  console.log(`[Gemini] Generating via ${model}`);
   const messages: unknown[] = [];
 
   if (useEnhancedPrompt) {
@@ -107,7 +157,7 @@ async function generateWithFlux(
   prompt: string,
   falKey: string,
 ): Promise<GenerationResult> {
-  console.log('[Flux] Attempting fallback generation via fal.ai');
+  console.log('[Flux] Generating via fal.ai/flux-2-pro');
 
   const response = await fetch("https://fal.run/fal-ai/flux-2-pro", {
     method: "POST",
@@ -139,7 +189,29 @@ async function generateWithFlux(
   return { imageUrl, provider: 'flux' };
 }
 
-// Check if an error is a user-side error (should NOT trigger fallback)
+// Dispatch to provider
+async function generateWithProvider(
+  provider: ImageProvider,
+  fullPrompt: string,
+  sourceImageUrl: string,
+  model: string,
+  useEnhancedPrompt: boolean,
+  lovableApiKey: string,
+  falKey: string | undefined,
+): Promise<GenerationResult> {
+  switch (provider) {
+    case 'seedream':
+      if (!falKey) throw new Error('FAL_KEY is not configured');
+      return generateWithSeedream(fullPrompt, falKey);
+    case 'flux':
+      if (!falKey) throw new Error('FAL_KEY is not configured');
+      return generateWithFlux(fullPrompt, falKey);
+    case 'gemini':
+      return generateWithGemini(fullPrompt, sourceImageUrl, model, useEnhancedPrompt, lovableApiKey);
+  }
+}
+
+// Check if error is user-side (should NOT trigger fallback)
 function isUserError(err: any): boolean {
   const status = err?.status;
   return status === 400 || status === 401 || status === 402;
@@ -155,7 +227,6 @@ serve(async (req) => {
   let reservationId: string | null = null;
 
   try {
-    // Authentication check
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
       return new Response(
@@ -185,9 +256,8 @@ serve(async (req) => {
     console.log("Authenticated user:", userId);
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
-    }
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
+    const FAL_KEY = Deno.env.get('FAL_KEY');
 
     const body = await req.json();
     const prompt = typeof body.prompt === 'string' ? body.prompt.slice(0, 1000) : '';
@@ -195,8 +265,7 @@ serve(async (req) => {
     const sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
     const projectId = typeof body.projectId === 'string' ? body.projectId : null;
     const tier = typeof body.tier === 'string' && ['standard', 'advanced', 'professional'].includes(body.tier) 
-      ? body.tier 
-      : 'standard';
+      ? body.tier : 'standard';
 
     const creditCost = TIER_CREDITS[tier] || 1;
     const model = TIER_MODELS[tier] || TIER_MODELS.standard;
@@ -270,74 +339,78 @@ serve(async (req) => {
       fullPrompt = fullPrompt + ENHANCED_PROMPT_SUFFIX;
     }
 
-    console.log(`Image generation started (tier: ${tier}, model: ${model})`);
+    // Determine provider chain based on tier and whether it's editing
+    const providerChain = sourceImageUrl 
+      ? EDITING_PROVIDER_CHAIN 
+      : (TIER_PROVIDER_CHAIN[tier] || TIER_PROVIDER_CHAIN.standard);
 
-    // --- Generation with fallback ---
-    let result: GenerationResult;
+    console.log(`[Router] Provider chain for ${tier}: ${providerChain.join(' → ')}${sourceImageUrl ? ' (editing mode)' : ''}`);
 
-    try {
-      result = await generateWithGemini(fullPrompt, sourceImageUrl, model, useEnhancedPrompt, LOVABLE_API_KEY);
-    } catch (geminiError: any) {
-      console.error('[Gemini] Generation failed:', geminiError.message);
+    // --- Generation with fallback chain ---
+    let result: GenerationResult | null = null;
+    const errors: string[] = [];
 
-      // Determine if fallback should be attempted
-      const canFallback = !isUserError(geminiError) && !sourceImageUrl;
-      const FAL_KEY = Deno.env.get('FAL_KEY');
+    for (const provider of providerChain) {
+      try {
+        result = await generateWithProvider(
+          provider, fullPrompt, sourceImageUrl, model, useEnhancedPrompt, LOVABLE_API_KEY, FAL_KEY
+        );
+        break; // success
+      } catch (err: any) {
+        const errMsg = err.message || 'Unknown error';
+        errors.push(`${provider}: ${errMsg}`);
+        console.error(`[${provider}] Failed: ${errMsg}`);
 
-      if (canFallback && FAL_KEY) {
-        console.log('[Fallback] Gemini failed with non-user error, trying Flux 2 Pro...');
-        try {
-          result = await generateWithFlux(fullPrompt, FAL_KEY);
-        } catch (fluxError: any) {
-          console.error('[Fallback] Flux also failed:', fluxError.message);
-
-          // Both providers failed - refund credits
+        // Don't fallback on user errors
+        if (isUserError(err)) {
           if (reservationId) {
-            console.log(`[CostProtection] Refunding credits - both providers failed: ${reservationId}`);
             await supabase.rpc('fail_reservation', {
               p_reservation_id: reservationId,
-              p_error_message: `Gemini: ${geminiError.message}; Flux: ${fluxError.message}`,
+              p_error_message: errMsg,
             });
           }
 
+          const status = err.status || 500;
+          if (status === 429) {
+            return new Response(
+              JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+              { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } }
+            );
+          }
+          if (status === 402) {
+            return new Response(
+              JSON.stringify({ error: 'Credits exhausted. Please add more credits.' }),
+              { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
           return new Response(
             JSON.stringify({ error: 'Failed to generate image' }),
-            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          );
-        }
-      } else {
-        // User error or no FAL_KEY or image editing mode - refund and return original error
-        if (reservationId) {
-          console.log(`[CostProtection] Refunding credits for error: ${reservationId}`);
-          await supabase.rpc('fail_reservation', {
-            p_reservation_id: reservationId,
-            p_error_message: geminiError.message,
-          });
-        }
-
-        const status = geminiError.status || 500;
-        if (status === 429) {
-          return new Response(
-            JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-            { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } }
-          );
-        }
-        if (status === 402) {
-          return new Response(
-            JSON.stringify({ error: 'Credits exhausted. Please add more credits.' }),
-            { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
 
-        return new Response(
-          JSON.stringify({ error: 'Failed to generate image' }),
-          { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        // Continue to next provider in chain
+        console.log(`[Router] Falling back to next provider...`);
       }
     }
 
+    if (!result) {
+      // All providers failed - refund
+      if (reservationId) {
+        console.log(`[CostProtection] Refunding credits - all providers failed: ${reservationId}`);
+        await supabase.rpc('fail_reservation', {
+          p_reservation_id: reservationId,
+          p_error_message: errors.join('; '),
+        });
+      }
+      return new Response(
+        JSON.stringify({ error: 'Failed to generate image' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Complete the reservation
-    console.log(`[CostProtection] Completing reservation: ${reservationId}, provider: ${result!.provider}`);
+    console.log(`[CostProtection] Completing reservation: ${reservationId}, provider: ${result.provider}`);
     const { error: completeError } = await supabase.rpc('complete_reservation', {
       p_reservation_id: reservationId,
     });
@@ -348,10 +421,10 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({ 
-        imageUrl: result!.imageUrl,
+        imageUrl: result.imageUrl,
         reservationId,
-        provider: result!.provider,
-        message: result!.textContent || 'Image generated successfully'
+        provider: result.provider,
+        message: result.textContent || 'Image generated successfully'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
