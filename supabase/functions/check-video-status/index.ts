@@ -93,6 +93,9 @@ async function checkRunwayStatus(taskId: string): Promise<{ status: string; prog
   if (!response.ok) {
     const errorText = await response.text();
     console.error('Runway status check error:', response.status, errorText);
+    if (response.status === 404) {
+      return { status: 'FAILED', progress: 0, error: 'Generation not found or expired' };
+    }
     throw new Error(`Failed to check status: ${errorText}`);
   }
 
@@ -132,6 +135,14 @@ async function checkLumaStatus(taskId: string): Promise<{ status: string; progre
   if (!response.ok) {
     const errorText = await response.text();
     console.error('Luma status check error:', response.status, errorText);
+    // 404 means generation expired or was never created - treat as failed
+    if (response.status === 404) {
+      return {
+        status: 'FAILED',
+        progress: 0,
+        error: 'Generation not found or expired'
+      };
+    }
     throw new Error(`Failed to check status: ${errorText}`);
   }
 
@@ -174,6 +185,9 @@ async function checkKlingStatus(taskId: string): Promise<{ status: string; progr
   if (!response.ok) {
     const errorText = await response.text();
     console.error('Kling status check error:', response.status, errorText);
+    if (response.status === 404) {
+      return { status: 'FAILED', progress: 0, error: 'Generation not found or expired' };
+    }
     throw new Error(`Failed to check status: ${errorText}`);
   }
 
