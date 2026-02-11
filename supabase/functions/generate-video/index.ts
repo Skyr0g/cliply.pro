@@ -230,6 +230,57 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
 }
 
+// Fallback chain: defines which providers to try next on failure
+function getFallbackProviders(primary: VideoProvider, hasSourceImage: boolean): VideoProvider[] {
+  // Runway/Kling require source image, Luma works for both
+  const fallbacks: Record<VideoProvider, VideoProvider[]> = {
+    runway: ['luma', 'kling'],
+    luma: ['runway', 'kling'],
+    kling: ['luma', 'runway'],
+  };
+
+  return fallbacks[primary].filter(p => {
+    // Runway and Kling require source image
+    if ((p === 'runway' || p === 'kling') && !hasSourceImage) return false;
+    return true;
+  });
+}
+
+// Check if error is a provider-side error that warrants fallback
+function isProviderError(error: Error): boolean {
+  const msg = error.message.toLowerCase();
+  return msg.includes('api error') || 
+         msg.includes('500') || 
+         msg.includes('429') || 
+         msg.includes('503') || 
+         msg.includes('insufficient') ||
+         msg.includes('credit') ||
+         msg.includes('quota') ||
+         msg.includes('limit') ||
+         msg.includes('retries') ||
+         msg.includes('network') ||
+         msg.includes('fetch') ||
+         msg.includes('unavailable') ||
+         msg.includes('not configured');
+}
+
+async function generateWithProvider(
+  provider: VideoProvider, 
+  fullPrompt: string, 
+  sourceImageUrl: string, 
+  duration: number
+): Promise<{ taskId: string; status: string }> {
+  switch (provider) {
+    case 'luma':
+      return generateWithLuma(fullPrompt, sourceImageUrl || undefined, duration);
+    case 'kling':
+      return generateWithKling(fullPrompt, sourceImageUrl!, duration);
+    case 'runway':
+    default:
+      return generateWithRunway(fullPrompt, sourceImageUrl!, duration);
+  }
+}
+
 // Extract client IP from request headers
 function getClientIp(req: Request): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
@@ -396,42 +447,58 @@ serve(async (req) => {
 
     let result: { taskId: string; status: string };
 
+    let usedProvider: VideoProvider = provider;
+    const hasSourceImage = !!(sourceImageUrl && sourceImageUrl.startsWith('http'));
+
     try {
-      switch (provider) {
-        case 'luma':
-          result = await generateWithLuma(fullPrompt, sourceImageUrl || undefined, duration);
-          break;
-        case 'kling':
-          result = await generateWithKling(fullPrompt, sourceImageUrl!, duration);
-          break;
-        case 'runway':
-        default:
-          result = await generateWithRunway(fullPrompt, sourceImageUrl!, duration);
-          break;
-      }
-    } catch (apiError) {
-      // External API failed - refund credits
-      console.error(`[${provider}] API call failed:`, apiError);
-      
-      if (reservationId) {
-        console.log(`[CostProtection] Refunding credits for failed reservation: ${reservationId}`);
-        const { error: failError } = await supabase.rpc('fail_reservation', {
-          p_reservation_id: reservationId,
-          p_error_message: apiError instanceof Error ? apiError.message : 'API call failed',
-        });
-        
-        if (failError) {
-          console.error('[CostProtection] Failed to refund reservation:', failError);
-        } else {
-          console.log('[CostProtection] Credits refunded successfully');
+      result = await generateWithProvider(provider, fullPrompt, sourceImageUrl, duration);
+    } catch (primaryError: any) {
+      console.error(`[${provider}] Primary provider failed:`, primaryError.message);
+
+      // Try fallback providers if it's a provider-side error
+      if (isProviderError(primaryError)) {
+        const fallbacks = getFallbackProviders(provider, hasSourceImage);
+        let fallbackSuccess = false;
+
+        for (const fallbackProvider of fallbacks) {
+          console.log(`[Fallback] Trying ${fallbackProvider} after ${provider} failed...`);
+          try {
+            result = await generateWithProvider(fallbackProvider, fullPrompt, sourceImageUrl, duration);
+            usedProvider = fallbackProvider;
+            fallbackSuccess = true;
+            console.log(`[Fallback] ${fallbackProvider} succeeded`);
+            break;
+          } catch (fallbackError: any) {
+            console.error(`[Fallback] ${fallbackProvider} also failed:`, fallbackError.message);
+          }
         }
+
+        if (!fallbackSuccess) {
+          // All providers failed - refund credits
+          if (reservationId) {
+            console.log(`[CostProtection] Refunding credits - all providers failed: ${reservationId}`);
+            await supabase.rpc('fail_reservation', {
+              p_reservation_id: reservationId,
+              p_error_message: `All providers failed. Primary: ${primaryError.message}`,
+            });
+          }
+          throw new Error('Video service is temporarily unavailable. Please try again in a few moments.');
+        }
+      } else {
+        // Non-provider error (e.g. bad request) - refund and throw
+        if (reservationId) {
+          console.log(`[CostProtection] Refunding credits for non-provider error: ${reservationId}`);
+          await supabase.rpc('fail_reservation', {
+            p_reservation_id: reservationId,
+            p_error_message: primaryError.message,
+          });
+        }
+        throw primaryError;
       }
-      
-      throw apiError;
     }
 
     // Complete the reservation with task ID
-    console.log(`[CostProtection] Completing reservation: ${reservationId}, task: ${result.taskId}`);
+    console.log(`[CostProtection] Completing reservation: ${reservationId}, task: ${result.taskId}, provider: ${usedProvider}`);
     const { error: completeError } = await supabase.rpc('complete_reservation', {
       p_reservation_id: reservationId,
       p_task_id: result.taskId,
@@ -439,18 +506,20 @@ serve(async (req) => {
 
     if (completeError) {
       console.error('[CostProtection] Failed to complete reservation:', completeError);
-      // Don't fail the request - the video is already generating
     }
 
-    console.log(`${provider} task created:`, result);
+    console.log(`${usedProvider} task created:`, result);
 
     return new Response(
       JSON.stringify({ 
         taskId: result.taskId,
         status: result.status,
-        provider: provider,
+        provider: usedProvider,
+        requestedProvider: provider,
         reservationId: reservationId,
-        message: 'Video generation started'
+        message: usedProvider !== provider 
+          ? `Video generation started (fallback from ${provider} to ${usedProvider})`
+          : 'Video generation started'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
