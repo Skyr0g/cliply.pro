@@ -39,12 +39,117 @@ function getClientIp(req: Request): string {
          'unknown';
 }
 
+// --- Provider: Gemini (via Lovable AI Gateway) ---
+interface GenerationResult {
+  imageUrl: string;
+  textContent?: string;
+  provider: 'gemini' | 'flux';
+}
+
+async function generateWithGemini(
+  fullPrompt: string,
+  sourceImageUrl: string,
+  model: string,
+  useEnhancedPrompt: boolean,
+  lovableApiKey: string,
+): Promise<GenerationResult> {
+  const messages: unknown[] = [];
+
+  if (useEnhancedPrompt) {
+    messages.push({ role: "system", content: ENHANCED_SYSTEM_PROMPT });
+  }
+
+  if (sourceImageUrl) {
+    messages.push({
+      role: "user",
+      content: [
+        { type: "text", text: fullPrompt },
+        { type: "image_url", image_url: { url: sourceImageUrl } },
+      ],
+    });
+  } else {
+    messages.push({ role: "user", content: fullPrompt });
+  }
+
+  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${lovableApiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ model, messages, modalities: ["image", "text"] }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    const err = new Error(`Gemini API error: ${response.status}`);
+    (err as any).status = response.status;
+    (err as any).body = errorText;
+    throw err;
+  }
+
+  const data = await response.json();
+  const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  const textContent = data.choices?.[0]?.message?.content;
+
+  if (!imageUrl) {
+    const err = new Error('No image in Gemini response');
+    (err as any).status = 500;
+    (err as any).noImage = true;
+    throw err;
+  }
+
+  return { imageUrl, textContent, provider: 'gemini' };
+}
+
+// --- Provider: Flux 2 Pro (via fal.ai) ---
+async function generateWithFlux(
+  prompt: string,
+  falKey: string,
+): Promise<GenerationResult> {
+  console.log('[Flux] Attempting fallback generation via fal.ai');
+
+  const response = await fetch("https://fal.run/fal-ai/flux-2-pro", {
+    method: "POST",
+    headers: {
+      Authorization: `Key ${falKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      prompt,
+      image_size: "landscape_16_9",
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('[Flux] API error:', response.status, errorText);
+    throw new Error(`Flux API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const imageUrl = data.images?.[0]?.url;
+
+  if (!imageUrl) {
+    console.error('[Flux] No image in response:', JSON.stringify(data));
+    throw new Error('No image in Flux response');
+  }
+
+  console.log('[Flux] Image generated successfully');
+  return { imageUrl, provider: 'flux' };
+}
+
+// Check if an error is a user-side error (should NOT trigger fallback)
+function isUserError(err: any): boolean {
+  const status = err?.status;
+  return status === 400 || status === 401 || status === 402;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Get idempotency key from header or generate one
   const idempotencyKey = req.headers.get('x-idempotency-key') || crypto.randomUUID();
   const clientIp = getClientIp(req);
   let reservationId: string | null = null;
@@ -113,7 +218,7 @@ serve(async (req) => {
       );
     }
 
-    // ATOMIC CREDIT RESERVATION with rate limiting, concurrency check, and idempotency
+    // ATOMIC CREDIT RESERVATION
     console.log(`[CostProtection] Reserving ${creditCost} credits for image (${tier}), idempotency: ${idempotencyKey}`);
     
     const { data: reserveResult, error: reserveError } = await supabase.rpc('reserve_credits', {
@@ -159,142 +264,80 @@ serve(async (req) => {
     reservationId = reserveData[0].reservation_id;
     console.log(`[CostProtection] Credits reserved successfully, reservation: ${reservationId}`);
 
-    // Combine prompt with style modifier and tier enhancements
-    let fullPrompt = styleModifier 
-      ? `${prompt}, ${styleModifier}`
-      : prompt;
-
-    // Apply enhanced prompt suffix for advanced/professional tiers
+    // Build full prompt
+    let fullPrompt = styleModifier ? `${prompt}, ${styleModifier}` : prompt;
     if (useEnhancedPrompt) {
       fullPrompt = fullPrompt + ENHANCED_PROMPT_SUFFIX;
     }
 
     console.log(`Image generation started (tier: ${tier}, model: ${model})`);
 
-    // Build messages for the AI
-    const messages: unknown[] = [];
-    
-    // Add system prompt for enhanced tiers
-    if (useEnhancedPrompt) {
-      messages.push({
-        role: "system",
-        content: ENHANCED_SYSTEM_PROMPT
-      });
-    }
-    
-    if (sourceImageUrl) {
-      // Image editing mode
-      messages.push({
-        role: "user",
-        content: [
-          {
-            type: "text",
-            text: fullPrompt
-          },
-          {
-            type: "image_url",
-            image_url: {
-              url: sourceImageUrl
-            }
-          }
-        ]
-      });
-    } else {
-      // Text to image mode
-      messages.push({
-        role: "user",
-        content: fullPrompt
-      });
-    }
+    // --- Generation with fallback ---
+    let result: GenerationResult;
 
-    let response: Response;
     try {
-      response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model,
-          messages,
-          modalities: ["image", "text"]
-        }),
-      });
-    } catch (apiError) {
-      // API call failed - refund credits
-      console.error('[Image] API call failed:', apiError);
-      
-      if (reservationId) {
-        console.log(`[CostProtection] Refunding credits for failed reservation: ${reservationId}`);
-        await supabase.rpc('fail_reservation', {
-          p_reservation_id: reservationId,
-          p_error_message: apiError instanceof Error ? apiError.message : 'API call failed',
-        });
-      }
-      
-      throw apiError;
-    }
+      result = await generateWithGemini(fullPrompt, sourceImageUrl, model, useEnhancedPrompt, LOVABLE_API_KEY);
+    } catch (geminiError: any) {
+      console.error('[Gemini] Generation failed:', geminiError.message);
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('AI Gateway error:', response.status, errorText);
-      
-      // Refund credits on API error
-      if (reservationId) {
-        console.log(`[CostProtection] Refunding credits for API error: ${reservationId}`);
-        await supabase.rpc('fail_reservation', {
-          p_reservation_id: reservationId,
-          p_error_message: `API error: ${response.status}`,
-        });
-      }
-      
-      if (response.status === 429) {
+      // Determine if fallback should be attempted
+      const canFallback = !isUserError(geminiError) && !sourceImageUrl;
+      const FAL_KEY = Deno.env.get('FAL_KEY');
+
+      if (canFallback && FAL_KEY) {
+        console.log('[Fallback] Gemini failed with non-user error, trying Flux 2 Pro...');
+        try {
+          result = await generateWithFlux(fullPrompt, FAL_KEY);
+        } catch (fluxError: any) {
+          console.error('[Fallback] Flux also failed:', fluxError.message);
+
+          // Both providers failed - refund credits
+          if (reservationId) {
+            console.log(`[CostProtection] Refunding credits - both providers failed: ${reservationId}`);
+            await supabase.rpc('fail_reservation', {
+              p_reservation_id: reservationId,
+              p_error_message: `Gemini: ${geminiError.message}; Flux: ${fluxError.message}`,
+            });
+          }
+
+          return new Response(
+            JSON.stringify({ error: 'Failed to generate image' }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+      } else {
+        // User error or no FAL_KEY or image editing mode - refund and return original error
+        if (reservationId) {
+          console.log(`[CostProtection] Refunding credits for error: ${reservationId}`);
+          await supabase.rpc('fail_reservation', {
+            p_reservation_id: reservationId,
+            p_error_message: geminiError.message,
+          });
+        }
+
+        const status = geminiError.status || 500;
+        if (status === 429) {
+          return new Response(
+            JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+            { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } }
+          );
+        }
+        if (status === 402) {
+          return new Response(
+            JSON.stringify({ error: 'Credits exhausted. Please add more credits.' }),
+            { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
         return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': '60' } }
+          JSON.stringify({ error: 'Failed to generate image' }),
+          { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: 'Credits exhausted. Please add more credits.' }),
-          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      
-      return new Response(
-        JSON.stringify({ error: 'Failed to generate image' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const data = await response.json();
-    console.log('AI Gateway response received');
-
-    // Extract the generated image
-    const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-    const textContent = data.choices?.[0]?.message?.content;
-
-    if (!imageUrl) {
-      console.error('No image in response:', JSON.stringify(data));
-      
-      // Refund credits if no image generated
-      if (reservationId) {
-        console.log(`[CostProtection] Refunding credits - no image generated: ${reservationId}`);
-        await supabase.rpc('fail_reservation', {
-          p_reservation_id: reservationId,
-          p_error_message: 'No image generated',
-        });
-      }
-      
-      return new Response(
-        JSON.stringify({ error: 'No image generated', details: textContent }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
     }
 
     // Complete the reservation
-    console.log(`[CostProtection] Completing reservation: ${reservationId}`);
+    console.log(`[CostProtection] Completing reservation: ${reservationId}, provider: ${result!.provider}`);
     const { error: completeError } = await supabase.rpc('complete_reservation', {
       p_reservation_id: reservationId,
     });
@@ -305,9 +348,10 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({ 
-        imageUrl,
+        imageUrl: result!.imageUrl,
         reservationId,
-        message: textContent || 'Image generated successfully'
+        provider: result!.provider,
+        message: result!.textContent || 'Image generated successfully'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
