@@ -333,8 +333,55 @@ serve(async (req) => {
     reservationId = reserveData[0].reservation_id;
     console.log(`[CostProtection] Credits reserved successfully, reservation: ${reservationId}`);
 
-    // Build full prompt
-    let fullPrompt = styleModifier ? `${prompt}, ${styleModifier}` : prompt;
+    // Build full prompt with AI-based style enrichment
+    let fullPrompt = prompt;
+    
+    if (styleModifier && styleModifier.trim().length > 0) {
+      try {
+        console.log('[PromptEnrichment] Enriching prompt with style:', styleModifier.slice(0, 100));
+        const enrichResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash-lite",
+            messages: [
+              {
+                role: "system",
+                content: `You are an expert image prompt engineer. Given a user's image description and a style modifier, rewrite the prompt into a single, cohesive, detailed image generation prompt that naturally incorporates the style. Keep the user's core subject/scene intact but weave in the style elements seamlessly. Output ONLY the rewritten prompt, nothing else. Keep it under 300 words.`
+              },
+              {
+                role: "user",
+                content: `User prompt: "${prompt}"\nStyle: "${styleModifier}"\n\nRewrite into a single cohesive prompt:`
+              }
+            ],
+            max_tokens: 500,
+            temperature: 0.7,
+          }),
+        });
+
+        if (enrichResponse.ok) {
+          const enrichData = await enrichResponse.json();
+          const enrichedPrompt = enrichData.choices?.[0]?.message?.content?.trim();
+          if (enrichedPrompt && enrichedPrompt.length > 10) {
+            fullPrompt = enrichedPrompt;
+            console.log('[PromptEnrichment] Enriched prompt:', fullPrompt.slice(0, 200));
+          } else {
+            console.warn('[PromptEnrichment] Empty result, falling back to concatenation');
+            fullPrompt = `${prompt}, ${styleModifier}`;
+          }
+        } else {
+          console.warn('[PromptEnrichment] API error, falling back to concatenation:', enrichResponse.status);
+          fullPrompt = `${prompt}, ${styleModifier}`;
+        }
+      } catch (enrichErr) {
+        console.warn('[PromptEnrichment] Failed, falling back to concatenation:', enrichErr);
+        fullPrompt = `${prompt}, ${styleModifier}`;
+      }
+    }
+
     if (useEnhancedPrompt) {
       fullPrompt = fullPrompt + ENHANCED_PROMPT_SUFFIX;
     }
