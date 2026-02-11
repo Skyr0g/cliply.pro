@@ -12,6 +12,7 @@ interface GenerateVideoRequest {
   prompt: string;
   styleModifier?: string;
   sourceImageUrl?: string;
+  sourceImageUrls?: string[];
   duration?: number;
   provider?: VideoProvider;
   projectId?: string;
@@ -332,9 +333,19 @@ serve(async (req) => {
     const prompt = typeof body.prompt === 'string' ? body.prompt.slice(0, 1000) : '';
     const styleModifier = typeof body.styleModifier === 'string' ? body.styleModifier.slice(0, 500) : '';
     let sourceImageUrl = typeof body.sourceImageUrl === 'string' ? body.sourceImageUrl : '';
+    const sourceImageUrls: string[] = Array.isArray(body.sourceImageUrls) 
+      ? body.sourceImageUrls.filter((u: unknown) => typeof u === 'string' && u.startsWith('http')).slice(0, 6)
+      : [];
     const duration = typeof body.duration === 'number' && body.duration >= 5 && body.duration <= 180 ? body.duration : 5;
     const provider: VideoProvider = body.provider || 'runway';
     const projectId = typeof body.projectId === 'string' ? body.projectId : null;
+
+    // If no primary source but we have multiple images, use the first one
+    if (!sourceImageUrl && sourceImageUrls.length > 0) {
+      sourceImageUrl = sourceImageUrls[0];
+    }
+
+    console.log(`[MultiImage] Primary: ${sourceImageUrl ? 'yes' : 'no'}, Additional: ${sourceImageUrls.length}`);
 
     if (!prompt || prompt.trim().length === 0) {
       return new Response(
@@ -517,6 +528,7 @@ serve(async (req) => {
         provider: usedProvider,
         requestedProvider: provider,
         reservationId: reservationId,
+        sourceImageCount: sourceImageUrls.length,
         message: usedProvider !== provider 
           ? `Video generation started (fallback from ${provider} to ${usedProvider})`
           : 'Video generation started'
