@@ -17,7 +17,8 @@ import {
   Music2,
   Loader2,
   Pencil,
-  Clock
+  Clock,
+  XCircle
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -84,9 +85,31 @@ export const ProjectLibrary = () => {
   const [processingProgress, setProcessingProgress] = useState<Record<string, number>>({});
   const [scheduleProject, setScheduleProject] = useState<ProjectType | null>(null);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const pollFailuresRef = useRef<Record<string, number>>({});
 
   const openEditor = (projectId: string) => {
     navigate(`/editor?project=${projectId}`);
+  };
+
+  const cancelProcessingProject = async (projectId: string, reason: string) => {
+    try {
+      await supabase
+        .from('projects')
+        .update({ status: 'failed', error_message: reason })
+        .eq('id', projectId);
+      
+      // Clean up tracking
+      delete pollFailuresRef.current[projectId];
+      setProcessingProgress(prev => {
+        const next = { ...prev };
+        delete next[projectId];
+        return next;
+      });
+      
+      loadProjects(selectedFolderId);
+    } catch (err) {
+      console.error('Failed to cancel project:', err);
+    }
   };
 
   const SHARE_FORMATS = [
@@ -111,28 +134,55 @@ export const ProjectLibrary = () => {
     loadProjects(selectedFolderId);
   }, [selectedFolderId]);
 
-  // Poll for processing projects
+  // Poll for processing projects with auto-timeout and error tracking
+  const MAX_PROCESSING_AGE_MS = 15 * 60 * 1000; // 15 minutes
+  const MAX_CONSECUTIVE_FAILURES = 5;
+
   useEffect(() => {
     const processingProjects = projects.filter(p => p.status === 'processing');
     
     if (processingProjects.length > 0) {
       pollingRef.current = setInterval(async () => {
         for (const project of processingProjects) {
+          // Auto-timeout: if project has been processing for too long, mark as failed
+          const projectAge = Date.now() - new Date(project.created_at).getTime();
+          if (projectAge > MAX_PROCESSING_AGE_MS) {
+            console.warn(`[Polling] Project ${project.id} exceeded max processing time (${Math.round(projectAge / 60000)}min), marking as failed`);
+            await cancelProcessingProject(project.id, 'Generation timed out after 15 minutes');
+            continue;
+          }
+
           if (project.metadata?.taskId && project.metadata?.provider) {
             try {
-              const { data } = await supabase.functions.invoke('check-video-status', {
+              const { data, error: fnError } = await supabase.functions.invoke('check-video-status', {
                 body: { 
                   taskId: project.metadata.taskId, 
                   provider: project.metadata.provider 
                 },
               });
+
+              // Handle edge function errors (500s, network failures)
+              if (fnError || !data) {
+                const failKey = project.id;
+                pollFailuresRef.current[failKey] = (pollFailuresRef.current[failKey] || 0) + 1;
+                console.warn(`[Polling] Error for ${project.id} (attempt ${pollFailuresRef.current[failKey]}/${MAX_CONSECUTIVE_FAILURES}):`, fnError);
+                
+                if (pollFailuresRef.current[failKey] >= MAX_CONSECUTIVE_FAILURES) {
+                  console.error(`[Polling] Max failures reached for ${project.id}, marking as failed`);
+                  await cancelProcessingProject(project.id, 'Status check failed repeatedly');
+                  delete pollFailuresRef.current[failKey];
+                }
+                continue;
+              }
+
+              // Reset failure counter on success
+              delete pollFailuresRef.current[project.id];
               
               if (data?.progress) {
                 setProcessingProgress(prev => ({ ...prev, [project.id]: data.progress }));
               }
               
               if (data?.status === 'SUCCEEDED' && data?.videoUrl) {
-                // Update project in database
                 await supabase
                   .from('projects')
                   .update({ 
@@ -144,16 +194,24 @@ export const ProjectLibrary = () => {
                 toast.success('Video generation complete!');
                 loadProjects(selectedFolderId);
               } else if (data?.status === 'FAILED') {
-                await supabase
-                  .from('projects')
-                  .update({ status: 'failed', error_message: data.error })
-                  .eq('id', project.id);
-                
+                await cancelProcessingProject(project.id, data.error || 'Video generation failed');
                 toast.error(data?.error || 'Video generation failed');
-                loadProjects(selectedFolderId);
               }
             } catch (err) {
               console.error('Polling error:', err);
+              const failKey = project.id;
+              pollFailuresRef.current[failKey] = (pollFailuresRef.current[failKey] || 0) + 1;
+              
+              if (pollFailuresRef.current[failKey] >= MAX_CONSECUTIVE_FAILURES) {
+                await cancelProcessingProject(project.id, 'Status check failed repeatedly');
+                delete pollFailuresRef.current[failKey];
+              }
+            }
+          } else {
+            // No taskId/provider metadata — stuck project, check age
+            const projectAge = Date.now() - new Date(project.created_at).getTime();
+            if (projectAge > MAX_PROCESSING_AGE_MS) {
+              await cancelProcessingProject(project.id, 'Missing task information, generation may have failed to start');
             }
           }
         }
@@ -565,6 +623,19 @@ export const ProjectLibrary = () => {
                   <p className="text-xs text-muted-foreground mt-1">
                     {processingProgress[project.id] || 0}%
                   </p>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-3 text-xs text-muted-foreground hover:text-destructive"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      cancelProcessingProject(project.id, 'Cancelled by user');
+                      toast.info('Generation cancelled');
+                    }}
+                  >
+                    <XCircle className="w-3.5 h-3.5 mr-1" />
+                    Cancel
+                  </Button>
                 </div>
               )}
 
