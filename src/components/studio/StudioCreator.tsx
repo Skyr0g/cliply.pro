@@ -334,9 +334,11 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       if (data.error) throw new Error(data.error);
 
       // Create project in database with processing status
+      // Use the provider returned by the API (may differ after fallback)
+      const actualProvider = data.provider || effectiveProvider;
       const projectMetadata = JSON.parse(JSON.stringify({
         taskId: data.taskId,
-        provider: effectiveProvider,
+        provider: actualProvider,
         videoCategory,
         ...(videoCategory === 'script-to-video' && {
           narrationConfig: narrationConfig,
