@@ -12,6 +12,7 @@ interface ComposeVideoRequest {
   voiceId?: string;
   captionConfig?: Record<string, unknown>;
   userMediaUrls?: string[];
+  sourceImageUrls?: string[];
   duration?: number;
   videoCategory?: string;
   sourceImageUrl?: string;
@@ -355,6 +356,16 @@ serve(async (req) => {
     const requestedDuration = typeof body.duration === 'number' ? Math.max(10, Math.min(180, body.duration)) : 60;
     const videoCategory = typeof body.videoCategory === 'string' ? body.videoCategory : 'script-to-video';
 
+    // Parse user-provided source images
+    const sourceImageUrls: string[] = Array.isArray(body.sourceImageUrls)
+      ? body.sourceImageUrls.filter((u: unknown) => typeof u === 'string' && (u as string).startsWith('http')).slice(0, 6)
+      : [];
+    // Legacy single image fallback
+    if (sourceImageUrls.length === 0 && typeof body.sourceImageUrl === 'string' && body.sourceImageUrl.startsWith('http')) {
+      sourceImageUrls.push(body.sourceImageUrl);
+    }
+    console.log(`[compose-video] User provided ${sourceImageUrls.length} source images`);
+
     if (!script) {
       return new Response(
         JSON.stringify({ error: 'Script is required' }),
@@ -478,21 +489,36 @@ serve(async (req) => {
     console.log('[compose-video] Composition created:', compositionId);
 
     // Step 6: Create segments in database
+    // Distribute user images evenly across segments, fill rest with Pexels
     const segmentInserts = segments.map((seg, index) => {
+      // Assign user image if available (distribute evenly)
+      let userImageUrl: string | null = null;
+      if (sourceImageUrls.length > 0) {
+        // Evenly spread images: e.g. 3 images across 9 segments → indices 0,3,6
+        const spacing = Math.max(1, Math.floor(segments.length / sourceImageUrls.length));
+        const imageIndex = Math.floor(index / spacing);
+        if (imageIndex < sourceImageUrls.length && index % spacing === 0) {
+          userImageUrl = sourceImageUrls[imageIndex];
+        }
+      }
+
       const pexelsResult = pexelsResults[index];
+      const hasUserImage = !!userImageUrl;
+      
       return {
         composition_id: compositionId,
         user_id: userId,
         segment_index: index,
         text: seg.text,
         duration: seg.duration,
-        media_type: pexelsResult ? 'stock' : 'stock',
+        media_type: hasUserImage ? 'user_upload' : 'stock',
         media_query: seg.searchQuery,
-        media_url: pexelsResult?.url || null,
-        thumbnail_url: pexelsResult?.thumbnail || null,
-        status: pexelsResult?.url ? 'ready' : 'pending',
+        media_url: hasUserImage ? userImageUrl : (pexelsResult?.url || null),
+        thumbnail_url: hasUserImage ? userImageUrl : (pexelsResult?.thumbnail || null),
+        status: (hasUserImage || pexelsResult?.url) ? 'ready' : 'pending',
         metadata: {
-          pexelsResult: pexelsResult ? { duration: pexelsResult.duration } : null,
+          pexelsResult: (!hasUserImage && pexelsResult) ? { duration: pexelsResult.duration } : null,
+          userImage: hasUserImage,
         },
       };
     });
@@ -506,7 +532,8 @@ serve(async (req) => {
       throw new Error('Failed to create segments');
     }
 
-    console.log(`[compose-video] ${segmentInserts.length} segments created`);
+    const userImageCount = segmentInserts.filter(s => s.media_type === 'user_upload').length;
+    console.log(`[compose-video] ${segmentInserts.length} segments created (${userImageCount} with user images)`);
 
     // Check how many segments got media
     const readyCount = segmentInserts.filter(s => s.media_url).length;
