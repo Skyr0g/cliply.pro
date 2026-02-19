@@ -322,10 +322,10 @@ export const VideoCategorySelector = ({
   const previewExamples = useMemo(() => {
     const selected = selectedExampleId ? allExamples.find(ex => ex.id === selectedExampleId) : null;
     if (selected) {
-      const others = allExamples.filter(ex => ex.id !== selectedExampleId).slice(0, 2);
+      const others = allExamples.filter(ex => ex.id !== selectedExampleId).slice(0, 7);
       return [selected, ...others];
     }
-    return allExamples.slice(0, 3);
+    return allExamples.slice(0, 8);
   }, [allExamples, selectedExampleId]);
 
   const handleCategoryClick = (categoryId: VideoCategory) => {
@@ -439,18 +439,18 @@ export const VideoCategorySelector = ({
                 </Button>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-1.5">
                 {previewExamples.map((example, index) => (
                   <motion.button
                     key={example.id}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    transition={{ delay: index * 0.03 }}
                     onClick={() => handleExampleClick(example)}
                     className={cn(
-                      "group relative overflow-hidden rounded-lg border transition-all",
+                      "group relative overflow-hidden rounded-md border transition-all",
                       selectedExampleId === example.id
-                        ? "border-primary ring-2 ring-primary/30"
+                        ? "border-primary ring-1 ring-primary/30"
                         : "border-border hover:border-primary/50"
                     )}
                   >
@@ -463,11 +463,11 @@ export const VideoCategorySelector = ({
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                       <button
                         onClick={(e) => toggleFavorite(example.id, e)}
-                        className="absolute top-1.5 right-1.5 z-10 p-1 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                        className="absolute top-1 right-1 z-10 p-0.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
                       >
                         <Heart 
                           className={cn(
-                            "w-3.5 h-3.5 transition-colors",
+                            "w-2.5 h-2.5 transition-colors",
                             isFavorite(example.id) 
                               ? "fill-red-500 text-red-500" 
                               : "text-white/70 hover:text-white"
@@ -476,19 +476,19 @@ export const VideoCategorySelector = ({
                       </button>
                       {selectedExampleId === example.id ? (
                         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-                            <Check className="w-5 h-5 text-primary-foreground" />
+                          <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
+                            <Check className="w-3 h-3 text-primary-foreground" />
                           </div>
                         </div>
                       ) : (
                         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                          <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
-                            <Sparkles className="w-5 h-5 text-primary-foreground" />
+                          <div className="w-6 h-6 rounded-full bg-primary/90 flex items-center justify-center">
+                            <Sparkles className="w-3 h-3 text-primary-foreground" />
                           </div>
                         </div>
                       )}
-                      <div className="absolute bottom-0 left-0 right-0 p-2">
-                        <p className="text-white text-xs font-medium truncate">
+                      <div className="absolute bottom-0 left-0 right-0 px-1 pb-0.5">
+                        <p className="text-white text-[9px] font-medium truncate">
                           {example.title}
                         </p>
                       </div>
