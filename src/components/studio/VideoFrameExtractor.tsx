@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils';
 interface VideoFrameExtractorProps {
   videoUrl: string;
   onFrameSelected: (frameUrl: string) => void;
+  onFramesSelected?: (frameUrls: string[]) => void;
+  multiSelect?: boolean;
   disabled?: boolean;
 }
 
@@ -17,13 +19,12 @@ interface ExtractedFrame {
   label: string;
 }
 
-export const VideoFrameExtractor = ({ videoUrl, onFrameSelected, disabled }: VideoFrameExtractorProps) => {
+export const VideoFrameExtractor = ({ videoUrl, onFrameSelected, onFramesSelected, multiSelect = false, disabled }: VideoFrameExtractorProps) => {
   const [frames, setFrames] = useState<ExtractedFrame[]>([]);
   const [extracting, setExtracting] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const [uploadedUrls, setUploadedUrls] = useState<Map<number, string>>(new Map());
 
   useEffect(() => {
     if (videoUrl) {
@@ -34,7 +35,8 @@ export const VideoFrameExtractor = ({ videoUrl, onFrameSelected, disabled }: Vid
   const extractFrames = async () => {
     setExtracting(true);
     setFrames([]);
-    setSelectedIndex(null);
+    setSelectedIndices(new Set());
+    setUploadedUrls(new Map());
 
     const video = document.createElement('video');
     video.crossOrigin = 'anonymous';
@@ -55,7 +57,6 @@ export const VideoFrameExtractor = ({ videoUrl, onFrameSelected, disabled }: Vid
         return;
       }
 
-      // Extract 6 frames at evenly spaced intervals
       const frameCount = 6;
       const timestamps: number[] = [];
       for (let i = 0; i < frameCount; i++) {
@@ -94,43 +95,96 @@ export const VideoFrameExtractor = ({ videoUrl, onFrameSelected, disabled }: Vid
     }
   };
 
+  const uploadFrame = async (index: number): Promise<string | null> => {
+    // Return cached URL if already uploaded
+    const cached = uploadedUrls.get(index);
+    if (cached) return cached;
+
+    const frame = frames[index];
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Not authenticated');
+
+    const res = await fetch(frame.dataUrl);
+    const blob = await res.blob();
+
+    const fileName = `${user.id}/${Date.now()}-frame-${index}.jpg`;
+    const { error: uploadError } = await supabase.storage
+      .from('user-uploads')
+      .upload(fileName, blob, { contentType: 'image/jpeg' });
+
+    if (uploadError) throw uploadError;
+
+    const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+      .from('user-uploads')
+      .createSignedUrl(fileName, 3600);
+
+    if (signedUrlError || !signedUrlData?.signedUrl) {
+      throw new Error('Failed to generate signed URL');
+    }
+
+    // Cache
+    setUploadedUrls(prev => new Map(prev).set(index, signedUrlData.signedUrl));
+    return signedUrlData.signedUrl;
+  };
+
   const handleFrameSelect = async (index: number) => {
-    if (uploading || disabled) return;
-    setSelectedIndex(index);
-    setUploading(true);
+    if (uploadingIndex !== null || disabled) return;
 
-    try {
-      const frame = frames[index];
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      // Convert dataUrl to blob
-      const res = await fetch(frame.dataUrl);
-      const blob = await res.blob();
-
-      const fileName = `${user.id}/${Date.now()}-frame.jpg`;
-      const { error: uploadError } = await supabase.storage
-        .from('user-uploads')
-        .upload(fileName, blob, { contentType: 'image/jpeg' });
-
-      if (uploadError) throw uploadError;
-
-      const { data: signedUrlData, error: signedUrlError } = await supabase.storage
-        .from('user-uploads')
-        .createSignedUrl(fileName, 3600);
-
-      if (signedUrlError || !signedUrlData?.signedUrl) {
-        throw new Error('Failed to generate signed URL');
+    if (multiSelect) {
+      // Toggle selection
+      const newSelected = new Set(selectedIndices);
+      if (newSelected.has(index)) {
+        newSelected.delete(index);
+      } else {
+        if (newSelected.size >= 6) {
+          toast.error('Maximum 6 frames');
+          return;
+        }
+        newSelected.add(index);
       }
+      setSelectedIndices(newSelected);
 
-      onFrameSelected(signedUrlData.signedUrl);
-      toast.success('Frame selected as source image');
-    } catch (err) {
-      console.error('Frame upload error:', err);
-      toast.error('Failed to upload selected frame');
-      setSelectedIndex(null);
-    } finally {
-      setUploading(false);
+      // Upload all selected frames
+      setUploadingIndex(index);
+      try {
+        const urls: string[] = [];
+        for (const i of Array.from(newSelected).sort()) {
+          const url = await uploadFrame(i);
+          if (url) urls.push(url);
+        }
+        onFramesSelected?.(urls);
+        // Also set first as single frame for backward compat
+        if (urls.length > 0) {
+          onFrameSelected(urls[0]);
+        }
+        toast.success(`${urls.length} frame${urls.length !== 1 ? 's' : ''} selected`);
+      } catch (err) {
+        console.error('Frame upload error:', err);
+        toast.error('Failed to upload frame');
+        // Revert selection
+        const reverted = new Set(selectedIndices);
+        reverted.delete(index);
+        setSelectedIndices(reverted);
+      } finally {
+        setUploadingIndex(null);
+      }
+    } else {
+      // Single select (original behavior)
+      setSelectedIndices(new Set([index]));
+      setUploadingIndex(index);
+      try {
+        const url = await uploadFrame(index);
+        if (url) {
+          onFrameSelected(url);
+          toast.success('Frame selected as source image');
+        }
+      } catch (err) {
+        console.error('Frame upload error:', err);
+        toast.error('Failed to upload selected frame');
+        setSelectedIndices(new Set());
+      } finally {
+        setUploadingIndex(null);
+      }
     }
   };
 
@@ -149,43 +203,59 @@ export const VideoFrameExtractor = ({ videoUrl, onFrameSelected, disabled }: Vid
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Film className="w-4 h-4 text-primary" />
-        <label className="text-sm font-medium">Choose a frame as source</label>
+        <label className="text-sm font-medium">
+          {multiSelect ? 'Choose frames as references' : 'Choose a frame as source'}
+        </label>
+        {multiSelect && selectedIndices.size > 0 && (
+          <span className="text-xs text-muted-foreground">({selectedIndices.size} selected)</span>
+        )}
       </div>
       <div className="grid grid-cols-3 gap-2">
-        {frames.map((frame, i) => (
-          <button
-            key={i}
-            onClick={() => handleFrameSelect(i)}
-            disabled={uploading || disabled}
-            className={cn(
-              'relative rounded-lg overflow-hidden border-2 transition-all hover:scale-[1.02] group',
-              selectedIndex === i
-                ? 'border-green-500 ring-2 ring-green-500/30'
-                : 'border-border hover:border-primary/50'
-            )}
-          >
-            <img
-              src={frame.dataUrl}
-              alt={`Frame at ${frame.label}`}
-              className="w-full aspect-video object-cover"
-            />
-            <span className="absolute bottom-1 left-1 text-[10px] bg-black/70 text-white px-1.5 py-0.5 rounded">
-              {frame.label}
-            </span>
-            {selectedIndex === i && (
-              <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center">
-                {uploading ? (
-                  <Loader2 className="w-5 h-5 animate-spin text-white" />
-                ) : (
-                  <CheckCircle className="w-6 h-6 text-green-500" />
-                )}
-              </div>
-            )}
-          </button>
-        ))}
+        {frames.map((frame, i) => {
+          const isSelected = selectedIndices.has(i);
+          const isUploading = uploadingIndex === i;
+          return (
+            <button
+              key={i}
+              onClick={() => handleFrameSelect(i)}
+              disabled={uploadingIndex !== null || disabled}
+              className={cn(
+                'relative rounded-lg overflow-hidden border-2 transition-all hover:scale-[1.02] group',
+                isSelected
+                  ? 'border-green-500 ring-2 ring-green-500/30'
+                  : 'border-border hover:border-primary/50'
+              )}
+            >
+              <img
+                src={frame.dataUrl}
+                alt={`Frame at ${frame.label}`}
+                className="w-full aspect-video object-cover"
+              />
+              <span className="absolute bottom-1 left-1 text-[10px] bg-black/70 text-white px-1.5 py-0.5 rounded">
+                {frame.label}
+              </span>
+              {isSelected && (
+                <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center">
+                  {isUploading ? (
+                    <Loader2 className="w-5 h-5 animate-spin text-white" />
+                  ) : (
+                    <CheckCircle className="w-6 h-6 text-green-500" />
+                  )}
+                </div>
+              )}
+              {multiSelect && isSelected && (
+                <span className="absolute top-1 right-1 text-[10px] bg-green-500 text-white w-5 h-5 rounded-full flex items-center justify-center font-bold">
+                  {Array.from(selectedIndices).sort().indexOf(i) + 1}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
       <p className="text-xs text-muted-foreground">
-        Select a frame to use as the source image for video generation
+        {multiSelect
+          ? 'Select multiple frames — they will be distributed across video segments as references'
+          : 'Select a frame to use as the source image for video generation'}
       </p>
     </div>
   );
