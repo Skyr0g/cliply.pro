@@ -5,6 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { 
   Folder, 
+  FolderPlus,
+  FolderInput,
   Image as ImageIcon, 
   Video, 
   MoreVertical,
@@ -36,7 +38,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -84,6 +89,10 @@ export const ProjectLibrary = () => {
   const [processingFormat, setProcessingFormat] = useState<string | null>(null);
   const [processingProgress, setProcessingProgress] = useState<Record<string, number>>({});
   const [scheduleProject, setScheduleProject] = useState<ProjectType | null>(null);
+  const [newFolderDialogOpen, setNewFolderDialogOpen] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [moveToFolderProject, setMoveToFolderProject] = useState<ProjectType | null>(null);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const pollFailuresRef = useRef<Record<string, number>>({});
 
@@ -317,6 +326,50 @@ export const ProjectLibrary = () => {
     }
   };
 
+  const createFolder = async () => {
+    if (!newFolderName.trim()) return;
+    setCreatingFolder(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      
+      const { error } = await supabase
+        .from('folders')
+        .insert({ name: newFolderName.trim(), user_id: user.id });
+
+      if (error) throw error;
+
+      toast.success(`Folder "${newFolderName}" created`);
+      setNewFolderName('');
+      setNewFolderDialogOpen(false);
+      loadFolders();
+    } catch (error) {
+      console.error('Error creating folder:', error);
+      toast.error('Failed to create folder');
+    } finally {
+      setCreatingFolder(false);
+    }
+  };
+
+  const moveProjectToFolder = async (projectId: string, folderId: string | null) => {
+    try {
+      const { error } = await supabase
+        .from('projects')
+        .update({ folder_id: folderId })
+        .eq('id', projectId);
+
+      if (error) throw error;
+
+      const folderName = folderId ? folders.find(f => f.id === folderId)?.name : 'All projects';
+      toast.success(`Moved to "${folderName}"`);
+      setMoveToFolderProject(null);
+      loadProjects(selectedFolderId);
+    } catch (error) {
+      console.error('Error moving project:', error);
+      toast.error('Failed to move project');
+    }
+  };
+
   const downloadProject = async (project: ProjectType) => {
     if (!project.result_url) return;
 
@@ -540,6 +593,73 @@ export const ProjectLibrary = () => {
         mediaUrl={scheduleProject?.result_url || scheduleProject?.thumbnail_url || undefined}
         onScheduled={() => setScheduleProject(null)}
       />
+
+      {/* New Folder Dialog */}
+      <Dialog open={newFolderDialogOpen} onOpenChange={setNewFolderDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FolderPlus className="w-5 h-5" />
+              New Folder
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="folder-name">Folder name</Label>
+            <Input
+              id="folder-name"
+              value={newFolderName}
+              onChange={(e) => setNewFolderName(e.target.value)}
+              placeholder="e.g. Social Media, Products..."
+              onKeyDown={(e) => e.key === 'Enter' && createFolder()}
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNewFolderDialogOpen(false)}>Cancel</Button>
+            <Button onClick={createFolder} disabled={!newFolderName.trim() || creatingFolder}>
+              {creatingFolder ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Create
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Move to Folder Dialog */}
+      <Dialog open={!!moveToFolderProject} onOpenChange={(open) => !open && setMoveToFolderProject(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FolderInput className="w-5 h-5" />
+              Move to folder
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <button
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted transition-colors text-left text-sm"
+              onClick={() => moveToFolderProject && moveProjectToFolder(moveToFolderProject.id, null)}
+            >
+              <Folder className="w-4 h-4 text-muted-foreground" />
+              <span>All projects (no folder)</span>
+            </button>
+            {folders.map(folder => (
+              <button
+                key={folder.id}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted transition-colors text-left text-sm"
+                onClick={() => moveToFolderProject && moveProjectToFolder(moveToFolderProject.id, folder.id)}
+              >
+                <Folder className="w-4 h-4 text-primary" />
+                <span>{folder.name}</span>
+              </button>
+            ))}
+            {folders.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                No folders yet. Create one first.
+              </p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="flex gap-2 overflow-x-auto pb-2">
         <button
           onClick={() => setSelectedFolderId(null)}
@@ -575,6 +695,14 @@ export const ProjectLibrary = () => {
             </button>
           </div>
         ))}
+        {/* New Folder button */}
+        <button
+          onClick={() => setNewFolderDialogOpen(true)}
+          className="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+        >
+          <FolderPlus className="w-4 h-4" />
+          New Folder
+        </button>
       </div>
 
       {/* Projects grid */}
@@ -723,6 +851,13 @@ export const ProjectLibrary = () => {
                         Edytuj
                       </DropdownMenuItem>
                     )}
+                    
+                    <DropdownMenuSeparator />
+                    
+                    <DropdownMenuItem onClick={() => setMoveToFolderProject(project)}>
+                      <FolderInput className="w-4 h-4 mr-2" />
+                      Move to folder
+                    </DropdownMenuItem>
                     
                     <DropdownMenuSeparator />
                     
