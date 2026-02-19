@@ -98,6 +98,14 @@ export const VideoWithNarration = ({
   const syncPlayback = useCallback(() => {
     if (!videoRef.current || !audioRef.current || !audioSrc) return;
     
+    // Stop audio if video has ended or is paused
+    if (videoRef.current.paused || videoRef.current.ended) {
+      if (!audioRef.current.paused) {
+        audioRef.current.pause();
+      }
+      return;
+    }
+    
     const timeDiff = Math.abs(videoRef.current.currentTime - audioRef.current.currentTime);
     if (timeDiff > 0.1) {
       audioRef.current.currentTime = videoRef.current.currentTime;
@@ -138,11 +146,12 @@ export const VideoWithNarration = ({
   // Handle video end
   const handleVideoEnd = useCallback(() => {
     setIsPlaying(false);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
     if (videoRef.current) {
       videoRef.current.currentTime = 0;
-    }
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
     }
   }, []);
 
