@@ -28,7 +28,7 @@ const features = [
   {
     icon: Video,
     title: 'AI Video Generation',
-    description: 'Create professional videos using advanced AI models. We support multiple providers: Runway, Luma, and Kling.',
+    description: 'Create professional videos using our advanced AI video engine.',
     details: [
       'Prompt to Video - generate video from text description',
       'Script to Video - turn a script into video',
@@ -120,16 +120,16 @@ const features = [
 
 const providers = [
   {
-    name: 'Runway',
-    description: 'Gen3a Turbo - fast and high-quality video generation',
+    name: 'Quick Generation',
+    description: 'Fast and reliable results, great for quick iterations',
   },
   {
-    name: 'Luma',
-    description: 'Dream Machine - advanced effects and smooth animations',
+    name: 'High Quality',
+    description: 'Cinematic quality with realistic camera movements',
   },
   {
-    name: 'Kling',
-    description: 'Latest model with revolutionary motion quality',
+    name: 'Ultra Quality',
+    description: 'Ultra-realistic results, best for detailed scenes and portraits',
   },
 ];
 
@@ -423,9 +423,8 @@ const Documentation = () => {
                   </p>
                   <p className="text-lg text-muted-foreground leading-relaxed mb-6">
                     The platform combines script generation, image and video creation, professional voice 
-                    narration, and automatic captions - all in one place. Thanks to integration with leading 
-                    AI providers (Runway, Luma, Kling) and ElevenLabs technology, we offer the highest quality 
-                    generated content.
+                    narration, and automatic captions - all in one place. Powered by cutting-edge AI technology, 
+                    we offer the highest quality generated content.
                   </p>
                   <div className="grid md:grid-cols-3 gap-6 mt-8">
                     <div className="bg-background/50 rounded-xl p-6 border border-border/50">

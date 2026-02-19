@@ -290,7 +290,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       if (!hasAnySourceImage && videoProvider !== 'luma') {
         effectiveProvider = 'luma';
         setVideoProvider('luma');
-        toast.info('Automatycznie wybrano Luma (tylko Luma obsługuje generowanie wideo bez obrazu)');
+        toast.info('Automatically switched to text-to-video mode (no source image required).');
       }
 
       // Generate TTS audio for script-to-video
