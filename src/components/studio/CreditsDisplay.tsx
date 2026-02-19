@@ -118,29 +118,29 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
             <p className="font-medium mb-2">Credit Costs</p>
             <div className="space-y-1 text-xs">
               <p className="font-medium text-muted-foreground mb-1">Images</p>
-              <div className="flex justify-between">
-                <span>Standard</span>
+              <div className="flex justify-between gap-4">
+                <span>Quick generation</span>
                 <span className="font-mono">1 credit</span>
               </div>
-              <div className="flex justify-between">
-                <span>Advanced</span>
+              <div className="flex justify-between gap-4">
+                <span>High quality</span>
                 <span className="font-mono">4 credits</span>
               </div>
-              <div className="flex justify-between">
-                <span>Professional</span>
+              <div className="flex justify-between gap-4">
+                <span>Ultra quality</span>
                 <span className="font-mono">16 credits</span>
               </div>
               <p className="font-medium text-muted-foreground mt-2 mb-1">Videos</p>
-              <div className="flex justify-between">
-                <span>Standard</span>
+              <div className="flex justify-between gap-4">
+                <span>Quick generation</span>
                 <span className="font-mono">10 credits</span>
               </div>
-              <div className="flex justify-between">
-                <span>Advanced</span>
+              <div className="flex justify-between gap-4">
+                <span>High quality</span>
                 <span className="font-mono">15 credits</span>
               </div>
-              <div className="flex justify-between">
-                <span>Professional</span>
+              <div className="flex justify-between gap-4">
+                <span>Ultra quality</span>
                 <span className="font-mono">20 credits</span>
               </div>
             </div>
