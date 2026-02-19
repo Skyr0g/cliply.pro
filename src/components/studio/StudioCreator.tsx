@@ -900,12 +900,21 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                   <div className="mt-3">
                     <VideoFrameExtractor
                       videoUrl={uploadedVideoUrl}
+                      multiSelect
                       onFrameSelected={(frameUrl) => setExtractedFrameUrl(frameUrl)}
+                      onFramesSelected={(frameUrls) => {
+                        setSourceImages(frameUrls);
+                        if (frameUrls.length > 0) {
+                          setExtractedFrameUrl(frameUrls[0]);
+                        }
+                      }}
                       disabled={generating}
                     />
                     {extractedFrameUrl && (
                       <div className="mt-2 text-xs text-green-500 flex items-center gap-1">
-                        ✓ Frame selected — this will be used as source for video generation
+                        ✓ {sourceImages.length > 1 
+                          ? `${sourceImages.length} frames selected — will be distributed across segments`
+                          : 'Frame selected — this will be used as source for video generation'}
                       </div>
                     )}
                   </div>
