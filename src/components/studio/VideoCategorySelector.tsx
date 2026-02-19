@@ -320,13 +320,15 @@ export const VideoCategorySelector = ({
   };
 
   const previewExamples = useMemo(() => {
+    const shuffled = [...allExamples].sort(() => Math.random() - 0.5);
     const selected = selectedExampleId ? allExamples.find(ex => ex.id === selectedExampleId) : null;
     if (selected) {
-      const others = allExamples.filter(ex => ex.id !== selectedExampleId).slice(0, 7);
+      const others = shuffled.filter(ex => ex.id !== selectedExampleId).slice(0, 7);
       return [selected, ...others];
     }
-    return allExamples.slice(0, 8);
-  }, [allExamples, selectedExampleId]);
+    return shuffled.slice(0, 8);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allExamples, selectedExampleId, selectedCategory]);
 
   const handleCategoryClick = (categoryId: VideoCategory) => {
     onCategoryChange(categoryId);
