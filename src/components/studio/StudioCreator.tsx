@@ -328,58 +328,125 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         }
       }
 
-      // Generate music for music-to-video
+      // For music-to-video: create project immediately, redirect, then generate music + video in background
       if (videoCategory === 'music-to-video' && musicPrompt.trim()) {
-        toast.info('Generating music track...');
-        try {
-          const { data: { session: currentSession } } = await supabase.auth.getSession();
-          const musicResponse = await fetch(
-            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-music`,
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-                'Authorization': `Bearer ${currentSession?.access_token}`,
-              },
-              body: JSON.stringify({
-                prompt: musicPrompt,
-                duration: 30,
-              }),
-            }
-          );
+        // Create project immediately so user sees it in library
+        const { data: projectData, error: projectError } = await supabase
+          .from('projects')
+          .insert([{
+            user_id: user.id,
+            name: prompt.slice(0, 50),
+            prompt,
+            content_type: 'video' as const,
+            status: 'processing' as const,
+            source_image_url: sourceImage,
+            style_id: selectedStyle?.id || null,
+            metadata: { videoCategory, musicPrompt, provider: effectiveProvider },
+          }])
+          .select('id')
+          .single();
 
-          if (!musicResponse.ok) {
-            console.error('Music generation failed:', musicResponse.status);
-            toast.error('Music generation failed, video will be created without audio');
-          } else {
-            const musicBlob = await musicResponse.blob();
-            
-            const musicFileName = `music-${user.id}-${Date.now()}.mp3`;
-            const { error: uploadError } = await supabase.storage
-              .from('generated-content')
-              .upload(musicFileName, musicBlob, {
-                contentType: 'audio/mpeg',
-                upsert: false,
-              });
+        if (projectError) throw projectError;
+        const projectId = projectData.id;
 
-            if (uploadError) {
-              console.error('Music upload failed:', uploadError);
-            } else {
-              const { data: urlData } = supabase.storage
+        toast.success('Generating music & video... Check progress in library.');
+        
+        // Reset form & redirect immediately
+        const savedPrompt = prompt;
+        const savedMusicPrompt = musicPrompt;
+        const savedSourceImage = sourceImages.length > 0 ? sourceImages[0] : sourceImage;
+        const savedSourceImages = [...sourceImages];
+        const savedStyleModifier = selectedStyle?.prompt_modifier || null;
+        
+        setPrompt('');
+        setMusicPrompt('');
+        setSourceImage(null);
+        setSourceImages([]);
+        setGenerating(false);
+        onGenerationStarted?.();
+
+        // Background: generate music then video
+        (async () => {
+          let bgAudioUrl: string | null = null;
+          try {
+            const { data: { session: currentSession } } = await supabase.auth.getSession();
+            const musicResponse = await fetch(
+              `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-music`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+                  'Authorization': `Bearer ${currentSession?.access_token}`,
+                },
+                body: JSON.stringify({ prompt: savedMusicPrompt, duration: 30 }),
+              }
+            );
+
+            if (musicResponse.ok) {
+              const musicBlob = await musicResponse.blob();
+              const musicFileName = `music-${user.id}-${Date.now()}.mp3`;
+              const { error: uploadError } = await supabase.storage
                 .from('generated-content')
-                .getPublicUrl(musicFileName);
-              audioUrl = urlData.publicUrl;
-              toast.success('Music track generated!');
+                .upload(musicFileName, musicBlob, { contentType: 'audio/mpeg', upsert: false });
+
+              if (!uploadError) {
+                const { data: urlData } = supabase.storage
+                  .from('generated-content')
+                  .getPublicUrl(musicFileName);
+                bgAudioUrl = urlData.publicUrl;
+                toast.success('Music track generated!');
+              }
+            } else {
+              toast.error('Music generation failed, video will be created without audio');
             }
+          } catch (musicError) {
+            console.error('Music generation error:', musicError);
+            toast.error('Music generation failed');
           }
-        } catch (musicError) {
-          console.error('Music generation error:', musicError);
-          toast.error('Music generation failed');
-        }
+
+          // Now generate video
+          try {
+            const { data: videoData, error: videoFnError } = await supabase.functions.invoke('generate-video', {
+              body: {
+                prompt: savedPrompt,
+                styleModifier: savedStyleModifier,
+                sourceImageUrl: savedSourceImage,
+                sourceImageUrls: savedSourceImages.length > 0 ? savedSourceImages : (savedSourceImage ? [savedSourceImage] : []),
+                duration: durationToUse,
+                provider: effectiveProvider,
+              },
+            });
+
+            if (videoFnError || videoData?.error) {
+              throw new Error(videoData?.error || videoFnError?.message || 'Video generation failed');
+            }
+
+            const actualProvider = videoData.provider || effectiveProvider;
+            await supabase.from('projects').update({
+              metadata: {
+                taskId: videoData.taskId,
+                provider: actualProvider,
+                videoCategory: 'music-to-video',
+                musicPrompt: savedMusicPrompt,
+                audioUrl: bgAudioUrl,
+              },
+            }).eq('id', projectId);
+          } catch (videoError: any) {
+            console.error('Background video generation error:', videoError);
+            await supabase.from('projects').update({
+              status: 'failed' as const,
+              error_message: videoError.message || 'Video generation failed',
+            }).eq('id', projectId);
+            toast.error('Video generation failed');
+          }
+        })();
+
+        return; // Early return - everything else handled in background
       }
 
-      // Start video generation (short clip, single provider)
+      // Generate music audio (non-music-to-video paths won't reach here)
+      // Standard video generation flow
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
         body: {
           prompt,
@@ -395,15 +462,13 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       if (data.error) throw new Error(data.error);
 
       // Create project in database with processing status
-      // Use the provider returned by the API (may differ after fallback)
       const actualProvider = data.provider || effectiveProvider;
       const projectMetadata = JSON.parse(JSON.stringify({
         taskId: data.taskId,
         provider: actualProvider,
         videoCategory,
-        ...((videoCategory === 'script-to-video' || videoCategory === 'music-to-video') && {
-          ...(videoCategory === 'script-to-video' && { narrationConfig: narrationConfig }),
-          ...(videoCategory === 'music-to-video' && { musicPrompt: musicPrompt }),
+        ...(videoCategory === 'script-to-video' && {
+          narrationConfig: narrationConfig,
           audioUrl: audioUrl,
         }),
       }));
