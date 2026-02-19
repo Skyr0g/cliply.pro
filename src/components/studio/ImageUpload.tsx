@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, CheckCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -97,9 +97,9 @@ export const ImageUpload = ({
       {currentImage ? (
         <div className="relative group">
           {currentImage.match(/\.(mp4|mov|webm|avi|mkv|mp3|wav|m4a|ogg|flac)(\?|$)/i) ? (
-            <div className="w-full h-40 rounded-xl border border-border bg-muted flex flex-col items-center justify-center gap-2">
-              <Upload className="w-8 h-8 text-primary" />
-              <p className="text-sm font-medium text-foreground">Uploaded</p>
+            <div className="w-full h-40 rounded-xl border border-green-500/30 bg-green-500/5 flex flex-col items-center justify-center gap-2">
+              <CheckCircle className="w-8 h-8 text-green-500" />
+              <p className="text-sm font-medium text-green-400">File uploaded</p>
             </div>
           ) : (
             <img
