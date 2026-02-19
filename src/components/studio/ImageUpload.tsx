@@ -96,11 +96,18 @@ export const ImageUpload = ({
       
       {currentImage ? (
         <div className="relative group">
-          <img
-            src={currentImage}
-            alt="Uploaded"
-            className="w-full h-40 object-cover rounded-xl border border-border"
-          />
+          {currentImage.match(/\.(mp4|mov|webm|avi|mkv|mp3|wav|m4a|ogg|flac)(\?|$)/i) ? (
+            <div className="w-full h-40 rounded-xl border border-border bg-muted flex flex-col items-center justify-center gap-2">
+              <Upload className="w-8 h-8 text-primary" />
+              <p className="text-sm font-medium text-foreground">Uploaded</p>
+            </div>
+          ) : (
+            <img
+              src={currentImage}
+              alt="Uploaded"
+              className="w-full h-40 object-cover rounded-xl border border-border"
+            />
+          )}
           {onRemove && (
             <button
               onClick={onRemove}
