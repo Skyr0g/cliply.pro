@@ -59,6 +59,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const [videoCategory, setVideoCategory] = useState<VideoCategory | null>('prompt-to-video');
   const [imageCategory, setImageCategory] = useState<ImageCategory | null>(null);
   const [prompt, setPrompt] = useState('');
+  const [musicPrompt, setMusicPrompt] = useState('');
   const [sourceImage, setSourceImage] = useState<string | null>(null);
   const [sourceImages, setSourceImages] = useState<string[]>([]);
   const [selectedStyle, setSelectedStyle] = useState<Style | null>(null);
@@ -315,7 +316,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       }
 
       // Generate music for music-to-video
-      if (videoCategory === 'music-to-video' && prompt.trim()) {
+      if (videoCategory === 'music-to-video' && musicPrompt.trim()) {
         toast.info('Generating music track...');
         try {
           const musicResponse = await fetch(
@@ -328,7 +329,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                 'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
               },
               body: JSON.stringify({
-                prompt: prompt,
+                prompt: musicPrompt,
                 duration: 30,
               }),
             }
@@ -388,6 +389,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         videoCategory,
         ...((videoCategory === 'script-to-video' || videoCategory === 'music-to-video') && {
           ...(videoCategory === 'script-to-video' && { narrationConfig: narrationConfig }),
+          ...(videoCategory === 'music-to-video' && { musicPrompt: musicPrompt }),
           audioUrl: audioUrl,
         }),
       }));
@@ -411,6 +413,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       
       // Reset form
       setPrompt('');
+      setMusicPrompt('');
       setSourceImage(null);
       setSourceImages([]);
       setGenerating(false);
@@ -541,6 +544,10 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const handleGenerate = () => {
     if (!prompt.trim()) {
       toast.error('Please enter a description of what you want to generate');
+      return;
+    }
+    if (videoCategory === 'music-to-video' && !musicPrompt.trim()) {
+      toast.error('Please describe the music you want to generate');
       return;
     }
 
@@ -691,12 +698,33 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
             </div>
           )}
 
+          {/* Music prompt - only for music-to-video */}
+          {contentType === 'video' && videoCategory === 'music-to-video' && (
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                🎵 Describe the music
+              </label>
+              <Textarea
+                value={musicPrompt}
+                onChange={e => setMusicPrompt(e.target.value)}
+                placeholder="e.g. Energetic EDM beat with deep bass, synth arpeggios, 128 BPM..."
+                rows={3}
+                className="resize-none"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                This will be used to generate an AI music track via ElevenLabs
+              </p>
+            </div>
+          )}
+
           {/* Prompt/Script input */}
           <div>
             <label className="text-sm font-medium mb-2 block">
               {videoCategory === 'script-to-video' 
                 ? 'Your script' 
-                : 'Describe what you want to generate'}
+                : videoCategory === 'music-to-video'
+                  ? '🎬 Describe the visuals'
+                  : 'Describe what you want to generate'}
             </label>
             <Textarea
               value={prompt}
@@ -707,7 +735,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                   : videoCategory === 'script-to-video'
                     ? 'Write or generate your script here. This will be converted into a narrated video...'
                     : videoCategory === 'music-to-video'
-                      ? 'Describe the visual style you want to create for your music...'
+                      ? 'e.g. Abstract neon shapes pulsing with the beat, dark background, colorful light trails...'
                       : 'e.g. Camera flies over a city at sunset, golden light reflects off skyscrapers...'
               }
               rows={videoCategory === 'script-to-video' ? 6 : 4}
