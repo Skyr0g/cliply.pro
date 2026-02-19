@@ -329,6 +329,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       if (videoCategory === 'music-to-video' && musicPrompt.trim()) {
         toast.info('Generating music track...');
         try {
+          const { data: { session: currentSession } } = await supabase.auth.getSession();
           const musicResponse = await fetch(
             `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-music`,
             {
@@ -336,7 +337,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               headers: {
                 'Content-Type': 'application/json',
                 'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-                'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+                'Authorization': `Bearer ${currentSession?.access_token}`,
               },
               body: JSON.stringify({
                 prompt: musicPrompt,
