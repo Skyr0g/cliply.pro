@@ -82,8 +82,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       backgroundColor: 'transparent',
     },
   });
-  const [videoProvider, setVideoProvider] = useState<VideoProvider>('runway');
-  const [activeProvider, setActiveProvider] = useState<VideoProvider>('runway');
+  const [videoProvider, setVideoProvider] = useState<VideoProvider>('luma');
+  const [activeProvider, setActiveProvider] = useState<VideoProvider>('luma');
   const [showMagicEraser, setShowMagicEraser] = useState(false);
   const [videoDuration, setVideoDuration] = useState(5);
   const [imageTier, setImageTier] = useState<ImageTier>('standard');
@@ -940,14 +940,6 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
             />
           </div>
 
-          {/* Video Provider Selector - for video only */}
-          {contentType === 'video' && (
-            <VideoProviderSelector
-              value={videoProvider}
-              onChange={setVideoProvider}
-              disabled={generating}
-            />
-          )}
 
           {/* Video Duration Selector - for video only */}
           {contentType === 'video' && (
