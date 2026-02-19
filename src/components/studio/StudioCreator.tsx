@@ -86,6 +86,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const [showMagicEraser, setShowMagicEraser] = useState(false);
   const [videoDuration, setVideoDuration] = useState(5);
   const [imageTier, setImageTier] = useState<ImageTier>('standard');
+  const [selectedExampleId, setSelectedExampleId] = useState<string | null>(null);
 
   // Estimate script duration based on word count (~150 words per minute for narration)
   // Clamped to max 10s since providers only support 5-10 second clips
@@ -117,6 +118,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         setPrompt(example.script);
       }
     }
+    setSelectedExampleId(example.id);
     toast.success(`Example "${example.title}" loaded`);
   };
 
@@ -124,6 +126,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
     if (example.prompt) {
       setPrompt(example.prompt);
     }
+    setSelectedExampleId(example.id);
     toast.success(`Example "${example.title}" loaded`);
   };
 
@@ -666,6 +669,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               selectedCategory={videoCategory}
               onCategoryChange={setVideoCategory}
               onExampleSelect={handleVideoExampleSelect}
+              selectedExampleId={selectedExampleId}
             />
           )}
 
@@ -676,6 +680,7 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                 selectedCategory={imageCategory}
                 onCategoryChange={setImageCategory}
                 onExampleSelect={handleImageExampleSelect}
+                selectedExampleId={selectedExampleId}
               />
               <ImageTierSelector
                 value={imageTier}
