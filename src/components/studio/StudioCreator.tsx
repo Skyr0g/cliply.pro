@@ -20,6 +20,7 @@ import { ImageCategorySelector, ImageCategory, CategoryImageExample } from './Im
 import { VideoDurationSelector } from './VideoDurationSelector';
 import { MagicEraser } from './MagicEraser';
 import { ImageTierSelector, ImageTier, IMAGE_TIER_CREDITS } from './ImageTierSelector';
+import { VideoFrameExtractor } from './VideoFrameExtractor';
 import { useCredits, CreditProvider } from '@/hooks/useCredits';
 import { PROVIDER_COSTS } from './CreditsDisplay';
 import { 
@@ -87,6 +88,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const [videoDuration, setVideoDuration] = useState(5);
   const [imageTier, setImageTier] = useState<ImageTier>('standard');
   const [selectedExampleId, setSelectedExampleId] = useState<string | null>(null);
+  const [uploadedVideoUrl, setUploadedVideoUrl] = useState<string | null>(null);
+  const [extractedFrameUrl, setExtractedFrameUrl] = useState<string | null>(null);
 
   // Estimate script duration based on word count (~150 words per minute for narration)
   // Clamped to max 10s since providers only support 5-10 second clips
@@ -268,13 +271,19 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       const videoAudioExts = ['.mp4', '.mov', '.webm', '.avi', '.mkv', '.mp3', '.wav', '.m4a', '.ogg', '.flac'];
       const isSourceVideoOrAudio = sourceImage && videoAudioExts.some(ext => sourceImage.toLowerCase().split('?')[0].endsWith(ext));
       
-      // Check if we have ANY source image (single or from multi-image array)
-      const hasAnySourceImage = !!(sourceImage || (sourceImages && sourceImages.length > 0));
+      // If user uploaded a video and extracted a frame, use the frame as source image
+      const effectiveSourceImage = (isSourceVideoOrAudio && extractedFrameUrl) ? extractedFrameUrl : sourceImage;
       
-      if ((!hasAnySourceImage || isSourceVideoOrAudio) && videoProvider !== 'luma') {
+      // Check if we have ANY source image (single or from multi-image array)
+      const hasAnySourceImage = !!(effectiveSourceImage || (sourceImages && sourceImages.length > 0));
+      
+      // Only auto-switch to Luma if no extracted frame is available
+      const needsLumaFallback = isSourceVideoOrAudio && !extractedFrameUrl;
+      
+      if ((!hasAnySourceImage || needsLumaFallback) && videoProvider !== 'luma') {
         effectiveProvider = 'luma';
         setVideoProvider('luma');
-        toast.info(isSourceVideoOrAudio 
+        toast.info(needsLumaFallback 
           ? 'Automatycznie wybrano Luma (Runway i Kling nie obsługują plików audio/wideo jako źródła)'
           : 'Automatycznie wybrano Luma (tylko Luma obsługuje generowanie wideo bez obrazu)');
       }
@@ -451,8 +460,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         body: {
           prompt,
           styleModifier: selectedStyle?.prompt_modifier || null,
-          sourceImageUrl: sourceImages.length > 0 ? sourceImages[0] : sourceImage,
-          sourceImageUrls: sourceImages.length > 0 ? sourceImages : (sourceImage ? [sourceImage] : []),
+          sourceImageUrl: sourceImages.length > 0 ? sourceImages[0] : effectiveSourceImage,
+          sourceImageUrls: sourceImages.length > 0 ? sourceImages : (effectiveSourceImage ? [effectiveSourceImage] : []),
           duration: durationToUse,
           provider: effectiveProvider,
         },
@@ -495,6 +504,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       setMusicPrompt('');
       setSourceImage(null);
       setSourceImages([]);
+      setUploadedVideoUrl(null);
+      setExtractedFrameUrl(null);
       setGenerating(false);
       
       // Redirect to library
@@ -855,8 +866,22 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
               <>
                 <ImageUpload
                   currentImage={sourceImage}
-                  onUpload={setSourceImage}
-                  onRemove={() => setSourceImage(null)}
+                  onUpload={(url) => {
+                    setSourceImage(url);
+                    // If it's a video file, store URL for frame extraction
+                    const isVideo = url.match(/\.(mp4|mov|webm|avi|mkv)(\?|$)/i);
+                    if (isVideo && contentType === 'video' && videoCategory === 'audio-video-to-video') {
+                      setUploadedVideoUrl(url);
+                      setExtractedFrameUrl(null);
+                    } else {
+                      setUploadedVideoUrl(null);
+                    }
+                  }}
+                  onRemove={() => {
+                    setSourceImage(null);
+                    setUploadedVideoUrl(null);
+                    setExtractedFrameUrl(null);
+                  }}
                   {...(contentType === 'video' && videoCategory === 'audio-video-to-video' ? {
                     accept: 'audio/*,video/*',
                     label: 'Drag audio or video file',
@@ -865,6 +890,21 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
                     successMessage: 'File uploaded',
                   } : {})}
                 />
+                {/* Frame extractor for video files in audio-video-to-video */}
+                {uploadedVideoUrl && contentType === 'video' && videoCategory === 'audio-video-to-video' && (
+                  <div className="mt-3">
+                    <VideoFrameExtractor
+                      videoUrl={uploadedVideoUrl}
+                      onFrameSelected={(frameUrl) => setExtractedFrameUrl(frameUrl)}
+                      disabled={generating}
+                    />
+                    {extractedFrameUrl && (
+                      <div className="mt-2 text-xs text-green-500 flex items-center gap-1">
+                        ✓ Frame selected — this will be used as source for video generation
+                      </div>
+                    )}
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground mt-2">
                   {contentType === 'image'
                     ? 'Upload an image to edit or use as inspiration'
