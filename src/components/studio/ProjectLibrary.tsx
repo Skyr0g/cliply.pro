@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { DndContext, DragOverlay, useDraggable, useDroppable, DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { 
@@ -93,6 +94,7 @@ export const ProjectLibrary = () => {
   const [newFolderName, setNewFolderName] = useState('');
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [moveToFolderProject, setMoveToFolderProject] = useState<ProjectType | null>(null);
+  const [draggingProject, setDraggingProject] = useState<ProjectType | null>(null);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const pollFailuresRef = useRef<Record<string, number>>({});
 
@@ -431,7 +433,22 @@ export const ProjectLibrary = () => {
     }
   };
 
+  const handleDragStart = (event: DragStartEvent) => {
+    const project = projects.find(p => p.id === event.active.id);
+    setDraggingProject(project || null);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setDraggingProject(null);
+    const { active, over } = event;
+    if (!over) return;
+    const projectId = active.id as string;
+    const targetFolderId = over.id === 'folder-all' ? null : (over.id as string).replace('folder-', '');
+    moveProjectToFolder(projectId, targetFolderId === 'all' ? null : targetFolderId);
+  };
+
   return (
+    <DndContext onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
     <div className="space-y-6">
       {/* Preview Dialog */}
       <Dialog open={!!previewProject} onOpenChange={(open) => !open && setPreviewProject(null)}>
@@ -661,32 +678,16 @@ export const ProjectLibrary = () => {
       </Dialog>
 
       <div className="flex gap-2 overflow-x-auto pb-2">
-        <button
-          onClick={() => setSelectedFolderId(null)}
-          className={cn(
-            'px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2',
-            !selectedFolderId
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-muted hover:bg-muted/80 text-muted-foreground'
-          )}
-        >
-          <Folder className="w-4 h-4" />
-          All
-        </button>
+        <DroppableFolder id="folder-all" isActive={!selectedFolderId} onClick={() => setSelectedFolderId(null)} label="All" isDragging={!!draggingProject} />
         {folders.map(folder => (
           <div key={folder.id} className="relative group">
-            <button
+            <DroppableFolder
+              id={`folder-${folder.id}`}
+              isActive={selectedFolderId === folder.id}
               onClick={() => setSelectedFolderId(folder.id)}
-              className={cn(
-                'px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2',
-                selectedFolderId === folder.id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted hover:bg-muted/80 text-muted-foreground'
-              )}
-            >
-              <Folder className="w-4 h-4" />
-              {folder.name}
-            </button>
+              label={folder.name}
+              isDragging={!!draggingProject}
+            />
             <button
               onClick={() => deleteFolder(folder.id)}
               className="absolute -top-2 -right-2 p-1 bg-destructive rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
@@ -707,7 +708,7 @@ export const ProjectLibrary = () => {
 
       {/* Projects grid */}
       {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
           {[1, 2, 3, 4, 5, 6].map(i => (
             <div key={i} className="aspect-square bg-muted animate-pulse rounded-xl" />
           ))}
@@ -725,208 +726,269 @@ export const ProjectLibrary = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
           {projects.map((project, index) => (
-            <motion.div
+            <DraggableProjectCard
               key={project.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-              className={cn(
-                "group relative aspect-square rounded-xl overflow-hidden border bg-card",
-                project.status === 'processing' 
-                  ? "border-primary/50 cursor-default" 
-                  : "border-border cursor-pointer"
-              )}
-              onClick={() => project.status === 'completed' && setPreviewProject(project)}
-            >
-              {/* Processing overlay */}
-              {project.status === 'processing' && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/90">
-                  <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
-                  <p className="text-sm font-medium mb-2">Generating...</p>
-                  <div className="w-3/4">
-                    <Progress value={processingProgress[project.id] || 0} className="h-2" />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {processingProgress[project.id] || 0}%
-                  </p>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="mt-3 text-xs text-muted-foreground hover:text-destructive"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      cancelProcessingProject(project.id, 'Cancelled by user');
-                      toast.info('Generation cancelled');
-                    }}
-                  >
-                    <XCircle className="w-3.5 h-3.5 mr-1" />
-                    Cancel
-                  </Button>
-                </div>
-              )}
-
-              {/* Thumbnail */}
-              {project.result_url ? (
-                project.content_type === 'video' ? (
-                  <video
-                    src={project.result_url}
-                    className="w-full h-full object-cover"
-                    muted
-                    loop
-                    onMouseEnter={e => e.currentTarget.play()}
-                    onMouseLeave={e => {
-                      e.currentTarget.pause();
-                      e.currentTarget.currentTime = 0;
-                    }}
-                  />
-                ) : (
-                  <img
-                    src={project.result_url}
-                    alt={project.name}
-                    className="w-full h-full object-cover"
-                  />
-                )
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-muted">
-                  {project.content_type === 'video' ? (
-                    <Video className="w-8 h-8 text-muted-foreground" />
-                  ) : (
-                    <ImageIcon className="w-8 h-8 text-muted-foreground" />
-                  )}
-                </div>
-              )}
-
-              {/* Content type badge */}
-              <div className="absolute top-2 left-2">
-                <div className="px-2 py-1 rounded-md bg-background/80 backdrop-blur-sm text-xs font-medium flex items-center gap-1">
-                  {project.content_type === 'video' ? (
-                    <>
-                      <Video className="w-3 h-3" />
-                      Video
-                    </>
-                  ) : (
-                    <>
-                      <ImageIcon className="w-3 h-3" />
-                      Image
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Hover overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
-                <p className="text-sm font-medium truncate mb-1">{project.name}</p>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
-                  {format(new Date(project.created_at), 'd MMM yyyy')}
-                </p>
-              </div>
-
-              {/* Actions menu */}
-              <div 
-                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" size="icon" className="h-8 w-8">
-                      <MoreVertical className="w-4 h-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem onClick={() => setPreviewProject(project)}>
-                      <Eye className="w-4 h-4 mr-2" />
-                      Preview
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => downloadProject(project)}>
-                      <Download className="w-4 h-4 mr-2" />
-                      Download
-                    </DropdownMenuItem>
-                    
-                    {project.content_type === 'video' && (
-                      <DropdownMenuItem onClick={() => openEditor(project.id)}>
-                        <Pencil className="w-4 h-4 mr-2" />
-                        Edytuj
-                      </DropdownMenuItem>
-                    )}
-                    
-                    <DropdownMenuSeparator />
-                    
-                    <DropdownMenuItem onClick={() => setMoveToFolderProject(project)}>
-                      <FolderInput className="w-4 h-4 mr-2" />
-                      Move to folder
-                    </DropdownMenuItem>
-                    
-                    <DropdownMenuSeparator />
-                    
-                    <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
-                        <Share2 className="w-4 h-4 mr-2" />
-                        Share
-                      </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="w-48">
-                        <DropdownMenuLabel className="flex items-center gap-2 text-xs">
-                          <Instagram className="w-3 h-3" />
-                          Instagram
-                        </DropdownMenuLabel>
-                        <DropdownMenuItem 
-                          onClick={() => handleShare(project, SHARE_FORMATS[0])}
-                          className="cursor-pointer pl-6"
-                        >
-                          <span className="flex-1">Post</span>
-                          <span className="text-xs text-muted-foreground">1080×1080</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => handleShare(project, SHARE_FORMATS[1])}
-                          className="cursor-pointer pl-6"
-                        >
-                          <span className="flex-1">Story</span>
-                          <span className="text-xs text-muted-foreground">1080×1920</span>
-                        </DropdownMenuItem>
-                        {project.content_type === 'video' && (
-                          <DropdownMenuItem 
-                            onClick={() => handleShare(project, SHARE_FORMATS[2])}
-                            className="cursor-pointer pl-6"
-                          >
-                            <span className="flex-1">Reel</span>
-                            <span className="text-xs text-muted-foreground">1080×1920</span>
-                          </DropdownMenuItem>
-                        )}
-                        
-                        <DropdownMenuSeparator />
-                        
-                        <DropdownMenuLabel className="flex items-center gap-2 text-xs">
-                          <Music2 className="w-3 h-3" />
-                          TikTok
-                        </DropdownMenuLabel>
-                        <DropdownMenuItem 
-                          onClick={() => handleShare(project, SHARE_FORMATS[3])}
-                          className="cursor-pointer pl-6"
-                        >
-                          <span className="flex-1">Video</span>
-                          <span className="text-xs text-muted-foreground">1080×1920</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
-                    
-                    <DropdownMenuSeparator />
-                    
-                    <DropdownMenuItem
-                      onClick={() => deleteProject(project.id)}
-                      className="text-destructive focus:text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </motion.div>
+              project={project}
+              index={index}
+              processingProgress={processingProgress}
+              onPreview={() => project.status === 'completed' && setPreviewProject(project)}
+              onCancel={() => {
+                cancelProcessingProject(project.id, 'Cancelled by user');
+                toast.info('Generation cancelled');
+              }}
+              onDownload={() => downloadProject(project)}
+              onEdit={() => openEditor(project.id)}
+              onMoveToFolder={() => setMoveToFolderProject(project)}
+              onShare={(fmt) => handleShare(project, fmt)}
+              onDelete={() => deleteProject(project.id)}
+              onSchedule={() => setScheduleProject(project)}
+              shareFormats={SHARE_FORMATS}
+            />
           ))}
         </div>
       )}
+
+      <DragOverlay>
+        {draggingProject ? (
+          <div className="aspect-square rounded-xl overflow-hidden border-2 border-primary shadow-2xl opacity-90 w-24 h-24 rotate-3">
+            {draggingProject.result_url ? (
+              draggingProject.content_type === 'video' ? (
+                <video src={draggingProject.result_url} className="w-full h-full object-cover" muted />
+              ) : (
+                <img src={draggingProject.result_url} alt={draggingProject.name} className="w-full h-full object-cover" />
+              )
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-muted">
+                <Video className="w-6 h-6 text-muted-foreground" />
+              </div>
+            )}
+          </div>
+        ) : null}
+      </DragOverlay>
     </div>
+    </DndContext>
   );
 };
+
+// ─── Sub-components ──────────────────────────────────────────────────────────
+
+function DroppableFolder({
+  id,
+  isActive,
+  onClick,
+  label,
+  isDragging,
+}: {
+  id: string;
+  isActive: boolean;
+  onClick: () => void;
+  label: string;
+  isDragging: boolean;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <button
+      ref={setNodeRef}
+      onClick={onClick}
+      className={cn(
+        'px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all flex items-center gap-2',
+        isActive
+          ? 'bg-primary text-primary-foreground'
+          : 'bg-muted hover:bg-muted/80 text-muted-foreground',
+        isDragging && isOver && 'ring-2 ring-primary scale-105 bg-primary/20'
+      )}
+    >
+      <Folder className="w-4 h-4" />
+      {label}
+    </button>
+  );
+}
+
+function DraggableProjectCard({
+  project,
+  index,
+  processingProgress,
+  onPreview,
+  onCancel,
+  onDownload,
+  onEdit,
+  onMoveToFolder,
+  onShare,
+  onDelete,
+  onSchedule,
+  shareFormats,
+}: {
+  project: ProjectType;
+  index: number;
+  processingProgress: Record<string, number>;
+  onPreview: () => void;
+  onCancel: () => void;
+  onDownload: () => void;
+  onEdit: () => void;
+  onMoveToFolder: () => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onShare: (fmt: any) => void;
+  onDelete: () => void;
+  onSchedule: () => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  shareFormats: any[];
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: project.id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      className="touch-none"
+      style={{ opacity: isDragging ? 0.3 : 1 }}
+    >
+    <motion.div
+      key={project.id}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.03 }}
+      className={cn(
+        "group relative aspect-square rounded-xl overflow-hidden border bg-card",
+        project.status === 'processing'
+          ? "border-primary/50 cursor-default"
+          : "border-border cursor-grab active:cursor-grabbing"
+      )}
+      onClick={onPreview}
+    >
+      {/* Processing overlay */}
+      {project.status === 'processing' && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/90">
+          <Loader2 className="w-6 h-6 text-primary animate-spin mb-2" />
+          <p className="text-xs font-medium mb-1">Generating...</p>
+          <div className="w-3/4">
+            <Progress value={processingProgress[project.id] || 0} className="h-1.5" />
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {processingProgress[project.id] || 0}%
+          </p>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2 text-xs text-muted-foreground hover:text-destructive h-7 px-2"
+            onClick={(e) => { e.stopPropagation(); onCancel(); }}
+          >
+            <XCircle className="w-3 h-3 mr-1" />
+            Cancel
+          </Button>
+        </div>
+      )}
+
+      {/* Thumbnail */}
+      {project.result_url ? (
+        project.content_type === 'video' ? (
+          <video
+            src={project.result_url}
+            className="w-full h-full object-cover pointer-events-none"
+            muted
+            loop
+          />
+        ) : (
+          <img
+            src={project.result_url}
+            alt={project.name}
+            className="w-full h-full object-cover pointer-events-none"
+          />
+        )
+      ) : (
+        <div className="w-full h-full flex items-center justify-center bg-muted">
+          {project.content_type === 'video' ? (
+            <Video className="w-6 h-6 text-muted-foreground" />
+          ) : (
+            <ImageIcon className="w-6 h-6 text-muted-foreground" />
+          )}
+        </div>
+      )}
+
+      {/* Hover overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2">
+        <p className="text-xs font-medium truncate">{project.name}</p>
+      </div>
+
+      {/* Actions menu */}
+      <div
+        className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="secondary" size="icon" className="h-6 w-6">
+              <MoreVertical className="w-3 h-3" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onClick={onPreview}>
+              <Eye className="w-4 h-4 mr-2" />
+              Preview
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onDownload}>
+              <Download className="w-4 h-4 mr-2" />
+              Download
+            </DropdownMenuItem>
+            {project.content_type === 'video' && (
+              <DropdownMenuItem onClick={onEdit}>
+                <Pencil className="w-4 h-4 mr-2" />
+                Edytuj
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onMoveToFolder}>
+              <FolderInput className="w-4 h-4 mr-2" />
+              Move to folder
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Share2 className="w-4 h-4 mr-2" />
+                Share
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="w-48">
+                <DropdownMenuLabel className="flex items-center gap-2 text-xs">
+                  <Instagram className="w-3 h-3" />
+                  Instagram
+                </DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => onShare(shareFormats[0])} className="cursor-pointer pl-6">
+                  <span className="flex-1">Post</span>
+                  <span className="text-xs text-muted-foreground">1080×1080</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onShare(shareFormats[1])} className="cursor-pointer pl-6">
+                  <span className="flex-1">Story</span>
+                  <span className="text-xs text-muted-foreground">1080×1920</span>
+                </DropdownMenuItem>
+                {project.content_type === 'video' && (
+                  <DropdownMenuItem onClick={() => onShare(shareFormats[2])} className="cursor-pointer pl-6">
+                    <span className="flex-1">Reel</span>
+                    <span className="text-xs text-muted-foreground">1080×1920</span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="flex items-center gap-2 text-xs">
+                  <Music2 className="w-3 h-3" />
+                  TikTok
+                </DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => onShare(shareFormats[3])} className="cursor-pointer pl-6">
+                  <span className="flex-1">Video</span>
+                  <span className="text-xs text-muted-foreground">1080×1920</span>
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </motion.div>
+    </div>
+  );
+}
