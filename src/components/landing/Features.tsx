@@ -20,7 +20,7 @@ const features = [
   {
     icon: Image,
     title: "AI Video & Image Creation",
-    description: "Generate stunning videos with Runway, Luma, or Kling. Create images for any style — portraits, products, landscapes.",
+    description: "Generate stunning videos with our powerful AI engine. Create images for any style — portraits, products, landscapes.",
     gradient: "from-accent to-accent/60",
   },
   {

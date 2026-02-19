@@ -164,7 +164,7 @@ const Dashboard = () => {
                 </div>
                 <h3 className="text-xl font-heading font-semibold mb-2">Generate Video</h3>
                 <p className="text-muted-foreground">
-                  Create AI videos with Runway ML
+                  Create AI videos with our advanced engine
                 </p>
               </motion.div>
             </Link>

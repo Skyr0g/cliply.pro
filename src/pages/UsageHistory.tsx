@@ -64,9 +64,9 @@ interface SubscriptionStatus {
 }
 
 const PROVIDER_LABELS: Record<string, string> = {
-  runway: "Runway ML",
-  luma: "Luma AI",
-  kling: "Kling AI",
+  runway: "Video Generation",
+  luma: "Video Generation",
+  kling: "Video Generation",
   image: "Image Generation",
 };
 
@@ -409,10 +409,10 @@ const UsageHistory = () => {
                     <SelectValue placeholder="Filter by provider" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Providers</SelectItem>
-                    <SelectItem value="runway">Runway ML</SelectItem>
-                    <SelectItem value="luma">Luma AI</SelectItem>
-                    <SelectItem value="kling">Kling AI</SelectItem>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="runway">Video Generation</SelectItem>
+                    <SelectItem value="luma">Video Generation</SelectItem>
+                    <SelectItem value="kling">Video Generation</SelectItem>
                     <SelectItem value="image">Image Generation</SelectItem>
                   </SelectContent>
                 </Select>

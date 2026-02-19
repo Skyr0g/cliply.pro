@@ -14,7 +14,7 @@ const faqItems = [
   {
     question: "How does video generation work?",
     answer:
-      "Simply enter a description or prompt, choose a visual style, and our AI generates a video for you. You can also upload your own image to animate. We support Runway, Luma, and Kling providers.",
+      "Simply enter a description or prompt, choose a visual style, and our AI generates a video for you. You can also upload your own image to animate.",
   },
   {
     question: "Which social media platforms are supported?",

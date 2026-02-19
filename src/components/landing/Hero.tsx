@@ -13,7 +13,7 @@ export const Hero = () => {
   const [isDemoOpen, setIsDemoOpen] = useState(false);
 
   const demoSteps = [
-    { title: "Create AI Videos", description: "Generate stunning videos with AI-powered tools using Runway, Luma, or Kling" },
+    { title: "Create AI Videos", description: "Generate stunning videos with our advanced AI engine" },
     { title: "Add Voice Narration", description: "Choose from 50+ realistic voices powered by ElevenLabs" },
     { title: "Generate Captions", description: "Automatic captions with multiple styles: Minimal, Bold, Highlight, Karaoke" },
     { title: "Schedule & Publish", description: "Post directly to TikTok, Instagram, Facebook, and YouTube" },
