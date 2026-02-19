@@ -80,9 +80,17 @@ const Auth = () => {
     e.preventDefault();
     
     if (!validateForm()) return;
-    
-    // Bypass captcha for testing - use dummy token if not available
-    const tokenToUse = captchaToken || 'bypass-token';
+
+    if (!captchaToken) {
+      toast({
+        variant: "destructive",
+        title: "Weryfikacja wymagana",
+        description: "Proszę ukończyć weryfikację Cloudflare przed kontynuowaniem.",
+      });
+      return;
+    }
+
+    const tokenToUse = captchaToken;
     
     setIsLoading(true);
 
