@@ -500,6 +500,17 @@ export const useVideoEditor = () => {
   const saveProject = useCallback(async () => {
     if (!project) return;
     
+    // First, fetch current metadata to preserve existing fields (audioUrl, taskId, provider, etc.)
+    const { data: currentProject, error: fetchError } = await supabase
+      .from('projects')
+      .select('metadata')
+      .eq('id', project.id)
+      .single();
+    
+    if (fetchError) throw fetchError;
+    
+    const existingMetadata = (currentProject?.metadata as Record<string, unknown>) || {};
+    
     // Convert versions to JSON-safe format
     const versionsJson = project.versions.map(v => ({
       ...v,
@@ -512,10 +523,12 @@ export const useVideoEditor = () => {
       })),
     }));
     
+    // Merge editor data with existing metadata to preserve audioUrl, taskId, provider, etc.
     const { error: updateError } = await supabase
       .from('projects')
       .update({
         metadata: {
+          ...existingMetadata,
           script: project.script || '',
           narrationAudioUrl: project.narrationAudioUrl || '',
           editorVersions: JSON.parse(JSON.stringify(versionsJson)),
