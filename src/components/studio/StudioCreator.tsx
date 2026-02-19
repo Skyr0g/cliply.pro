@@ -314,6 +314,56 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         }
       }
 
+      // Generate music for music-to-video
+      if (videoCategory === 'music-to-video' && prompt.trim()) {
+        toast.info('Generating music track...');
+        try {
+          const musicResponse = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-music`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+                'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+              },
+              body: JSON.stringify({
+                prompt: prompt,
+                duration: 30,
+              }),
+            }
+          );
+
+          if (!musicResponse.ok) {
+            console.error('Music generation failed:', musicResponse.status);
+            toast.error('Music generation failed, video will be created without audio');
+          } else {
+            const musicBlob = await musicResponse.blob();
+            
+            const musicFileName = `music-${user.id}-${Date.now()}.mp3`;
+            const { error: uploadError } = await supabase.storage
+              .from('generated-content')
+              .upload(musicFileName, musicBlob, {
+                contentType: 'audio/mpeg',
+                upsert: false,
+              });
+
+            if (uploadError) {
+              console.error('Music upload failed:', uploadError);
+            } else {
+              const { data: urlData } = supabase.storage
+                .from('generated-content')
+                .getPublicUrl(musicFileName);
+              audioUrl = urlData.publicUrl;
+              toast.success('Music track generated!');
+            }
+          }
+        } catch (musicError) {
+          console.error('Music generation error:', musicError);
+          toast.error('Music generation failed');
+        }
+      }
+
       // Start video generation (short clip, single provider)
       const { data, error: fnError } = await supabase.functions.invoke('generate-video', {
         body: {
@@ -336,8 +386,8 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
         taskId: data.taskId,
         provider: actualProvider,
         videoCategory,
-        ...(videoCategory === 'script-to-video' && {
-          narrationConfig: narrationConfig,
+        ...((videoCategory === 'script-to-video' || videoCategory === 'music-to-video') && {
+          ...(videoCategory === 'script-to-video' && { narrationConfig: narrationConfig }),
           audioUrl: audioUrl,
         }),
       }));
