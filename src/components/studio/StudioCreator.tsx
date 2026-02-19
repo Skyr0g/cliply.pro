@@ -272,20 +272,25 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
       const isSourceVideoOrAudio = sourceImage && videoAudioExts.some(ext => sourceImage.toLowerCase().split('?')[0].endsWith(ext));
       
       // If user uploaded a video and extracted a frame, use the frame as source image
-      const effectiveSourceImage = (isSourceVideoOrAudio && extractedFrameUrl) ? extractedFrameUrl : sourceImage;
+      // If source is video/audio but no frame extracted yet, don't send the raw video URL
+      const effectiveSourceImage = isSourceVideoOrAudio 
+        ? (extractedFrameUrl || null)  // Only use extracted frame, never raw video URL
+        : sourceImage;
+      
+      // Block generation if video uploaded but no frame selected
+      if (isSourceVideoOrAudio && !extractedFrameUrl) {
+        toast.error('Please select a frame from the video first before generating');
+        setGenerating(false);
+        return;
+      }
       
       // Check if we have ANY source image (single or from multi-image array)
       const hasAnySourceImage = !!(effectiveSourceImage || (sourceImages && sourceImages.length > 0));
       
-      // Only auto-switch to Luma if no extracted frame is available
-      const needsLumaFallback = isSourceVideoOrAudio && !extractedFrameUrl;
-      
-      if ((!hasAnySourceImage || needsLumaFallback) && videoProvider !== 'luma') {
+      if (!hasAnySourceImage && videoProvider !== 'luma') {
         effectiveProvider = 'luma';
         setVideoProvider('luma');
-        toast.info(needsLumaFallback 
-          ? 'Automatycznie wybrano Luma (Runway i Kling nie obsługują plików audio/wideo jako źródła)'
-          : 'Automatycznie wybrano Luma (tylko Luma obsługuje generowanie wideo bez obrazu)');
+        toast.info('Automatycznie wybrano Luma (tylko Luma obsługuje generowanie wideo bez obrazu)');
       }
 
       // Generate TTS audio for script-to-video
