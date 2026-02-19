@@ -10,12 +10,12 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-// Credit costs per provider
+// Credit costs per tier (used externally)
 export const PROVIDER_COSTS = {
   runway: 10,
   luma: 15,
   kling: 20,
-  image: 1, // Standard tier default
+  image: 1,
   'image-standard': 1,
   'image-advanced': 4,
   'image-professional': 16,
@@ -133,15 +133,15 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
               <p className="font-medium text-muted-foreground mt-2 mb-1">Videos</p>
               <div className="flex justify-between">
                 <span>Standard</span>
-                <span className="font-mono">{PROVIDER_COSTS.runway} credits</span>
+                <span className="font-mono">10 credits</span>
               </div>
               <div className="flex justify-between">
                 <span>Advanced</span>
-                <span className="font-mono">{PROVIDER_COSTS.luma} credits</span>
+                <span className="font-mono">15 credits</span>
               </div>
               <div className="flex justify-between">
                 <span>Professional</span>
-                <span className="font-mono">{PROVIDER_COSTS.kling} credits</span>
+                <span className="font-mono">20 credits</span>
               </div>
             </div>
             {isLow && (
