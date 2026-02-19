@@ -101,11 +101,21 @@ export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
   const { balance, checkCredits, deductCredits } = useCredits();
 
   const handleVideoExampleSelect = (example: CategoryExample) => {
-    if (example.prompt) {
-      setPrompt(example.prompt);
-    }
-    if (example.script) {
-      setPrompt(example.script);
+    if (videoCategory === 'music-to-video') {
+      // For music-to-video, examples describe the music
+      if (example.prompt) {
+        setMusicPrompt(example.prompt);
+      }
+      if (example.script) {
+        setMusicPrompt(example.script);
+      }
+    } else {
+      if (example.prompt) {
+        setPrompt(example.prompt);
+      }
+      if (example.script) {
+        setPrompt(example.script);
+      }
     }
     toast.success(`Example "${example.title}" loaded`);
   };
