@@ -120,6 +120,7 @@ interface VideoCategorySelectorProps {
   selectedCategory: VideoCategory | null;
   onCategoryChange: (category: VideoCategory) => void;
   onExampleSelect: (example: CategoryExample) => void;
+  selectedExampleId?: string | null;
 }
 
 const FAVORITES_STORAGE_KEY = 'video-example-favorites';
@@ -140,7 +141,8 @@ const saveFavorites = (favorites: string[]) => {
 export const VideoCategorySelector = ({
   selectedCategory,
   onCategoryChange,
-  onExampleSelect
+  onExampleSelect,
+  selectedExampleId
 }: VideoCategorySelectorProps) => {
   const [showAllExamples, setShowAllExamples] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -260,8 +262,17 @@ export const VideoCategorySelector = ({
         selectedTags.some(tag => ex.tags?.includes(tag))
       );
     }
-    return sortExamples(filtered, sortOption);
-  }, [allExamples, searchQuery, selectedTags, sortOption, sortExamples]);
+    const sorted = sortExamples(filtered, sortOption);
+    // Put selected example first
+    if (selectedExampleId) {
+      const idx = sorted.findIndex(ex => ex.id === selectedExampleId);
+      if (idx > 0) {
+        const [selected] = sorted.splice(idx, 1);
+        sorted.unshift(selected);
+      }
+    }
+    return sorted;
+  }, [allExamples, searchQuery, selectedTags, sortOption, sortExamples, selectedExampleId]);
 
   const displayedCustomExamples = useMemo(() => {
     let filtered = searchExamples(customExamples, searchQuery);
@@ -309,8 +320,13 @@ export const VideoCategorySelector = ({
   };
 
   const previewExamples = useMemo(() => {
+    const selected = selectedExampleId ? allExamples.find(ex => ex.id === selectedExampleId) : null;
+    if (selected) {
+      const others = allExamples.filter(ex => ex.id !== selectedExampleId).slice(0, 2);
+      return [selected, ...others];
+    }
     return allExamples.slice(0, 3);
-  }, [allExamples]);
+  }, [allExamples, selectedExampleId]);
 
   const handleCategoryClick = (categoryId: VideoCategory) => {
     onCategoryChange(categoryId);
@@ -431,7 +447,12 @@ export const VideoCategorySelector = ({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                     onClick={() => handleExampleClick(example)}
-                    className="group relative overflow-hidden rounded-lg border border-border hover:border-primary/50 transition-all"
+                    className={cn(
+                      "group relative overflow-hidden rounded-lg border transition-all",
+                      selectedExampleId === example.id
+                        ? "border-primary ring-2 ring-primary/30"
+                        : "border-border hover:border-primary/50"
+                    )}
                   >
                     <div className="aspect-video relative">
                       <img
@@ -453,11 +474,19 @@ export const VideoCategorySelector = ({
                           )} 
                         />
                       </button>
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                        <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
-                          <Sparkles className="w-5 h-5 text-primary-foreground" />
+                      {selectedExampleId === example.id ? (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+                            <Check className="w-5 h-5 text-primary-foreground" />
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                          <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
+                            <Sparkles className="w-5 h-5 text-primary-foreground" />
+                          </div>
+                        </div>
+                      )}
                       <div className="absolute bottom-0 left-0 right-0 p-2">
                         <p className="text-white text-xs font-medium truncate">
                           {example.title}
@@ -611,7 +640,12 @@ export const VideoCategorySelector = ({
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: Math.min(index * 0.01, 0.3) }}
                         onClick={() => handleExampleClick(example)}
-                        className="group relative overflow-hidden rounded-lg border border-border hover:border-primary transition-all text-left"
+                        className={cn(
+                          "group relative overflow-hidden rounded-lg border transition-all text-left",
+                          selectedExampleId === example.id
+                            ? "border-primary ring-2 ring-primary/30"
+                            : "border-border hover:border-primary"
+                        )}
                       >
                         <div className="aspect-video relative">
                           <img
@@ -633,11 +667,19 @@ export const VideoCategorySelector = ({
                               )} 
                             />
                           </button>
-                          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                            <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
-                              <Sparkles className="w-5 h-5 text-primary-foreground" />
+                          {selectedExampleId === example.id ? (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+                                <Check className="w-5 h-5 text-primary-foreground" />
+                              </div>
                             </div>
-                          </div>
+                          ) : (
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                              <div className="w-10 h-10 rounded-full bg-primary/90 flex items-center justify-center">
+                                <Sparkles className="w-5 h-5 text-primary-foreground" />
+                              </div>
+                            </div>
+                          )}
                           <div className="absolute bottom-0 left-0 right-0 p-2">
                             <p className="text-white text-xs font-medium truncate">
                               {example.title}

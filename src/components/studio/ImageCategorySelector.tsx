@@ -51,6 +51,7 @@ interface ImageCategorySelectorProps {
   selectedCategory: ImageCategory | null;
   onCategoryChange: (category: ImageCategory | null) => void;
   onExampleSelect: (example: CategoryImageExample) => void;
+  selectedExampleId?: string | null;
 }
 
 interface CustomExample {
@@ -77,6 +78,7 @@ export const ImageCategorySelector = ({
   selectedCategory,
   onCategoryChange,
   onExampleSelect,
+  selectedExampleId,
 }: ImageCategorySelectorProps) => {
   const [showExamplesDialog, setShowExamplesDialog] = useState(false);
   const [dialogCategory, setDialogCategory] = useState<ImageCategory | null>(null);
@@ -184,8 +186,16 @@ export const ImageCategorySelector = ({
     if (searchQuery) {
       examples = searchImageExamples(examples, searchQuery);
     }
-    return sortExamples(examples) as ImageExample[];
-  }, [currentExamples, searchQuery, sortExamples]);
+    const sorted = [...sortExamples(examples)] as ImageExample[];
+    if (selectedExampleId) {
+      const idx = sorted.findIndex(ex => ex.id === selectedExampleId);
+      if (idx > 0) {
+        const [selected] = sorted.splice(idx, 1);
+        sorted.unshift(selected);
+      }
+    }
+    return sorted;
+  }, [currentExamples, searchQuery, sortExamples, selectedExampleId]);
 
   const displayedCustomExamples = useMemo(() => {
     let examples = customExamples;
@@ -396,7 +406,12 @@ export const ImageCategorySelector = ({
                     <motion.div
                       key={example.id}
                       whileHover={{ scale: 1.02 }}
-                      className="group relative rounded-lg border bg-card overflow-hidden cursor-pointer"
+                      className={cn(
+                        "group relative rounded-lg border bg-card overflow-hidden cursor-pointer",
+                        selectedExampleId === example.id
+                          ? "border-primary ring-2 ring-primary/30"
+                          : ""
+                      )}
                       onClick={() => handleExampleClick(example)}
                     >
                       <div className="aspect-square relative">
@@ -406,6 +421,13 @@ export const ImageCategorySelector = ({
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                        {selectedExampleId === example.id && (
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+                              <Check className="w-5 h-5 text-primary-foreground" />
+                            </div>
+                          </div>
+                        )}
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
