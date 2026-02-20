@@ -519,8 +519,8 @@ export const ProjectLibrary = () => {
                   previewProject && openEditor(previewProject.id);
                 }}
               >
-                <Pencil className="w-4 h-4 mr-2" />
-                Edytuj
+              <Pencil className="w-4 h-4 mr-2" />
+                Edit
               </Button>
             )}
             
@@ -530,8 +530,8 @@ export const ProjectLibrary = () => {
                 <Button variant="outline">
                   {processingFormat ? (
                     <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Przetwarzanie...
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Processing...
                     </>
                   ) : (
                     <>
@@ -543,19 +543,19 @@ export const ProjectLibrary = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72 bg-popover">
                 <DropdownMenuLabel className="text-xs text-muted-foreground">
-                  Rozmiar oryginału
+                  Original size
                 </DropdownMenuLabel>
                 <DropdownMenuItem 
                   onClick={() => previewProject && downloadProject(previewProject)} 
                   className="cursor-pointer"
                 >
                   <Download className="w-4 h-4 mr-2" />
-                  <span className="flex-1">Oryginalny rozmiar</span>
+                  <span className="flex-1">Original size</span>
                 </DropdownMenuItem>
                 
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-xs text-muted-foreground">
-                  Formaty Social Media
+                  Social Media formats
                 </DropdownMenuLabel>
                 
                 {/* Instagram options */}
@@ -567,7 +567,7 @@ export const ProjectLibrary = () => {
                   onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[0])}
                   className="cursor-pointer pl-8"
                 >
-                  <span className="flex-1">Post (kwadrat)</span>
+                  <span className="flex-1">Post (square)</span>
                   <span className="text-xs text-muted-foreground">1080×1080</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -589,7 +589,7 @@ export const ProjectLibrary = () => {
                   onClick={() => previewProject && handleShare(previewProject, SHARE_FORMATS[3])}
                   className="cursor-pointer pl-8"
                 >
-                  <span className="flex-1">Pion (9:16)</span>
+                  <span className="flex-1">Portrait (9:16)</span>
                   <span className="text-xs text-muted-foreground">1080×1920</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -969,7 +969,7 @@ function DraggableProjectCard({
             {project.content_type === 'video' && (
               <DropdownMenuItem onClick={onEdit}>
                 <Pencil className="w-4 h-4 mr-2" />
-                Edytuj
+                Edit
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />

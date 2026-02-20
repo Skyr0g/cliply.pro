@@ -262,11 +262,11 @@ const Dashboard = () => {
                 <div className="flex gap-2 pt-2">
                   <Button variant="outline" onClick={() => previewProject && handleDownloadProject(previewProject)} className="flex-1">
                     <Download className="w-4 h-4 mr-2" />
-                    Pobierz / Udostępnij
+                    Download / Share
                   </Button>
                   <Button onClick={() => { setPreviewProject(null); navigate('/studio'); }} className="flex-1 bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground">
                     <Sparkles className="w-4 h-4 mr-2" />
-                    Otwórz Studio
+                    Open Studio
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">

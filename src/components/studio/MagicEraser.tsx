@@ -42,7 +42,7 @@ export const MagicEraser = React.forwardRef<HTMLDivElement, MagicEraserProps>(
       };
       img.onerror = () => {
         if (cancelled) return;
-        setImageLoadError('Nie udało się załadować obrazu do edycji.');
+        setImageLoadError('Failed to load image for editing.');
         setImageLoaded(false);
         toast.error('Failed to load image');
         if (revokeObjectUrl) URL.revokeObjectURL(revokeObjectUrl);
@@ -87,7 +87,7 @@ export const MagicEraser = React.forwardRef<HTMLDivElement, MagicEraserProps>(
         loadIntoImageElement(data.dataUrl);
       } catch (error) {
         console.error('Error loading image:', error);
-        setImageLoadError('Nie udało się załadować obrazu do edycji.');
+        setImageLoadError('Failed to load image for editing.');
         toast.error('Failed to load image');
       }
     };

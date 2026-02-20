@@ -70,7 +70,7 @@ export const GlobalSettings = ({
       {/* Font Size */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Rozmiar</Label>
+          <Label>Size</Label>
           <span className="text-sm font-mono text-muted-foreground">
             {captionStyle?.fontSize || 24}px
           </span>
@@ -316,12 +316,12 @@ export const GlobalSettings = ({
   const renderOverlaySettings = () => (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Overlaye pozwalają dodać elementy takie jak progress bar, logo, CTA do wideo.
+      Overlays allow you to add elements like progress bars, logos, and CTAs to your video.
       </p>
       
       {overlays.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground text-sm">
-          Brak overlayów. Ta funkcja będzie dostępna wkrótce.
+          No overlays. This feature is coming soon.
         </div>
       ) : (
         overlays.map((overlay) => (

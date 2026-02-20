@@ -181,7 +181,7 @@ export const useVideoEditor = () => {
       }
     } catch (err) {
       console.error('Error loading project:', err);
-      setError(err instanceof Error ? err.message : 'Nie udało się załadować projektu');
+      setError(err instanceof Error ? err.message : 'Failed to load project');
     } finally {
       setIsLoading(false);
     }
