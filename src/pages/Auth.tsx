@@ -138,8 +138,8 @@ const Auth = () => {
           setCaptchaToken(null);
         } else {
           toast({
-            title: "Account created!",
-            description: "Welcome to cliply.pro! Let's create some amazing videos.",
+            title: "Sprawdź swoją skrzynkę! 📧",
+            description: "Wysłaliśmy Ci link potwierdzający. Kliknij go, aby aktywować konto i móc się zalogować.",
           });
         }
       }
