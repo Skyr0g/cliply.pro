@@ -836,10 +836,11 @@ function DraggableProjectCard({
   shareFormats: any[];
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: project.id });
+  const isMobile = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
   return (
     <div
-      ref={setNodeRef}
+      ref={isMobile ? undefined : setNodeRef}
       style={{ opacity: isDragging ? 0.3 : 1 }}
     >
     <motion.div
@@ -909,8 +910,8 @@ function DraggableProjectCard({
         <p className="text-xs font-medium truncate">{project.name}</p>
       </div>
 
-      {/* Drag handle — visible on hover (desktop only), does NOT block mobile clicks */}
-      {project.status === 'completed' && (
+      {/* Drag handle — desktop only, completely absent on mobile */}
+      {project.status === 'completed' && !isMobile && (
         <div
           {...listeners}
           {...attributes}
