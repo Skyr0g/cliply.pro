@@ -13,10 +13,10 @@ const logStep = (step: string, details?: Record<string, unknown>) => {
 };
 
 // Subscription tiers mapping
-const SUBSCRIPTION_TIERS: Record<string, { name: string; credits: number }> = {
-  "prod_ThymDHX5z2CRRE": { name: "basic", credits: 100 },
-  "prod_Thym7OyapP4aB5": { name: "pro", credits: 300 },
-  "prod_ThynwR2QdWQRJe": { name: "unlimited", credits: 800 },
+const SUBSCRIPTION_TIERS: Record<string, { name: string; credits: number; price: number }> = {
+  "prod_ThymDHX5z2CRRE": { name: "basic",     credits: 100, price: 9.99  },
+  "prod_Thym7OyapP4aB5": { name: "pro",        credits: 300, price: 19.99 },
+  "prod_ThynwR2QdWQRJe": { name: "unlimited",  credits: 800, price: 39.99 },
 };
 
 serve(async (req) => {
@@ -79,6 +79,7 @@ serve(async (req) => {
     let tier = null;
     let creditsPerMonth = 0;
     let subscriptionEnd = null;
+    let price = null;
 
     if (hasActiveSub) {
       const subscription = subscriptions.data[0];
@@ -91,7 +92,8 @@ serve(async (req) => {
       if (tierInfo) {
         tier = tierInfo.name;
         creditsPerMonth = tierInfo.credits;
-        logStep("Determined subscription tier", { productId, tier, creditsPerMonth });
+        price = tierInfo.price;
+        logStep("Determined subscription tier", { productId, tier, creditsPerMonth, price });
       }
     } else {
       logStep("No active subscription found");
@@ -101,7 +103,8 @@ serve(async (req) => {
       subscribed: hasActiveSub,
       tier,
       credits_per_month: creditsPerMonth,
-      subscription_end: subscriptionEnd
+      subscription_end: subscriptionEnd,
+      price,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,

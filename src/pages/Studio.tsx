@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/ui/button';
-import { Sparkles, LogOut, Wand2, FolderOpen, Share2, Calendar } from 'lucide-react';
+import { Play, Wand2, FolderOpen, Share2, Calendar } from 'lucide-react';
 import { StudioCreator } from '@/components/studio/StudioCreator';
 import { ProjectLibrary } from '@/components/studio/ProjectLibrary';
 import { CreditsDisplay } from '@/components/studio/CreditsDisplay';
+import { UserMenu } from '@/components/studio/UserMenu';
 import { SocialDashboard } from '@/components/social/SocialDashboard';
 import { ScheduledPosts } from '@/components/social/ScheduledPosts';
 import { QueueManager } from '@/components/social/QueueManager';
@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 type Tab = 'create' | 'library' | 'schedule' | 'social';
 
 const Studio = () => {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<Tab>('create');
@@ -59,11 +59,6 @@ const Studio = () => {
     }
   }, [user, loading, navigate]);
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate('/');
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -80,28 +75,17 @@ const Studio = () => {
       <header className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-primary-foreground" />
+            <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-accent to-secondary">
+              <Play className="h-4 w-4 fill-primary-foreground text-primary-foreground" />
             </div>
-            <span className="text-xl font-heading font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              cliply.pro
+            <span className="font-heading text-xl font-bold">
+              cliply<span className="text-primary">.pro</span>
             </span>
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <CreditsDisplay />
-            <span className="text-sm text-muted-foreground hidden sm:block">
-              {user.email}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleSignOut}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Sign out
-            </Button>
+            <UserMenu />
           </div>
         </div>
       </header>
@@ -161,6 +145,14 @@ const Studio = () => {
           </div>
         </div>
       </div>
+
+      {/* Mobile welcome banner */}
+      {activeTab === 'create' && (
+        <div className="sm:hidden px-4 py-4 border-b border-border/30 bg-background/60">
+          <h2 className="text-lg font-heading font-bold">Welcome to your Studio</h2>
+          <p className="text-sm text-muted-foreground">Create, manage and schedule your content</p>
+        </div>
+      )}
 
       {/* Main content */}
       <main className="max-w-[1600px] mx-auto px-4 py-8">

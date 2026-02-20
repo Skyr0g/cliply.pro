@@ -3,7 +3,7 @@ import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, LogOut, ArrowLeft, Coins, TrendingDown, Calendar, Filter, CreditCard, Plus, Settings } from "lucide-react";
+import { Sparkles, ArrowLeft, Coins, TrendingDown, Calendar, Filter, CreditCard, Plus, Settings, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
+import { UserMenu } from "@/components/studio/UserMenu";
 import { CreditPackages } from "@/components/credits/CreditPackages";
 import { SubscriptionPlans } from "@/components/credits/SubscriptionPlans";
 
@@ -84,7 +85,7 @@ const TIER_LABELS: Record<string, string> = {
 };
 
 const UsageHistory = () => {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [usageLogs, setUsageLogs] = useState<UsageLog[]>([]);
@@ -186,10 +187,7 @@ const UsageHistory = () => {
     }
   }, [user, filter]);
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/");
-  };
+  // Sign out is now handled by UserMenu
 
   const handleManageSubscription = async () => {
     try {
@@ -225,15 +223,15 @@ const UsageHistory = () => {
       <header className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-background" />
+            <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-accent to-secondary">
+              <Play className="h-4 w-4 fill-primary-foreground text-primary-foreground" />
             </div>
-            <span className="text-xl font-display font-bold bg-gradient-primary bg-clip-text text-transparent">
-              Reely.ai
+            <span className="font-heading text-xl font-bold">
+              cliply<span className="text-primary">.pro</span>
             </span>
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <CreditsDisplay />
             <Dialog open={purchaseDialogOpen} onOpenChange={setPurchaseDialogOpen}>
               <DialogTrigger asChild>
@@ -272,18 +270,7 @@ const UsageHistory = () => {
                 </Tabs>
               </DialogContent>
             </Dialog>
-            <span className="text-sm text-muted-foreground hidden sm:block">
-              {user.email}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleSignOut}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Sign out
-            </Button>
+            <UserMenu />
           </div>
         </div>
       </header>
