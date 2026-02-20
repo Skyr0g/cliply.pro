@@ -169,7 +169,7 @@ const Dashboard = () => {
               </motion.div>
             </Link>
 
-            <Link to="/studio">
+            <Link to="/studio?mode=image">
               <motion.div
                 whileHover={{ scale: 1.02 }}
                 className="bg-card/50 backdrop-blur-sm rounded-2xl p-6 border border-border/50 cursor-pointer group h-full"

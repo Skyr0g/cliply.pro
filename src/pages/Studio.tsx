@@ -20,6 +20,7 @@ const Studio = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<Tab>('create');
+  const initialMode = searchParams.get('mode') === 'image' ? 'image' : 'video';
 
   // Handle URL parameters for OAuth callbacks
   useEffect(() => {
@@ -170,7 +171,7 @@ const Studio = () => {
           transition={{ duration: 0.2 }}
         >
           {activeTab === 'create' && (
-            <StudioCreator onGenerationStarted={() => setActiveTab('library')} />
+            <StudioCreator initialContentType={initialMode} onGenerationStarted={() => setActiveTab('library')} />
           )}
           {activeTab === 'library' && <ProjectLibrary />}
           {activeTab === 'schedule' && (
