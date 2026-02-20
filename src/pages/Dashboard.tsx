@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, LogOut, Video, Clock, Plus, Image as ImageIcon, Play, History, CreditCard, Share2 } from "lucide-react";
+import { Sparkles, LogOut, Video, Clock, Plus, Image as ImageIcon, Play, History, CreditCard, Share2, X, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
@@ -31,6 +31,7 @@ const Dashboard = () => {
   const [recentProjects, setRecentProjects] = useState<Project[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
+  const [previewProject, setPreviewProject] = useState<Project | null>(null);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -63,6 +64,32 @@ const Dashboard = () => {
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
+  };
+
+  const handleDownloadProject = async (project: Project) => {
+    if (!project.result_url) return;
+    const ext = project.content_type === 'video' ? 'mp4' : 'png';
+    const filename = `cliply-${project.name}.${ext}`;
+    try {
+      const response = await fetch(project.result_url);
+      const blob = await response.blob();
+      // Use Web Share API on mobile if available
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: blob.type })] })) {
+        const file = new File([blob], filename, { type: blob.type });
+        await navigator.share({ files: [file], title: project.name });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error('Download error:', err);
+    }
   };
 
   if (loading) {
@@ -214,6 +241,40 @@ const Dashboard = () => {
               )}
             </div>
 
+            {/* Project Preview Dialog */}
+            <Dialog open={!!previewProject} onOpenChange={(open) => !open && setPreviewProject(null)}>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    {previewProject?.content_type === 'video' ? <Video className="w-5 h-5" /> : <ImageIcon className="w-5 h-5" />}
+                    {previewProject?.name}
+                  </DialogTitle>
+                </DialogHeader>
+                {previewProject?.result_url && (
+                  <div className="rounded-lg overflow-hidden bg-muted max-h-[60vh] flex items-center justify-center">
+                    {previewProject.content_type === 'video' ? (
+                      <video src={previewProject.result_url} controls autoPlay loop className="w-full h-full object-contain max-h-[60vh]" />
+                    ) : (
+                      <img src={previewProject.result_url} alt={previewProject.name} className="w-full h-full object-contain max-h-[60vh]" />
+                    )}
+                  </div>
+                )}
+                <div className="flex gap-2 pt-2">
+                  <Button variant="outline" onClick={() => previewProject && handleDownloadProject(previewProject)} className="flex-1">
+                    <Download className="w-4 h-4 mr-2" />
+                    Pobierz / Udostępnij
+                  </Button>
+                  <Button onClick={() => { setPreviewProject(null); navigate('/studio'); }} className="flex-1 bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground">
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Otwórz Studio
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {previewProject && format(new Date(previewProject.created_at), "d MMMM yyyy, HH:mm")}
+                </p>
+              </DialogContent>
+            </Dialog>
+
             {projectsLoading ? (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                 {[...Array(6)].map((_, i) => (
@@ -223,43 +284,43 @@ const Dashboard = () => {
             ) : recentProjects.length > 0 ? (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                 {recentProjects.map((project) => (
-                  <Link key={project.id} to="/studio">
-                    <motion.div
-                      whileHover={{ scale: 1.03 }}
-                      className="relative aspect-square rounded-xl overflow-hidden bg-card/50 border border-border/50 group cursor-pointer"
-                    >
-                      {project.thumbnail_url || project.result_url ? (
-                        <img
-                          src={project.thumbnail_url || project.result_url || ""}
-                          alt={project.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-muted">
-                          {project.content_type === "video" ? (
-                            <Video className="w-8 h-8 text-muted-foreground" />
-                          ) : (
-                            <ImageIcon className="w-8 h-8 text-muted-foreground" />
-                          )}
-                        </div>
-                      )}
-                      
-                      {/* Video indicator */}
-                      {project.content_type === "video" && (
-                        <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center">
-                          <Play className="w-3 h-3 text-foreground fill-current" />
-                        </div>
-                      )}
-                      
-                      {/* Hover overlay */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
-                        <p className="text-sm font-medium text-foreground truncate">{project.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {format(new Date(project.created_at), "d MMM")}
-                        </p>
+                  <motion.div
+                    key={project.id}
+                    whileHover={{ scale: 1.03 }}
+                    className="relative aspect-square rounded-xl overflow-hidden bg-card/50 border border-border/50 group cursor-pointer"
+                    onClick={() => setPreviewProject(project)}
+                  >
+                    {project.thumbnail_url || project.result_url ? (
+                      <img
+                        src={project.thumbnail_url || project.result_url || ""}
+                        alt={project.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-muted">
+                        {project.content_type === "video" ? (
+                          <Video className="w-8 h-8 text-muted-foreground" />
+                        ) : (
+                          <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                        )}
                       </div>
-                    </motion.div>
-                  </Link>
+                    )}
+                    
+                    {/* Video indicator */}
+                    {project.content_type === "video" && (
+                      <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center">
+                        <Play className="w-3 h-3 text-foreground fill-current" />
+                      </div>
+                    )}
+                    
+                    {/* Hover overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+                      <p className="text-sm font-medium text-foreground truncate">{project.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {format(new Date(project.created_at), "d MMM")}
+                      </p>
+                    </div>
+                  </motion.div>
                 ))}
               </div>
             ) : (
