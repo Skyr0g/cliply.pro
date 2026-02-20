@@ -100,12 +100,12 @@ export function BulkUploader() {
       }
 
       if (posts.length > 100) {
-        toast({ title: 'Błąd', description: 'Maksymalnie 100 postów na upload', variant: 'destructive' });
+        toast({ title: 'Error', description: 'Maximum 100 posts per upload', variant: 'destructive' });
         setIsUploading(false);
         return;
       }
 
-      toast({ title: 'Przetwarzanie', description: `Wgrywanie ${posts.length} postów...` });
+      toast({ title: 'Processing', description: `Uploading ${posts.length} posts...` });
       setProgress(10);
 
       const { data, error } = await supabase.functions.invoke('getlate-bulk-upload', {
@@ -119,12 +119,12 @@ export function BulkUploader() {
       setResults(data?.results || []);
       
       toast({
-        title: 'Upload zakończony',
-        description: `${data?.successful || 0} udanych, ${data?.failed || 0} nieudanych`,
+        title: 'Upload complete',
+        description: `${data?.successful || 0} succeeded, ${data?.failed || 0} failed`,
       });
     } catch (err) {
       console.error('Bulk upload error:', err);
-      toast({ title: 'Błąd', description: 'Nie udało się wgrać postów', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to upload posts', variant: 'destructive' });
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -133,14 +133,14 @@ export function BulkUploader() {
 
   const downloadTemplate = () => {
     const template = `content,media_url,platforms,account_ids,scheduled_for
-"Witaj świecie! #test","https://example.com/image.jpg","instagram;tiktok","acc_123;acc_456","2025-01-25T10:00:00Z"
-"Kolejny post","","instagram","acc_123",""`;
+"Hello world! #test","https://example.com/image.jpg","instagram;tiktok","acc_123;acc_456","2025-01-25T10:00:00Z"
+"Another post","","instagram","acc_123",""`;
     
     const blob = new Blob([template], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'szablon-bulk-upload.csv';
+    a.download = 'bulk-upload-template.csv';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -153,10 +153,10 @@ export function BulkUploader() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Upload className="w-5 h-5" />
-          Masowy upload
+          Bulk Upload
         </CardTitle>
         <CardDescription>
-          Wgraj wiele postów naraz przez plik CSV. Maksymalnie 100 postów na raz z możliwością ustawienia daty publikacji.
+          Upload multiple posts at once via CSV file. Maximum 100 posts per upload with optional scheduled publishing date.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -174,18 +174,18 @@ export function BulkUploader() {
             disabled={isUploading}
           >
             <FileText className="w-4 h-4 mr-2" />
-            {isUploading ? 'Wgrywanie...' : 'Wybierz plik CSV'}
+            {isUploading ? 'Uploading...' : 'Select CSV file'}
           </Button>
           <Button variant="outline" onClick={downloadTemplate}>
             <Download className="w-4 h-4 mr-2" />
-            Pobierz szablon
+            Download template
           </Button>
         </div>
 
         {isUploading && (
           <div className="space-y-2">
             <Progress value={progress} />
-            <p className="text-sm text-muted-foreground">Przetwarzanie postów...</p>
+            <p className="text-sm text-muted-foreground">Processing posts...</p>
           </div>
         )}
 
@@ -194,12 +194,12 @@ export function BulkUploader() {
             <div className="flex items-center gap-4">
               <Badge variant="default" className="gap-1">
                 <CheckCircle className="w-3 h-3" />
-                {successCount} udanych
+                {successCount} succeeded
               </Badge>
               {failCount > 0 && (
                 <Badge variant="destructive" className="gap-1">
                   <AlertCircle className="w-3 h-3" />
-                  {failCount} nieudanych
+                  {failCount} failed
                 </Badge>
               )}
             </div>
@@ -209,7 +209,7 @@ export function BulkUploader() {
                 {results.filter(r => !r.success).map(r => (
                   <div key={r.index} className="text-sm text-destructive flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                    <span>Wiersz {r.index + 2}: {r.error}</span>
+                    <span>Row {r.index + 2}: {r.error}</span>
                   </div>
                 ))}
               </div>
@@ -218,13 +218,13 @@ export function BulkUploader() {
         )}
 
         <div className="bg-muted/50 p-3 rounded-lg text-xs text-muted-foreground">
-          <p className="font-medium mb-1">Format CSV:</p>
+          <p className="font-medium mb-1">CSV format:</p>
           <ul className="list-disc list-inside space-y-0.5">
-            <li><code>content</code> - Treść posta/opis</li>
-            <li><code>media_url</code> - URL do obrazu lub wideo</li>
-            <li><code>platforms</code> - Platformy oddzielone ; (instagram;tiktok)</li>
-            <li><code>account_ids</code> - ID kont oddzielone ;</li>
-            <li><code>scheduled_for</code> - Data ISO do zaplanowania (opcjonalnie)</li>
+            <li><code>content</code> - Post content / caption</li>
+            <li><code>media_url</code> - URL to image or video</li>
+            <li><code>platforms</code> - Platforms separated by ; (instagram;tiktok)</li>
+            <li><code>account_ids</code> - Account IDs separated by ;</li>
+            <li><code>scheduled_for</code> - ISO date for scheduling (optional)</li>
           </ul>
         </div>
       </CardContent>

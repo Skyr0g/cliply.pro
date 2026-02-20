@@ -134,7 +134,7 @@ export const FrameList = ({
                                 )}
                               </TooltipTrigger>
                               <TooltipContent>
-                                {frame.mediaType === 'video' ? 'Wideo' : 'Obraz'}
+                                {frame.mediaType === 'video' ? 'Video' : 'Image'}
                               </TooltipContent>
                             </Tooltip>
                             <div className="flex items-center gap-1 text-xs text-muted-foreground">

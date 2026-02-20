@@ -86,7 +86,7 @@ export function useFollowerStats() {
       if (errorMessage.includes('Analytics add-on') || errorMessage.includes('requiresAddon')) {
         setRequiresAddon(true);
       } else {
-        setError('Nie udało się pobrać statystyk');
+        setError('Failed to load follower stats');
       }
     } finally {
       setLoading(false);

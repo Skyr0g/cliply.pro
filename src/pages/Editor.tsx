@@ -64,9 +64,9 @@ const Editor = () => {
   const handleSave = useCallback(async () => {
     try {
       await saveProject();
-      toast.success('Projekt zapisany');
+      toast.success('Project saved');
     } catch (err) {
-      toast.error('Nie udało się zapisać projektu');
+      toast.error('Failed to save project');
     }
   }, [saveProject]);
 
@@ -176,7 +176,7 @@ const Editor = () => {
               onClick={handleSave}
             >
               <Save className="w-4 h-4 mr-2" />
-              Zapisz
+              Save
             </Button>
           </div>
         </div>

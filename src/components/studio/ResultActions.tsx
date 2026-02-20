@@ -64,10 +64,10 @@ export const ResultActions = ({
       const response = await fetch(resultUrl);
       const blob = await response.blob();
       downloadBlob(blob, `cliply-${Date.now()}.${contentType === 'video' ? 'mp4' : 'png'}`);
-      toast.success('Plik pobrany');
+      toast.success('File downloaded');
     } catch (error) {
       console.error('Download error:', error);
-      toast.error('Nie udało się pobrać pliku');
+      toast.error('Failed to download file');
     }
   };
 
@@ -76,7 +76,7 @@ export const ResultActions = ({
     setProcessingFormat(formatKey);
 
     try {
-      toast.info(`Przygotowywanie ${format.label} (${format.width}x${format.height})...`);
+      toast.info(`Preparing ${format.label} (${format.width}x${format.height})...`);
 
       if (contentType === 'image') {
         const resizedBlob = await resizeImage(resultUrl, {
@@ -88,7 +88,7 @@ export const ResultActions = ({
 
         const filename = `cliply-${format.platform}-${format.format}-${Date.now()}.png`;
         downloadBlob(resizedBlob, filename);
-        toast.success(`Obraz przeskalowany do ${format.width}x${format.height} i pobrany!`);
+        toast.success(`Image resized to ${format.width}x${format.height} and downloaded!`);
       } else {
         const result = await resizeVideo(resultUrl, {
           width: format.width,
@@ -99,11 +99,11 @@ export const ResultActions = ({
 
         const filename = `cliply-${format.platform}-${format.format}-${Date.now()}.mp4`;
         downloadBlob(result.blob, filename);
-        toast.success(`Wideo pobrane! Zalecane wymiary: ${format.width}x${format.height}`);
+        toast.success(`Video downloaded! Recommended size: ${format.width}x${format.height}`);
       }
     } catch (error) {
       console.error('Download error:', error);
-      toast.error('Nie udało się przygotować pliku');
+      toast.error('Failed to prepare file');
     } finally {
       setProcessingFormat(null);
     }
@@ -111,7 +111,7 @@ export const ResultActions = ({
 
   const handleShare = () => {
     if (!projectId) {
-      toast.error('Najpierw zapisz projekt, aby móc go opublikować');
+      toast.error('Save the project first to publish it');
       return;
     }
     setShowScheduleDialog(true);
@@ -130,7 +130,7 @@ export const ResultActions = ({
           className="flex-1 min-w-[140px]"
         >
           <RefreshCw className={`w-4 h-4 mr-2 ${isRegenerating ? 'animate-spin' : ''}`} />
-          {isRegenerating ? 'Generowanie...' : 'Regeneruj'}
+          {isRegenerating ? 'Generating...' : 'Regenerate'}
         </Button>
 
         {/* Magic Eraser - for images only */}
@@ -154,7 +154,7 @@ export const ResultActions = ({
           className="flex-1 min-w-[100px]"
         >
           <Save className="w-4 h-4 mr-2" />
-          Zapisz
+          Save
         </Button>
 
         {/* Download dropdown with size options */}
@@ -168,7 +168,7 @@ export const ResultActions = ({
               {isProcessing ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Przetwarzanie...
+                  Processing...
                 </>
               ) : (
                 <>
@@ -179,17 +179,17 @@ export const ResultActions = ({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72 bg-popover">
-            <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Rozmiar oryginału
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+              Original size
             </DropdownMenuLabel>
             <DropdownMenuItem onClick={handleDownload} className="cursor-pointer">
               <Download className="w-4 h-4 mr-2" />
-              <span className="flex-1">Oryginalny rozmiar</span>
+              <span className="flex-1">Original size</span>
             </DropdownMenuItem>
             
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Formaty Social Media
+              Social Media formats
             </DropdownMenuLabel>
             
             {/* Instagram options */}
@@ -205,7 +205,7 @@ export const ResultActions = ({
               {processingFormat === 'instagram-post' && (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               )}
-              <span className="flex-1">Post (kwadrat)</span>
+              <span className="flex-1">Post (square)</span>
               <span className="text-xs text-muted-foreground">1080×1080</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -235,7 +235,7 @@ export const ResultActions = ({
               {processingFormat === 'tiktok-video' && (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               )}
-              <span className="flex-1">Pion (9:16)</span>
+              <span className="flex-1">Portrait (9:16)</span>
               <span className="text-xs text-muted-foreground">1080×1920</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -258,12 +258,12 @@ export const ResultActions = ({
           open={showScheduleDialog}
           onOpenChange={setShowScheduleDialog}
           projectId={projectId}
-          projectName={projectName || 'Projekt'}
+          projectName={projectName || 'Project'}
           thumbnailUrl={thumbnailUrl || resultUrl}
           mediaUrl={resultUrl}
           defaultPlatform={defaultPlatform}
           onScheduled={() => {
-            toast.success('Post zaplanowany!');
+            toast.success('Post scheduled!');
           }}
         />
       )}

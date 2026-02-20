@@ -232,7 +232,7 @@ export const EditorPreview = ({
           </>
         ) : (
           <div className="text-muted-foreground text-sm">
-            Brak wideo do podglądu
+            No video to preview
           </div>
         )}
       </div>

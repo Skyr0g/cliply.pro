@@ -539,7 +539,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Not authenticated');
 
-      toast.info('Tworzenie kompozycji wideo ze stock footage...');
+      toast.info('Creating video composition with stock footage...');
 
       const { data, error: fnError } = await supabase.functions.invoke('compose-video', {
         body: {
@@ -558,7 +558,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
       if (data.error) throw new Error(data.error);
 
       const compositionId = data.compositionId;
-      toast.success(`Kompozycja utworzona (${data.segmentCount} segmentów). Rozpoczynam renderowanie...`);
+      toast.success(`Composition created (${data.segmentCount} segments). Starting render...`);
 
       // Create project entry so it appears in the library
       const { data: { user } } = await supabase.auth.getUser();
@@ -590,7 +590,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
       if (renderError) throw renderError;
       if (renderData.error) throw new Error(renderData.error);
 
-      toast.success('Renderowanie wideo rozpoczęte! Sprawdź bibliotekę projektów.');
+      toast.success('Video render started! Check your project library.');
 
       // Reset form
       setPrompt('');

@@ -82,8 +82,8 @@ export function ConnectAccountDialog({ open, onOpenChange, onConnected }: Connec
       if (error) {
         console.error('Connect error:', error);
         toast({
-          title: 'Błąd',
-          description: 'Nie udało się rozpocząć łączenia konta.',
+          title: 'Error',
+          description: 'Failed to start account connection.',
           variant: 'destructive',
         });
         return;
