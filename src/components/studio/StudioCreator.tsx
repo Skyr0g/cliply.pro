@@ -53,10 +53,11 @@ interface GenerationResult {
 
 interface StudioCreatorProps {
   onGenerationStarted?: () => void;
+  initialContentType?: ContentType;
 }
 
-export const StudioCreator = ({ onGenerationStarted }: StudioCreatorProps) => {
-  const [contentType, setContentType] = useState<ContentType>('video');
+export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video' }: StudioCreatorProps) => {
+  const [contentType, setContentType] = useState<ContentType>(initialContentType);
   const [videoCategory, setVideoCategory] = useState<VideoCategory | null>('prompt-to-video');
   const [imageCategory, setImageCategory] = useState<ImageCategory | null>(null);
   const [prompt, setPrompt] = useState('');
