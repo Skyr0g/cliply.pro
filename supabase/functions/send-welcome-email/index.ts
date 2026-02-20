@@ -37,19 +37,22 @@ serve(async (req) => {
     }
 
     // Check if welcome email already sent
+    // Use maybeSingle() — for Google OAuth the profile may not exist yet due to race condition
     const { data: profile } = await supabase
       .from("profiles")
       .select("welcome_email_sent, display_name")
       .eq("user_id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (profile?.welcome_email_sent) {
+    if (profile?.welcome_email_sent === true) {
       return new Response(JSON.stringify({ skipped: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const displayName = profile?.display_name || user.email?.split("@")[0] || "there";
+    // For Google OAuth: name comes from user_metadata (full_name or name), not display_name
+    const googleName = user.user_metadata?.full_name || user.user_metadata?.name;
+    const displayName = profile?.display_name || googleName || user.email?.split("@")[0] || "there";
     const userEmail = user.email!;
 
     // Send welcome email via Resend
@@ -164,11 +167,18 @@ serve(async (req) => {
       throw new Error(`Failed to send email: ${errorText}`);
     }
 
-    // Mark welcome email as sent
+    // Mark welcome email as sent — use upsert to handle race condition where
+    // Google OAuth profile might not yet exist when this function is called
     await supabase
       .from("profiles")
-      .update({ welcome_email_sent: true })
-      .eq("user_id", user.id);
+      .upsert(
+        {
+          user_id: user.id,
+          welcome_email_sent: true,
+          display_name: displayName !== user.email?.split("@")[0] && displayName !== "there" ? displayName : undefined,
+        },
+        { onConflict: "user_id", ignoreDuplicates: false }
+      );
 
     console.log(`Welcome email sent to ${userEmail}`);
 
