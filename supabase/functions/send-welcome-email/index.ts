@@ -68,7 +68,7 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "cliply.pro <hello@cliply.pro>",
+        from: "cliply.pro <onboarding@resend.dev>",
         to: [userEmail],
         subject: "Welcome to cliply.pro! 🎬",
         html: `
