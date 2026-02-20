@@ -64,12 +64,18 @@ Deno.serve(async (req) => {
     console.log("User's Getlate profile ID:", profileId);
 
     // Fetch accounts from Getlate API using /api/v1/accounts with profileId
+    // SECURITY: We MUST have a profileId to filter accounts by user.
+    // Without it, the Getlate API would return ALL accounts across all users — a critical data leak.
+    if (!profileId) {
+      console.log("No Getlate profile found for user:", userId, "- returning empty accounts for security");
+      return new Response(
+        JSON.stringify({ accounts: [] }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     console.log("Fetching accounts from Getlate API...");
-    
-    const accountsUrl = profileId 
-      ? `https://getlate.dev/api/v1/accounts?profileId=${profileId}`
-      : "https://getlate.dev/api/v1/accounts";
-    
+    const accountsUrl = `https://getlate.dev/api/v1/accounts?profileId=${profileId}`;
     console.log("Fetching from:", accountsUrl);
     
     const accountsResponse = await fetch(accountsUrl, {
