@@ -374,14 +374,32 @@ export const ProjectLibrary = () => {
 
   const downloadProject = async (project: ProjectType) => {
     if (!project.result_url) return;
+    const ext = project.content_type === 'video' ? 'mp4' : 'png';
+    const filename = `${project.name}.${ext}`;
 
     try {
       const response = await fetch(project.result_url);
       const blob = await response.blob();
+
+      // On mobile, try Web Share API to save to gallery
+      if (navigator.share && navigator.canShare) {
+        try {
+          const file = new File([blob], filename, { type: blob.type });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: project.name });
+            return;
+          }
+        } catch (err) {
+          if ((err as Error).name === 'AbortError') return; // user cancelled
+          console.warn('Web Share failed, falling back to download:', err);
+        }
+      }
+
+      // Fallback: regular download
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${project.name}.${project.content_type === 'video' ? 'mp4' : 'png'}`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

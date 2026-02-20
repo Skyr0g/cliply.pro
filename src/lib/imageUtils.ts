@@ -208,7 +208,25 @@ export async function resizeVideo(
   });
 }
 
-export function downloadBlob(blob: Blob, filename: string) {
+export async function downloadBlob(blob: Blob, filename: string) {
+  // On mobile, try Web Share API to allow saving to gallery
+  if (navigator.share && navigator.canShare) {
+    try {
+      const file = new File([blob], filename, { type: blob.type });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return;
+      }
+    } catch (err) {
+      // User cancelled or API not available, fall through to regular download
+      if ((err as Error).name !== 'AbortError') {
+        console.warn('Web Share failed, falling back to download:', err);
+      } else {
+        return; // User cancelled, don't download
+      }
+    }
+  }
+  // Fallback: regular download
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -218,3 +236,4 @@ export function downloadBlob(blob: Blob, filename: string) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+

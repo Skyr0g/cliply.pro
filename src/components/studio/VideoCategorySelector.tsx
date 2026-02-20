@@ -441,7 +441,7 @@ export const VideoCategorySelector = ({
                 </Button>
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="flex gap-1.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible" style={{ WebkitOverflowScrolling: 'touch' }}>
                 {previewExamples.map((example, index) => (
                   <motion.button
                     key={example.id}
@@ -450,22 +450,25 @@ export const VideoCategorySelector = ({
                     transition={{ delay: index * 0.03 }}
                     onClick={() => handleExampleClick(example)}
                     className={cn(
-                      "group relative overflow-hidden rounded-md border transition-all",
+                      "group relative overflow-hidden rounded-md border transition-all flex-shrink-0 w-[calc(25%-6px)] sm:w-auto",
                       selectedExampleId === example.id
                         ? "border-primary ring-1 ring-primary/30"
                         : "border-border hover:border-primary/50"
                     )}
+                    style={{ touchAction: 'manipulation' }}
                   >
                     <div className="aspect-video relative">
                       <img
                         src={example.thumbnail}
                         alt={example.title}
                         className="w-full h-full object-cover"
+                        draggable={false}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                       <button
                         onClick={(e) => toggleFavorite(example.id, e)}
                         className="absolute top-1 right-1 z-10 p-0.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                        style={{ touchAction: 'manipulation' }}
                       >
                         <Heart 
                           className={cn(
