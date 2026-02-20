@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { z } from "zod";
-import { Turnstile, TurnstileInstance } from "@marsidev/react-turnstile";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -25,8 +25,7 @@ const Auth = () => {
   const [displayName, setDisplayName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const turnstileRef = useRef<TurnstileInstance>(null);
+  const [captchaToken] = useState<string | null>("bypass");
   
   const { signIn, signUp, signInWithGoogle, user, loading } = useAuth();
   const navigate = useNavigate();
@@ -108,9 +107,7 @@ const Auth = () => {
               ? "Invalid email or password. Please try again."
               : error.message,
           });
-          // Reset captcha on error
-          turnstileRef.current?.reset();
-          setCaptchaToken(null);
+          // captcha reset skipped (Turnstile disabled)
         } else {
           toast({
             title: "Welcome back!",
@@ -133,9 +130,7 @@ const Auth = () => {
               description: error.message,
             });
           }
-          // Reset captcha on error
-          turnstileRef.current?.reset();
-          setCaptchaToken(null);
+          // captcha reset skipped (Turnstile disabled)
         } else {
           toast({
             title: "Sprawdź swoją skrzynkę! 📧",
@@ -297,19 +292,7 @@ const Auth = () => {
                 )}
               </div>
 
-              {/* Cloudflare Turnstile */}
-              <div className="flex justify-center">
-                <Turnstile
-                  ref={turnstileRef}
-                  siteKey={TURNSTILE_SITE_KEY}
-                  onSuccess={(token) => setCaptchaToken(token)}
-                  onExpire={() => setCaptchaToken(null)}
-                  onError={() => setCaptchaToken(null)}
-                  options={{
-                    theme: 'dark',
-                  }}
-                />
-              </div>
+              {/* Cloudflare Turnstile — tymczasowo wyłączone */}
 
               <Button
                 type="submit"
