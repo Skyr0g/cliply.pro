@@ -30,6 +30,8 @@ interface SchedulePostDialogProps {
   thumbnailUrl?: string;
   mediaUrl?: string;
   onScheduled: () => void;
+  /** Pre-select accounts matching this platform */
+  defaultPlatform?: string;
 }
 
 const TikTokIcon = ({ className }: { className?: string }) => (
@@ -58,7 +60,8 @@ export function SchedulePostDialog({
   projectName,
   thumbnailUrl,
   mediaUrl,
-  onScheduled 
+  onScheduled,
+  defaultPlatform,
 }: SchedulePostDialogProps) {
   const { user } = useAuth();
   const { accounts, loading: loadingAccounts } = useGetlateAccounts();
@@ -89,8 +92,17 @@ export function SchedulePostDialog({
       setDate(undefined);
       setTime(getDefaultTime());
       setPublishNow(false);
+    } else if (defaultPlatform && accounts.length > 0) {
+      // Map social format to platform name
+      const platformName = defaultPlatform.startsWith('instagram') ? 'instagram'
+        : defaultPlatform === 'tiktok' ? 'tiktok'
+        : null;
+      if (platformName) {
+        const matching = accounts.filter(a => a.platform === platformName).map(a => a.id);
+        setSelectedAccountIds(matching);
+      }
     }
-  }, [open]);
+  }, [open, defaultPlatform, accounts]);
 
   const toggleAccount = (accountId: string) => {
     setSelectedAccountIds(prev => 
