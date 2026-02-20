@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { resizeImage, resizeVideo, downloadBlob, SOCIAL_PRESETS } from '@/lib/imageUtils';
 import { SchedulePostDialog } from '@/components/social/SchedulePostDialog';
+import type { SocialPlatform } from './SocialFormatSelector';
 
 interface ResultActionsProps {
   resultUrl: string;
@@ -23,7 +24,10 @@ interface ResultActionsProps {
   projectId?: string;
   projectName?: string;
   thumbnailUrl?: string;
+  /** Pre-select a platform in the share dialog based on chosen format */
+  defaultPlatform?: SocialPlatform;
 }
+
 
 type DownloadFormat = {
   platform: 'instagram' | 'tiktok';
@@ -50,6 +54,7 @@ export const ResultActions = ({
   projectId,
   projectName,
   thumbnailUrl,
+  defaultPlatform,
 }: ResultActionsProps) => {
   const [processingFormat, setProcessingFormat] = useState<string | null>(null);
   const [showScheduleDialog, setShowScheduleDialog] = useState(false);
@@ -256,6 +261,7 @@ export const ResultActions = ({
           projectName={projectName || 'Projekt'}
           thumbnailUrl={thumbnailUrl || resultUrl}
           mediaUrl={resultUrl}
+          defaultPlatform={defaultPlatform}
           onScheduled={() => {
             toast.success('Post zaplanowany!');
           }}

@@ -20,6 +20,7 @@ import { ImageCategorySelector, ImageCategory, CategoryImageExample } from './Im
 import { VideoDurationSelector } from './VideoDurationSelector';
 import { MagicEraser } from './MagicEraser';
 import { ImageTierSelector, ImageTier, IMAGE_TIER_CREDITS } from './ImageTierSelector';
+import { SocialFormatSelector, SocialPlatform, SOCIAL_FORMATS, PLATFORM_TO_IMAGE_SIZE } from './SocialFormatSelector';
 import { VideoFrameExtractor } from './VideoFrameExtractor';
 import { useCredits, CreditProvider } from '@/hooks/useCredits';
 import { PROVIDER_COSTS } from './CreditsDisplay';
@@ -89,6 +90,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
   const [videoDuration, setVideoDuration] = useState(5);
   const [imageTier, setImageTier] = useState<ImageTier>('standard');
   const [selectedExampleId, setSelectedExampleId] = useState<string | null>(null);
+  const [socialFormat, setSocialFormat] = useState<SocialPlatform>('default');
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState<string | null>(null);
   const [extractedFrameUrl, setExtractedFrameUrl] = useState<string | null>(null);
 
@@ -154,6 +156,9 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
     setGenerating(true);
     setError(null);
 
+    // Determine image size param from social format
+    const imageSize = PLATFORM_TO_IMAGE_SIZE[socialFormat] || 'landscape_16_9';
+
     try {
       // Get current user
       const { data: { user } } = await supabase.auth.getUser();
@@ -165,6 +170,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
           styleModifier: selectedStyle?.prompt_modifier || null,
           sourceImageUrl: sourceImage,
           tier: imageTier,
+          imageSize,
         },
       });
 
@@ -207,8 +213,8 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
         imageUrl = urlData.publicUrl;
       }
 
-      // Create project in database
-      const { error: projectError } = await supabase
+      // Create project in database and get the ID for sharing
+      const { data: projectData, error: projectError } = await supabase
         .from('projects')
         .insert([{
           user_id: user.id,
@@ -220,19 +226,19 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
           style_id: selectedStyle?.id || null,
           result_url: imageUrl,
           thumbnail_url: imageUrl,
-        }]);
+          metadata: { socialFormat, imageSize },
+        }])
+        .select('id')
+        .single();
 
       if (projectError) throw projectError;
 
-      toast.success('Image generated! Redirecting to library...');
+      toast.success('Image generated!');
       
-      // Reset form
-      setPrompt('');
-      setSourceImage(null);
+      // Show result with share button (don't reset form/redirect)
       setGenerating(false);
-      
-      // Redirect to library
-      onGenerationStarted?.();
+      setResult({ url: imageUrl, type: 'image' });
+      setSavedProjectId(projectData.id);
     } catch (err: any) {
       console.error('Generation error:', err);
       setError(err.message || 'Failed to generate image');
@@ -758,6 +764,11 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
           {/* Image Category Selector - for image only */}
           {contentType === 'image' && (
             <>
+              <SocialFormatSelector
+                value={socialFormat}
+                onChange={setSocialFormat}
+                disabled={generating}
+              />
               <ImageCategorySelector
                 selectedCategory={imageCategory}
                 onCategoryChange={setImageCategory}
@@ -984,6 +995,41 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
             )}
           </Button>
       </div>
+
+      {/* Result display for images */}
+      {result && result.type === 'image' && (
+        <div className="max-w-4xl mx-auto space-y-4">
+          <div className="relative rounded-2xl overflow-hidden border border-border/50 bg-card">
+            <img
+              src={result.url}
+              alt="Generated image"
+              className="w-full object-contain max-h-[70vh]"
+            />
+            {socialFormat !== 'default' && (() => {
+              const fmt = SOCIAL_FORMATS.find(f => f.id === socialFormat);
+              return fmt ? (
+                <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm rounded-full px-3 py-1 flex items-center gap-1.5">
+                  <fmt.icon className={`w-3.5 h-3.5 ${fmt.iconColor}`} />
+                  <span className="text-xs text-white font-medium">{fmt.label}</span>
+                  <span className="text-xs text-white/60">· {fmt.ratio}</span>
+                </div>
+              ) : null;
+            })()}
+          </div>
+          <ResultActions
+            resultUrl={result.url}
+            contentType="image"
+            onRegenerate={handleRegenerate}
+            onSaveToFolder={() => setShowFolderSelector(true)}
+            onMagicEraser={() => setShowMagicEraser(true)}
+            isRegenerating={generating}
+            projectId={savedProjectId || undefined}
+            projectName={prompt.slice(0, 50)}
+            thumbnailUrl={result.url}
+            defaultPlatform={socialFormat !== 'default' ? socialFormat : undefined}
+          />
+        </div>
+      )}
 
       {/* Folder selector modal */}
       <FolderSelector

@@ -61,8 +61,9 @@ interface GenerationResult {
 async function generateWithSeedream(
   prompt: string,
   falKey: string,
+  imageSize = "landscape_16_9",
 ): Promise<GenerationResult> {
-  console.log('[Seedream] Generating via fal.ai/bytedance/seedream/v4.5');
+  console.log('[Seedream] Generating via fal.ai/bytedance/seedream/v4.5, size:', imageSize);
 
   const response = await fetch("https://fal.run/fal-ai/bytedance/seedream/v4.5/text-to-image", {
     method: "POST",
@@ -72,7 +73,7 @@ async function generateWithSeedream(
     },
     body: JSON.stringify({
       prompt,
-      image_size: "landscape_16_9",
+      image_size: imageSize,
     }),
   });
 
@@ -156,8 +157,9 @@ async function generateWithGemini(
 async function generateWithFlux(
   prompt: string,
   falKey: string,
+  imageSize = "landscape_16_9",
 ): Promise<GenerationResult> {
-  console.log('[Flux] Generating via fal.ai/flux-2-pro');
+  console.log('[Flux] Generating via fal.ai/flux-2-pro, size:', imageSize);
 
   const response = await fetch("https://fal.run/fal-ai/flux-2-pro", {
     method: "POST",
@@ -167,7 +169,7 @@ async function generateWithFlux(
     },
     body: JSON.stringify({
       prompt,
-      image_size: "landscape_16_9",
+      image_size: imageSize,
     }),
   });
 
@@ -198,14 +200,15 @@ async function generateWithProvider(
   useEnhancedPrompt: boolean,
   lovableApiKey: string,
   falKey: string | undefined,
+  imageSize: string,
 ): Promise<GenerationResult> {
   switch (provider) {
     case 'seedream':
       if (!falKey) throw new Error('FAL_KEY is not configured');
-      return generateWithSeedream(fullPrompt, falKey);
+      return generateWithSeedream(fullPrompt, falKey, imageSize);
     case 'flux':
       if (!falKey) throw new Error('FAL_KEY is not configured');
-      return generateWithFlux(fullPrompt, falKey);
+      return generateWithFlux(fullPrompt, falKey, imageSize);
     case 'gemini':
       return generateWithGemini(fullPrompt, sourceImageUrl, model, useEnhancedPrompt, lovableApiKey);
   }
@@ -265,6 +268,10 @@ serve(async (req) => {
     const projectId = typeof body.projectId === 'string' ? body.projectId : null;
     const tier = typeof body.tier === 'string' && ['standard', 'advanced', 'professional'].includes(body.tier) 
       ? body.tier : 'standard';
+    // Social format image size (e.g. landscape_16_9, square_hd, portrait_16_9)
+    const validSizes = ['landscape_16_9', 'square_hd', 'portrait_16_9', 'landscape_4_3', 'portrait_4_3', 'square'];
+    const imageSize = typeof body.imageSize === 'string' && validSizes.includes(body.imageSize)
+      ? body.imageSize : 'landscape_16_9';
 
     const creditCost = TIER_CREDITS[tier] || 1;
     const model = TIER_MODELS[tier] || TIER_MODELS.standard;
@@ -399,7 +406,7 @@ serve(async (req) => {
     for (const provider of providerChain) {
       try {
         result = await generateWithProvider(
-          provider, fullPrompt, sourceImageUrl, model, useEnhancedPrompt, LOVABLE_API_KEY, FAL_KEY
+          provider, fullPrompt, sourceImageUrl, model, useEnhancedPrompt, LOVABLE_API_KEY, FAL_KEY, imageSize
         );
         break; // success
       } catch (err: any) {
