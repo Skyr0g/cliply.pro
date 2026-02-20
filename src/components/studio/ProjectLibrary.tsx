@@ -840,9 +840,6 @@ function DraggableProjectCard({
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className="touch-none"
       style={{ opacity: isDragging ? 0.3 : 1 }}
     >
     <motion.div
@@ -854,7 +851,7 @@ function DraggableProjectCard({
         "group relative aspect-square rounded-xl overflow-hidden border bg-card",
         project.status === 'processing'
           ? "border-primary/50 cursor-default"
-          : "border-border cursor-grab active:cursor-grabbing"
+          : "border-border"
       )}
       onClick={onPreview}
     >
@@ -911,6 +908,23 @@ function DraggableProjectCard({
       <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2">
         <p className="text-xs font-medium truncate">{project.name}</p>
       </div>
+
+      {/* Drag handle — visible on hover (desktop only), does NOT block mobile clicks */}
+      {project.status === 'completed' && (
+        <div
+          {...listeners}
+          {...attributes}
+          className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none hidden sm:flex items-center justify-center w-6 h-6 rounded bg-background/70"
+          onClick={(e) => e.stopPropagation()}
+          title="Drag to folder"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/>
+            <circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>
+            <circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>
+          </svg>
+        </div>
+      )}
 
       {/* Actions menu */}
       <div
