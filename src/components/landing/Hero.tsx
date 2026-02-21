@@ -27,30 +27,30 @@ import tplGaming from "@/assets/templates/gaming.jpg";
 
 
 const featuredTemplates = [
-  { name: "Viral Hook", img: tplViralHook },
-  { name: "Business Explainer", img: tplBusinessExplainer },
-  { name: "Motivational Quote", img: tplMotivationalQuote },
-  { name: "Fitness Challenge", img: tplFitnessTransformation },
-  { name: "Product Showcase", img: tplProductShowcase },
-  { name: "AI Art", img: tplAiArt },
-  { name: "Tutorial", img: tplTutorial },
-  { name: "Recipe", img: tplRecipe },
-  { name: "Travel Vlog", img: tplTravel },
-  { name: "Tech Review", img: tplTechReview },
-  { name: "Fashion", img: tplFashion },
-  { name: "Gaming", img: tplGaming },
-];
+{ name: "Viral Hook", img: tplViralHook },
+{ name: "Business Explainer", img: tplBusinessExplainer },
+{ name: "Motivational Quote", img: tplMotivationalQuote },
+{ name: "Fitness Challenge", img: tplFitnessTransformation },
+{ name: "Product Showcase", img: tplProductShowcase },
+{ name: "AI Art", img: tplAiArt },
+{ name: "Tutorial", img: tplTutorial },
+{ name: "Recipe", img: tplRecipe },
+{ name: "Travel Vlog", img: tplTravel },
+{ name: "Tech Review", img: tplTechReview },
+{ name: "Fashion", img: tplFashion },
+{ name: "Gaming", img: tplGaming }];
+
 export const Hero = () => {
   const navigate = useNavigate();
   const [isDemoOpen, setIsDemoOpen] = useState(false);
 
   const demoSteps = [
-    { title: "Create AI Videos", description: "Generate stunning videos with our advanced AI engine" },
-    { title: "Add Voice Narration", description: "Choose from 50+ realistic voices powered by ElevenLabs" },
-    { title: "Generate Captions", description: "Automatic captions with multiple styles: Minimal, Bold, Highlight, Karaoke" },
-    { title: "Schedule & Publish", description: "Post directly to TikTok, Instagram, Facebook, and YouTube" },
-    { title: "Track Analytics", description: "Monitor engagement, follower growth, and post performance" },
-  ];
+  { title: "Create AI Videos", description: "Generate stunning videos with our advanced AI engine" },
+  { title: "Add Voice Narration", description: "Choose from 50+ realistic voices powered by ElevenLabs" },
+  { title: "Generate Captions", description: "Automatic captions with multiple styles: Minimal, Bold, Highlight, Karaoke" },
+  { title: "Schedule & Publish", description: "Post directly to TikTok, Instagram, Facebook, and YouTube" },
+  { title: "Track Analytics", description: "Monitor engagement, follower growth, and post performance" }];
+
 
   return (
     <section className="relative min-h-screen overflow-hidden pt-32 pb-20">
@@ -59,8 +59,8 @@ export const Hero = () => {
         <img
           src={heroBg}
           alt="AI Video Creation Background"
-          className="h-full w-full object-cover opacity-30"
-        />
+          className="h-full w-full object-cover opacity-30" />
+
         <div className="absolute inset-0 bg-gradient-to-b from-background via-background/90 to-background" />
         <div className="absolute inset-0 bg-gradient-hero" />
       </div>
@@ -80,8 +80,8 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 backdrop-blur-sm"
-          >
+            className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 backdrop-blur-sm">
+
             <Zap className="h-4 w-4 text-primary" />
             <span className="text-sm font-medium text-primary">AI-Powered Video Creation</span>
           </motion.div>
@@ -91,8 +91,8 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="font-heading text-5xl font-extrabold leading-tight tracking-tight text-foreground sm:text-6xl lg:text-7xl drop-shadow-lg"
-          >
+            className="font-heading text-5xl font-extrabold leading-tight tracking-tight text-foreground sm:text-6xl lg:text-7xl drop-shadow-lg">
+
             Create Viral Videos
             <br />
             <span className="text-gradient">Powered by AI</span>
@@ -103,8 +103,8 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl"
-          >
+            className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">
+
             Generate professional scripts, stunning AI images, and optimize content 
             for TikTok, Instagram Reels, YouTube Shorts, and more — all in one platform.
           </motion.p>
@@ -114,24 +114,24 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row"
-          >
-            <Button 
-              variant="hero" 
-              size="xl" 
+            className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+
+            <Button
+              variant="hero"
+              size="xl"
               className="group w-full sm:w-auto"
-              onClick={() => navigate('/auth')}
-            >
+              onClick={() => navigate('/auth')}>
+
               <Sparkles className="h-5 w-5" />
               Start Creating Free
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Button>
-            <Button 
-              variant="hero-outline" 
-              size="xl" 
+            <Button
+              variant="hero-outline"
+              size="xl"
               className="w-full sm:w-auto"
-              onClick={() => setIsDemoOpen(true)}
-            >
+              onClick={() => setIsDemoOpen(true)}>
+
               <Play className="h-5 w-5" />
               Watch Demo
             </Button>
@@ -142,8 +142,8 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="mt-10 flex flex-col items-center gap-4"
-          >
+            className="mt-10 flex flex-col items-center gap-4">
+
           <div className="flex -space-x-3">
               <img src={realPhoto1} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
               <img src={realPhoto2} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
@@ -164,35 +164,35 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.5 }}
-            className="mt-14"
-          >
-            <p className="mb-6 text-center text-sm font-medium uppercase tracking-wider text-muted-foreground">
-              Start with a template
+            className="mt-14">
+
+            <p className="mb-6 text-center text-sm font-medium uppercase tracking-wider text-muted-foreground">RECENT PUBLIC TEMPLATES:
+
             </p>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 max-w-4xl mx-auto">
-              {featuredTemplates.map((tpl, i) => (
-                <motion.div
-                  key={tpl.name}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.6 + i * 0.04 }}
-                  onClick={() => navigate('/studio')}
-                  className="group cursor-pointer"
-                >
+              {featuredTemplates.map((tpl, i) =>
+              <motion.div
+                key={tpl.name}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.6 + i * 0.04 }}
+                onClick={() => navigate('/studio')}
+                className="group cursor-pointer">
+
                   <div className="relative aspect-[3/4] rounded-xl overflow-hidden border border-border/50 hover:border-primary/60 transition-all hover:shadow-lg hover:shadow-primary/10 hover:scale-105">
                     <img
-                      src={tpl.img}
-                      alt={tpl.name}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
+                    src={tpl.img}
+                    alt={tpl.name}
+                    className="w-full h-full object-cover"
+                    loading="lazy" />
+
                     <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <div className="absolute bottom-0 left-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <p className="text-[10px] font-medium text-foreground text-center truncate">{tpl.name}</p>
                     </div>
                   </div>
                 </motion.div>
-              ))}
+              )}
             </div>
           </motion.div>
         </div>
@@ -202,18 +202,18 @@ export const Hero = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.8 }}
-          className="mx-auto mt-10 max-w-3xl"
-        >
+          className="mx-auto mt-10 max-w-3xl">
+
           <div className="flex flex-wrap items-center justify-center gap-6 opacity-50">
-            {["TikTok", "Instagram", "YouTube", "Facebook", "X"].map((platform) => (
-              <div
-                key={platform}
-                className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground"
-              >
+            {["TikTok", "Instagram", "YouTube", "Facebook", "X"].map((platform) =>
+            <div
+              key={platform}
+              className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+
                 <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                 {platform}
               </div>
-            ))}
+            )}
           </div>
         </motion.div>
       </div>
@@ -249,14 +249,14 @@ export const Hero = () => {
             
             <TabsContent value="steps" className="mt-4">
               <div className="space-y-3">
-                {demoSteps.map((step, index) => (
-                  <motion.div
-                    key={step.title}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    className="flex items-start gap-4 p-4 rounded-xl bg-muted/50 border border-border/50"
-                  >
+                {demoSteps.map((step, index) =>
+                <motion.div
+                  key={step.title}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="flex items-start gap-4 p-4 rounded-xl bg-muted/50 border border-border/50">
+
                     <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-sm shrink-0">
                       {index + 1}
                     </div>
@@ -268,35 +268,35 @@ export const Hero = () => {
                       <p className="text-sm text-muted-foreground">{step.description}</p>
                     </div>
                   </motion.div>
-                ))}
+                )}
               </div>
             </TabsContent>
           </Tabs>
           
           <div className="flex gap-3 mt-6">
-            <Button 
-              className="flex-1" 
+            <Button
+              className="flex-1"
               onClick={() => {
                 setIsDemoOpen(false);
                 navigate('/onboarding');
-              }}
-            >
+              }}>
+
               <Sparkles className="h-4 w-4 mr-2" />
               Start Interactive Tutorial
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="flex-1"
               onClick={() => {
                 setIsDemoOpen(false);
                 navigate('/auth');
-              }}
-            >
+              }}>
+
               Sign Up Free
             </Button>
           </div>
         </DialogContent>
       </Dialog>
-    </section>
-  );
+    </section>);
+
 };
