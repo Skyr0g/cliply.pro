@@ -4,10 +4,43 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Play, Sparkles, ArrowRight, Zap, CheckCircle2, Film, List } from "lucide-react";
+import { Play, Sparkles, ArrowRight, Zap, CheckCircle2, Film, List, Users } from "lucide-react";
 import { VideoWalkthrough } from "./VideoWalkthrough";
 import heroBg from "@/assets/hero-bg.jpg";
+import avatar1 from "@/assets/avatars/avatar-1.jpg";
+import avatar2 from "@/assets/avatars/avatar-2.jpg";
+import avatar3 from "@/assets/avatars/avatar-3.jpg";
+import avatar4 from "@/assets/avatars/avatar-4.jpg";
+import avatar5 from "@/assets/avatars/avatar-5.jpg";
+import tplViralHook from "@/assets/templates/viral-hook.jpg";
+import tplBusinessExplainer from "@/assets/templates/business-explainer.jpg";
+import tplMotivationalQuote from "@/assets/templates/motivational-quote.jpg";
+import tplFitnessTransformation from "@/assets/templates/fitness-transformation.jpg";
+import tplProductShowcase from "@/assets/templates/product-showcase.jpg";
+import tplAiArt from "@/assets/templates/ai-art-showcase.jpg";
+import tplTutorial from "@/assets/templates/tutorial.jpg";
+import tplRecipe from "@/assets/templates/recipe.jpg";
+import tplTravel from "@/assets/templates/travel.jpg";
+import tplTechReview from "@/assets/templates/tech-review.jpg";
+import tplFashion from "@/assets/templates/fashion.jpg";
+import tplGaming from "@/assets/templates/gaming.jpg";
 
+const avatars = [avatar1, avatar2, avatar3, avatar4, avatar5];
+
+const featuredTemplates = [
+  { name: "Viral Hook", img: tplViralHook },
+  { name: "Business Explainer", img: tplBusinessExplainer },
+  { name: "Motivational Quote", img: tplMotivationalQuote },
+  { name: "Fitness Challenge", img: tplFitnessTransformation },
+  { name: "Product Showcase", img: tplProductShowcase },
+  { name: "AI Art", img: tplAiArt },
+  { name: "Tutorial", img: tplTutorial },
+  { name: "Recipe", img: tplRecipe },
+  { name: "Travel Vlog", img: tplTravel },
+  { name: "Tech Review", img: tplTechReview },
+  { name: "Fashion", img: tplFashion },
+  { name: "Gaming", img: tplGaming },
+];
 export const Hero = () => {
   const navigate = useNavigate();
   const [isDemoOpen, setIsDemoOpen] = useState(false);
@@ -110,40 +143,79 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="mt-16 flex flex-col items-center gap-6"
+            className="mt-10 flex flex-col items-center gap-4"
           >
             <div className="flex -space-x-3">
-              {[...Array(5)].map((_, i) => (
-                <div
+              {avatars.map((src, i) => (
+                <img
                   key={i}
-                  className="h-12 w-12 rounded-full border-2 border-background bg-gradient-to-br from-primary/60 to-accent/60"
-                  style={{ animationDelay: `${i * 0.1}s` }}
+                  src={src}
+                  alt={`Creator ${i + 1}`}
+                  className="h-11 w-11 rounded-full border-2 border-background object-cover"
                 />
               ))}
+              <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground text-xs font-bold">
+                +995
+              </div>
             </div>
-            <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">10,000+</span> creators already using cliply.pro
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Users className="h-4 w-4 text-primary" />
+              <span><span className="font-semibold text-foreground">1,000+</span> creators already using cliply.pro</span>
+            </div>
+          </motion.div>
+
+          {/* Featured Templates Grid */}
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.5 }}
+            className="mt-14"
+          >
+            <p className="mb-6 text-center text-sm font-medium uppercase tracking-wider text-muted-foreground">
+              Start with a template
             </p>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 max-w-4xl mx-auto">
+              {featuredTemplates.map((tpl, i) => (
+                <motion.div
+                  key={tpl.name}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.6 + i * 0.04 }}
+                  onClick={() => navigate('/studio')}
+                  className="group cursor-pointer"
+                >
+                  <div className="relative aspect-[3/4] rounded-xl overflow-hidden border border-border/50 hover:border-primary/60 transition-all hover:shadow-lg hover:shadow-primary/10 hover:scale-105">
+                    <img
+                      src={tpl.img}
+                      alt={tpl.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="absolute bottom-0 left-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <p className="text-[10px] font-medium text-foreground text-center truncate">{tpl.name}</p>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </motion.div>
         </div>
 
-        {/* Platform Icons */}
+        {/* Platform Icons - compact */}
         <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          className="mx-auto mt-20 max-w-4xl"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.8 }}
+          className="mx-auto mt-10 max-w-3xl"
         >
-          <p className="mb-8 text-center text-sm font-medium uppercase tracking-wider text-muted-foreground">
-            Optimized for all major platforms
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-8 opacity-60">
-            {["TikTok", "Instagram", "YouTube", "Facebook", "X", "Threads"].map((platform) => (
+          <div className="flex flex-wrap items-center justify-center gap-6 opacity-50">
+            {["TikTok", "Instagram", "YouTube", "Facebook", "X"].map((platform) => (
               <div
                 key={platform}
-                className="flex items-center gap-2 text-lg font-medium text-muted-foreground transition-all hover:text-foreground hover:scale-110"
+                className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground"
               >
-                <div className="h-2 w-2 rounded-full bg-primary" />
+                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                 {platform}
               </div>
             ))}
