@@ -22,30 +22,30 @@ import {
 } from '@/components/ui/dialog';
 import { Menu, LogOut, Zap, Wand2, CreditCard, Settings, User } from 'lucide-react';
 import { toast } from 'sonner';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { AvatarPicker } from '@/components/studio/AvatarPicker';
 
 export const UserMenu = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [displayName, setDisplayName] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
-
-  const initials = user?.email
-    ? user.email.slice(0, 2).toUpperCase()
-    : 'U';
 
   const openSettings = async () => {
     setSettingsOpen(true);
     if (!profileLoaded) {
       const { data } = await supabase
         .from('profiles')
-        .select('display_name')
+        .select('display_name, avatar_url')
         .eq('user_id', user?.id ?? '')
         .single();
       if (data?.display_name) setDisplayName(data.display_name);
+      if (data?.avatar_url) setAvatarUrl(data.avatar_url);
       setProfileLoaded(true);
     }
   };
@@ -62,14 +62,16 @@ export const UserMenu = () => {
 
     setSaving(true);
     try {
-      // Update display name
-      if (displayName) {
-        const { error } = await supabase
-          .from('profiles')
-          .update({ display_name: displayName })
-          .eq('user_id', user?.id ?? '');
-        if (error) throw error;
-      }
+      // Update profile (display name + avatar)
+      const updates: Record<string, any> = {};
+      if (displayName) updates.display_name = displayName;
+      updates.avatar_url = avatarUrl || null;
+
+      const { error } = await supabase
+        .from('profiles')
+        .update(updates)
+        .eq('user_id', user?.id ?? '');
+      if (error) throw error;
 
       // Update password
       if (newPassword) {
@@ -98,10 +100,12 @@ export const UserMenu = () => {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="flex items-center gap-2 rounded-xl border border-border/50 bg-card/50 px-3 py-2 hover:bg-card/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            {/* Avatar circle */}
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-xs font-bold text-primary-foreground select-none">
-              {initials}
-            </div>
+            <UserAvatar
+              avatarUrl={avatarUrl}
+              displayName={displayName}
+              email={user?.email}
+              size="sm"
+            />
             <Menu className="h-4 w-4 text-muted-foreground" />
           </button>
         </DropdownMenuTrigger>
@@ -151,18 +155,27 @@ export const UserMenu = () => {
 
       {/* Account Settings Dialog */}
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
               Account Settings
             </DialogTitle>
             <DialogDescription>
-              Update your display name or change your password
+              Update your avatar, display name or change your password
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-5 pt-2">
+            {/* Avatar Picker */}
+            <AvatarPicker
+              currentAvatar={avatarUrl}
+              displayName={displayName}
+              onAvatarChange={setAvatarUrl}
+            />
+
+            <div className="border-t border-border/50 pt-4" />
+
             {/* Email — read-only */}
             <div className="space-y-1.5">
               <Label>Email</Label>
