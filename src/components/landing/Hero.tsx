@@ -145,18 +145,21 @@ export const Hero = () => {
             transition={{ duration: 0.6, delay: 0.4 }}
             className="mt-10 flex flex-col items-center gap-4"
           >
-            <div className="flex -space-x-3">
-              {avatars.map((src, i) => (
-                <img
+          <div className="flex -space-x-3">
+              {[
+                { bg: "bg-primary", label: "A" },
+                { bg: "bg-accent", label: "K" },
+                { bg: "bg-secondary", label: "M" },
+                { bg: "bg-primary/80", label: "J" },
+                { bg: "bg-accent/80", label: "S" },
+              ].map((a, i) => (
+                <div
                   key={i}
-                  src={src}
-                  alt={`Creator ${i + 1}`}
-                  className="h-11 w-11 rounded-full border-2 border-background object-cover"
-                />
+                  className={`flex h-11 w-11 items-center justify-center rounded-full border-2 border-background ${a.bg} text-primary-foreground text-sm font-bold`}
+                >
+                  {a.label}
+                </div>
               ))}
-              <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground text-xs font-bold">
-                +995
-              </div>
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4 text-primary" />
