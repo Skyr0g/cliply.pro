@@ -57,7 +57,7 @@ const Auth = () => {
 
   useEffect(() => {
     if (!loading && user) {
-      navigate("/dashboard");
+      navigate("/studio");
     }
   }, [user, loading, navigate]);
 
