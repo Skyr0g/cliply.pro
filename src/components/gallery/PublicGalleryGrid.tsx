@@ -91,16 +91,6 @@ export const PublicGalleryGrid = ({ projects, isLoading, onLike, onSave, onRepor
                 <User className="h-3 w-3" />
                 <span className="truncate">{project.author_name || 'Anonymous'}</span>
               </div>
-              <div className="flex items-center gap-3 text-xs">
-                <span className="flex items-center gap-1">
-                  <Heart className={cn("h-3 w-3", project.is_liked && "fill-destructive text-destructive")} />
-                  {project.like_count}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Eye className="h-3 w-3" />
-                  {project.view_count}
-                </span>
-              </div>
             </div>
 
             {/* Content type badge */}
@@ -131,23 +121,12 @@ export const PublicGalleryGrid = ({ projects, isLoading, onLike, onSave, onRepor
                 className="relative rounded-xl overflow-hidden bg-muted select-none"
                 onContextMenu={(e) => e.preventDefault()}
               >
-                {previewProject.content_type === 'video' && previewProject.result_url ? (
-                  <video
-                    src={previewProject.result_url}
-                    className="w-full max-h-[60vh] object-contain"
-                    controls
-                    controlsList="nodownload"
-                    disablePictureInPicture
-                    onContextMenu={(e) => e.preventDefault()}
-                  />
-                ) : (
-                  <img
-                    src={previewProject.thumbnail_url || previewProject.result_url || ''}
-                    alt={previewProject.name}
-                    className="w-full max-h-[60vh] object-contain"
-                    draggable={false}
-                  />
-                )}
+                <img
+                  src={previewProject.result_url || previewProject.thumbnail_url || ''}
+                  alt={previewProject.name}
+                  className="w-full max-h-[60vh] object-contain"
+                  draggable={false}
+                />
 
                 {/* Watermark overlay */}
                 <div className="absolute inset-0 pointer-events-none select-none flex items-center justify-center opacity-15">
@@ -164,7 +143,7 @@ export const PublicGalleryGrid = ({ projects, isLoading, onLike, onSave, onRepor
                   className="gap-1"
                 >
                   <Heart className={cn("h-4 w-4", previewProject.is_liked && "fill-current")} />
-                  {previewProject.like_count}
+                  Like
                 </Button>
 
                 <Button
