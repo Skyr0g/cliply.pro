@@ -14,7 +14,7 @@ import UsageHistory from "./pages/UsageHistory";
 import Documentation from "./pages/Documentation";
 import TermsOfService from "./pages/TermsOfService";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
-import Onboarding from "./pages/Onboarding";
+
 import Subscription from "./pages/Subscription";
 import Gallery from "./pages/Gallery";
 import NotFound from "./pages/NotFound";
@@ -38,7 +38,7 @@ const App = () => (
             <Route path="/docs" element={<Documentation />} />
             <Route path="/terms" element={<TermsOfService />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
-            <Route path="/onboarding" element={<Onboarding />} />
+            
             <Route path="/subscription" element={<Subscription />} />
             <Route path="/gallery" element={<Gallery />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
