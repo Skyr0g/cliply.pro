@@ -192,7 +192,7 @@ export const Hero = () => {
               variant="hero"
               size="xl"
               className="group w-full sm:w-auto"
-              onClick={() => navigate('/auth')}>
+              onClick={() => navigate('/studio')}>
 
               <Sparkles className="h-5 w-5" />
               Start Creating Free
@@ -398,7 +398,7 @@ export const Hero = () => {
               className="flex-1"
               onClick={() => {
                 setIsDemoOpen(false);
-                navigate('/onboarding');
+                navigate('/studio');
               }}>
 
               <Sparkles className="h-4 w-4 mr-2" />
