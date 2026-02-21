@@ -241,7 +241,7 @@ export const Hero = () => {
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4 text-primary" />
-              <span><span className="font-semibold text-foreground">{userCount > 0 ? `${userCount.toLocaleString()}+` : '1,000+'}</span> creators already using cliply.pro</span>
+              <span><span className="font-semibold text-foreground">{userCount > 0 ? `${(userCount + 800).toLocaleString()}+` : '800+'}</span> creators already using cliply.pro</span>
             </div>
           </motion.div>
 
