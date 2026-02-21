@@ -29,7 +29,7 @@ export const Navbar = () => {
           <Link to="/" className="flex items-center gap-2">
             <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-accent to-secondary">
               <Play className="h-5 w-5 fill-primary-foreground text-primary-foreground" />
-              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-primary via-accent to-secondary opacity-50 blur-lg" />
+              <div className="absolute inset-0 -z-10 rounded-xl bg-gradient-to-br from-primary via-accent to-secondary opacity-50 blur-lg" />
             </div>
             <span className="font-heading text-xl font-bold text-foreground">
               cliply<span className="text-primary">.pro</span>
