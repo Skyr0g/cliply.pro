@@ -116,9 +116,9 @@ export const TemplateGallery = () => {
                   {/* Premium badge */}
                   {template.is_premium && (
                     <div className="absolute top-2 right-2">
-                      <Badge className="bg-yellow-600/90 text-yellow-50 gap-1">
-                        <Crown className="h-3 w-3" /> Premium
-                      </Badge>
+                    <Badge variant="secondary" className="gap-1">
+                      <Crown className="h-3 w-3" /> Premium
+                    </Badge>
                     </div>
                   )}
 
