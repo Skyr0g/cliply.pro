@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Play, Sparkles, ArrowRight, Zap, CheckCircle2, Film, List, Users, TrendingUp, Heart, Eye } from "lucide-react";
 import { VideoWalkthrough } from "./VideoWalkthrough";
 import { supabase } from "@/integrations/supabase/client";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import heroBg from "@/assets/hero-bg.jpg";
 import realPhoto1 from "@/assets/avatars/real-photo-1.jpg";
 import realPhoto2 from "@/assets/avatars/real-photo-2.jpg";
@@ -50,12 +51,20 @@ interface ShowcaseItem {
   isPublic?: boolean;
 }
 
+interface UserAvatarData {
+  avatar_url: string | null;
+  display_name: string | null;
+}
+
 export const Hero = () => {
   const navigate = useNavigate();
   const [isDemoOpen, setIsDemoOpen] = useState(false);
   const [showcaseItems, setShowcaseItems] = useState<ShowcaseItem[]>([]);
+  const [recentUsers, setRecentUsers] = useState<UserAvatarData[]>([]);
+  const [userCount, setUserCount] = useState(0);
 
   useEffect(() => {
+    // Fetch showcase projects
     const fetchShowcase = async () => {
       const { data } = await supabase
         .from('projects')
@@ -75,7 +84,6 @@ export const Hero = () => {
         isPublic: true,
       }));
 
-      // Fill remaining slots with shuffled placeholder images
       const needed = Math.max(0, 12 - publicItems.length);
       const shuffledPlaceholders = shuffleArray(placeholderImages)
         .slice(0, needed)
@@ -88,7 +96,24 @@ export const Hero = () => {
       setShowcaseItems(shuffleArray([...publicItems, ...shuffledPlaceholders]).slice(0, 12));
     };
 
+    // Fetch recent user avatars
+    const fetchUsers = async () => {
+      const { data, count } = await supabase
+        .from('profiles')
+        .select('avatar_url, display_name', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .limit(8);
+
+      setRecentUsers(shuffleArray(data || []).slice(0, 5));
+      setUserCount(count || 0);
+    };
+
     fetchShowcase();
+    fetchUsers();
+
+    // Refresh avatars every 30 seconds
+    const interval = setInterval(fetchUsers, 30_000);
+    return () => clearInterval(interval);
   }, []);
 
   const demoSteps = [
@@ -192,17 +217,31 @@ export const Hero = () => {
             className="mt-10 flex flex-col items-center gap-4">
 
           <div className="flex -space-x-3">
-              <img src={realPhoto1} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-              <img src={realPhoto2} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-              <img src={googleAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-              <img src={bearAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-              <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground text-sm font-bold">
-                M
-              </div>
+              {recentUsers.length > 0 ? (
+                recentUsers.map((u, i) => (
+                  <UserAvatar
+                    key={i}
+                    avatarUrl={u.avatar_url}
+                    displayName={u.display_name}
+                    size="md"
+                    className="border-2 border-background"
+                  />
+                ))
+              ) : (
+                <>
+                  <img src={realPhoto1} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  <img src={realPhoto2} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  <img src={googleAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  <img src={bearAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground text-sm font-bold">
+                    M
+                  </div>
+                </>
+              )}
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4 text-primary" />
-              <span><span className="font-semibold text-foreground">1,000+</span> creators already using cliply.pro</span>
+              <span><span className="font-semibold text-foreground">{userCount > 0 ? `${userCount.toLocaleString()}+` : '1,000+'}</span> creators already using cliply.pro</span>
             </div>
           </motion.div>
 
