@@ -1,11 +1,13 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Play, Sparkles, ArrowRight, Zap, CheckCircle2, Film, List, Users } from "lucide-react";
+import { Play, Sparkles, ArrowRight, Zap, CheckCircle2, Film, List, Users, TrendingUp, Heart, Eye } from "lucide-react";
 import { VideoWalkthrough } from "./VideoWalkthrough";
+import { supabase } from "@/integrations/supabase/client";
 import heroBg from "@/assets/hero-bg.jpg";
 import realPhoto1 from "@/assets/avatars/real-photo-1.jpg";
 import realPhoto2 from "@/assets/avatars/real-photo-2.jpg";
@@ -24,25 +26,70 @@ import tplTechReview from "@/assets/templates/tech-review.jpg";
 import tplFashion from "@/assets/templates/fashion.jpg";
 import tplGaming from "@/assets/templates/gaming.jpg";
 
+const placeholderImages = [
+  tplViralHook, tplBusinessExplainer, tplMotivationalQuote, tplFitnessTransformation,
+  tplProductShowcase, tplAiArt, tplTutorial, tplRecipe, tplTravel, tplTechReview,
+  tplFashion, tplGaming,
+];
 
+function shuffleArray<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
-const featuredTemplates = [
-{ name: "Viral Hook", img: tplViralHook },
-{ name: "Business Explainer", img: tplBusinessExplainer },
-{ name: "Motivational Quote", img: tplMotivationalQuote },
-{ name: "Fitness Challenge", img: tplFitnessTransformation },
-{ name: "Product Showcase", img: tplProductShowcase },
-{ name: "AI Art", img: tplAiArt },
-{ name: "Tutorial", img: tplTutorial },
-{ name: "Recipe", img: tplRecipe },
-{ name: "Travel Vlog", img: tplTravel },
-{ name: "Tech Review", img: tplTechReview },
-{ name: "Fashion", img: tplFashion },
-{ name: "Gaming", img: tplGaming }];
+interface ShowcaseItem {
+  id: string;
+  img: string;
+  name?: string;
+  likeCount?: number;
+  viewCount?: number;
+  isPublic?: boolean;
+}
 
 export const Hero = () => {
   const navigate = useNavigate();
   const [isDemoOpen, setIsDemoOpen] = useState(false);
+  const [showcaseItems, setShowcaseItems] = useState<ShowcaseItem[]>([]);
+
+  useEffect(() => {
+    const fetchShowcase = async () => {
+      const { data } = await supabase
+        .from('projects')
+        .select('id, name, thumbnail_url, result_url, like_count, view_count')
+        .eq('is_public', true)
+        .eq('moderation_status', 'approved')
+        .not('result_url', 'is', null)
+        .order('view_count', { ascending: false })
+        .limit(100);
+
+      const publicItems: ShowcaseItem[] = (data || []).map((p) => ({
+        id: p.id,
+        img: p.thumbnail_url || p.result_url!,
+        name: p.name,
+        likeCount: p.like_count,
+        viewCount: p.view_count,
+        isPublic: true,
+      }));
+
+      // Fill remaining slots with shuffled placeholder images
+      const needed = Math.max(0, 12 - publicItems.length);
+      const shuffledPlaceholders = shuffleArray(placeholderImages)
+        .slice(0, needed)
+        .map((img, i) => ({
+          id: `placeholder-${i}`,
+          img,
+          isPublic: false,
+        }));
+
+      setShowcaseItems(shuffleArray([...publicItems, ...shuffledPlaceholders]).slice(0, 12));
+    };
+
+    fetchShowcase();
+  }, []);
 
   const demoSteps = [
   { title: "Create AI Videos", description: "Generate stunning videos with our advanced AI engine" },
@@ -159,40 +206,74 @@ export const Hero = () => {
             </div>
           </motion.div>
 
-          {/* Featured Templates Grid */}
+          {/* Community Showcase */}
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.5 }}
             className="mt-14">
 
-            <p className="mb-6 text-center text-sm font-medium uppercase tracking-wider text-muted-foreground">RECENT PUBLIC TEMPLATES:
-
+            <div className="flex items-center justify-center gap-2 mb-6">
+              <Badge className="gap-1" variant="outline">
+                <TrendingUp className="h-3 w-3" /> Trending Now
+              </Badge>
+            </div>
+            <h3 className="font-heading text-xl font-semibold text-center mb-1">
+              Community <span className="text-gradient">Showcase</span>
+            </h3>
+            <p className="text-center text-sm text-muted-foreground mb-6">
+              Discover what creators are building with cliply.pro
             </p>
+
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 max-w-4xl mx-auto">
-              {featuredTemplates.map((tpl, i) =>
-              <motion.div
-                key={tpl.name}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.6 + i * 0.04 }}
-                onClick={() => navigate('/studio')}
-                className="group cursor-pointer">
+              {showcaseItems.map((item, i) => (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.6 + i * 0.04 }}
+                  className="group cursor-pointer">
 
-                  <div className="relative aspect-[3/4] rounded-xl overflow-hidden border border-border/50 hover:border-primary/60 transition-all hover:shadow-lg hover:shadow-primary/10 hover:scale-105">
-                    <img
-                    src={tpl.img}
-                    alt={tpl.name}
-                    className="w-full h-full object-cover"
-                    loading="lazy" />
+                  <Link to={item.isPublic ? "/gallery" : "/studio"}>
+                    <div className="relative aspect-[3/4] rounded-xl overflow-hidden border border-border/50 hover:border-primary/60 transition-all hover:shadow-lg hover:shadow-primary/10 hover:scale-105">
+                      <img
+                        src={item.img}
+                        alt={item.name || "Community creation"}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                        draggable={false}
+                        onContextMenu={(e) => e.preventDefault()}
+                      />
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <div className="absolute bottom-0 left-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <p className="text-[10px] font-medium text-foreground text-center truncate">{tpl.name}</p>
+                      {item.isPublic && (
+                        <div className="absolute inset-0 pointer-events-none select-none flex items-center justify-center opacity-15">
+                          <span className="text-foreground font-heading text-[10px] font-bold rotate-[-30deg]">cliply.pro</span>
+                        </div>
+                      )}
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <div className="absolute bottom-0 left-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {item.isPublic && item.likeCount !== undefined ? (
+                          <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+                            <span className="flex items-center gap-0.5"><Heart className="h-2.5 w-2.5" />{item.likeCount}</span>
+                            <span className="flex items-center gap-0.5"><Eye className="h-2.5 w-2.5" />{item.viewCount}</span>
+                          </div>
+                        ) : (
+                          <p className="text-[10px] font-medium text-foreground text-center truncate">{item.name}</p>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </Link>
                 </motion.div>
-              )}
+              ))}
+            </div>
+
+            <div className="text-center mt-6">
+              <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground" asChild>
+                <Link to="/gallery">
+                  Explore Gallery <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
             </div>
           </motion.div>
         </div>
