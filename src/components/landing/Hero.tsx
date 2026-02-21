@@ -7,11 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Play, Sparkles, ArrowRight, Zap, CheckCircle2, Film, List, Users } from "lucide-react";
 import { VideoWalkthrough } from "./VideoWalkthrough";
 import heroBg from "@/assets/hero-bg.jpg";
-import avatar1 from "@/assets/avatars/avatar-1.jpg";
-import avatar2 from "@/assets/avatars/avatar-2.jpg";
-import avatar3 from "@/assets/avatars/avatar-3.jpg";
-import avatar4 from "@/assets/avatars/avatar-4.jpg";
-import avatar5 from "@/assets/avatars/avatar-5.jpg";
+import realPhoto1 from "@/assets/avatars/real-photo-1.jpg";
+import realPhoto2 from "@/assets/avatars/real-photo-2.jpg";
+import googleAvatar from "@/assets/avatars/google-avatar.jpg";
+import bearAvatar from "@/assets/avatars/bear-avatar.jpg";
 import tplViralHook from "@/assets/templates/viral-hook.jpg";
 import tplBusinessExplainer from "@/assets/templates/business-explainer.jpg";
 import tplMotivationalQuote from "@/assets/templates/motivational-quote.jpg";
@@ -25,7 +24,7 @@ import tplTechReview from "@/assets/templates/tech-review.jpg";
 import tplFashion from "@/assets/templates/fashion.jpg";
 import tplGaming from "@/assets/templates/gaming.jpg";
 
-const avatars = [avatar1, avatar2, avatar3, avatar4, avatar5];
+
 
 const featuredTemplates = [
   { name: "Viral Hook", img: tplViralHook },
@@ -146,20 +145,13 @@ export const Hero = () => {
             className="mt-10 flex flex-col items-center gap-4"
           >
           <div className="flex -space-x-3">
-              {[
-                { bg: "bg-primary", label: "A" },
-                { bg: "bg-accent", label: "K" },
-                { bg: "bg-secondary", label: "M" },
-                { bg: "bg-primary/80", label: "J" },
-                { bg: "bg-accent/80", label: "S" },
-              ].map((a, i) => (
-                <div
-                  key={i}
-                  className={`flex h-11 w-11 items-center justify-center rounded-full border-2 border-background ${a.bg} text-primary-foreground text-sm font-bold`}
-                >
-                  {a.label}
-                </div>
-              ))}
+              <img src={realPhoto1} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+              <img src={realPhoto2} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+              <img src={googleAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+              <img src={bearAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground text-sm font-bold">
+                M
+              </div>
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4 text-primary" />
