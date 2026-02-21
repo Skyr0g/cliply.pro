@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const navLinks = [
   { label: "Features", href: "#features" },
-  { label: "Platforms", href: "#platforms" },
+  { label: "Explore", href: "/gallery", isRoute: true },
   { label: "Pricing", href: "#pricing" },
   { label: "Docs", href: "/docs", isRoute: true },
 ];

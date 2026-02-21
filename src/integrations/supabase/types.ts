@@ -274,6 +274,33 @@ export type Database = {
           },
         ]
       }
+      media_usage_stats: {
+        Row: {
+          asset_id: string
+          asset_type: string
+          created_at: string
+          id: string
+          usage_context: string | null
+          user_id: string
+        }
+        Insert: {
+          asset_id: string
+          asset_type: string
+          created_at?: string
+          id?: string
+          usage_context?: string | null
+          user_id: string
+        }
+        Update: {
+          asset_id?: string
+          asset_type?: string
+          created_at?: string
+          id?: string
+          usage_context?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       post_statistics: {
         Row: {
           comments: number | null
@@ -354,57 +381,174 @@ export type Database = {
         }
         Relationships: []
       }
+      project_likes: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_likes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_reports: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          project_id: string
+          reason: string
+          reporter_id: string
+          reviewed_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          project_id: string
+          reason: string
+          reporter_id: string
+          reviewed_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          project_id?: string
+          reason?: string
+          reporter_id?: string
+          reviewed_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_reports_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_saves: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_saves_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
+          author_name: string | null
           content_type: Database["public"]["Enums"]["content_type"]
           created_at: string
           error_message: string | null
           folder_id: string | null
           id: string
+          is_public: boolean
+          like_count: number
           metadata: Json | null
+          moderation_status: string
           name: string
           prompt: string
           result_url: string | null
+          save_count: number
           source_image_url: string | null
           status: Database["public"]["Enums"]["generation_status"]
           style_id: string | null
           thumbnail_url: string | null
           updated_at: string
           user_id: string
+          view_count: number
         }
         Insert: {
+          author_name?: string | null
           content_type: Database["public"]["Enums"]["content_type"]
           created_at?: string
           error_message?: string | null
           folder_id?: string | null
           id?: string
+          is_public?: boolean
+          like_count?: number
           metadata?: Json | null
+          moderation_status?: string
           name: string
           prompt: string
           result_url?: string | null
+          save_count?: number
           source_image_url?: string | null
           status?: Database["public"]["Enums"]["generation_status"]
           style_id?: string | null
           thumbnail_url?: string | null
           updated_at?: string
           user_id: string
+          view_count?: number
         }
         Update: {
+          author_name?: string | null
           content_type?: Database["public"]["Enums"]["content_type"]
           created_at?: string
           error_message?: string | null
           folder_id?: string | null
           id?: string
+          is_public?: boolean
+          like_count?: number
           metadata?: Json | null
+          moderation_status?: string
           name?: string
           prompt?: string
           result_url?: string | null
+          save_count?: number
           source_image_url?: string | null
           status?: Database["public"]["Enums"]["generation_status"]
           style_id?: string | null
           thumbnail_url?: string | null
           updated_at?: string
           user_id?: string
+          view_count?: number
         }
         Relationships: [
           {
@@ -713,6 +857,72 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           value?: Json
+        }
+        Relationships: []
+      }
+      templates: {
+        Row: {
+          animation_metadata: Json | null
+          category: string
+          content_type: string
+          created_at: string
+          creator_id: string | null
+          description: string | null
+          format: string
+          id: string
+          is_featured: boolean
+          is_premium: boolean
+          layout_data: Json
+          name: string
+          placeholders: Json
+          preview_url: string | null
+          style: string | null
+          tags: string[] | null
+          thumbnail_url: string | null
+          updated_at: string
+          usage_count: number
+        }
+        Insert: {
+          animation_metadata?: Json | null
+          category?: string
+          content_type?: string
+          created_at?: string
+          creator_id?: string | null
+          description?: string | null
+          format?: string
+          id?: string
+          is_featured?: boolean
+          is_premium?: boolean
+          layout_data?: Json
+          name: string
+          placeholders?: Json
+          preview_url?: string | null
+          style?: string | null
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          updated_at?: string
+          usage_count?: number
+        }
+        Update: {
+          animation_metadata?: Json | null
+          category?: string
+          content_type?: string
+          created_at?: string
+          creator_id?: string | null
+          description?: string | null
+          format?: string
+          id?: string
+          is_featured?: boolean
+          is_premium?: boolean
+          layout_data?: Json
+          name?: string
+          placeholders?: Json
+          preview_url?: string | null
+          style?: string | null
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          updated_at?: string
+          usage_count?: number
         }
         Relationships: []
       }
