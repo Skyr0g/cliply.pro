@@ -43,7 +43,7 @@ export const LanguageSelector = ({ variant = 'navbar' }: { variant?: 'navbar' | 
               )}
             >
               <span>{lang.flag}</span>
-              <span>{lang.label}</span>
+              <span>{lang.fullLabel}</span>
             </button>
           ))}
         </div>
