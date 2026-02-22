@@ -273,7 +273,7 @@ export const Hero = () => {
           className="mx-auto mt-10 max-w-3xl"
         >
           <div className="flex flex-wrap items-center justify-center gap-6 opacity-50">
-            {["TikTok", "Instagram", "YouTube", "Facebook", "X"].map((platform) => (
+            {["TikTok", "Instagram", "Facebook"].map((platform) => (
               <div key={platform} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                 <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                 {platform}
