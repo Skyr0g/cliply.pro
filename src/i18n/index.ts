@@ -14,16 +14,16 @@ import ru from './locales/ru';
 import ur from './locales/ur';
 
 export const LANGUAGES = [
-  { code: 'en', label: 'EN', flag: '🇺🇸' },
-  { code: 'zh', label: '中文', flag: '🇨🇳' },
-  { code: 'hi', label: 'हिन्दी', flag: '🇮🇳' },
-  { code: 'es', label: 'Español', flag: '🇪🇸' },
-  { code: 'fr', label: 'Français', flag: '🇫🇷' },
-  { code: 'ar', label: 'العربية', flag: '🇸🇦' },
-  { code: 'bn', label: 'বাংলা', flag: '🇧🇩' },
-  { code: 'pt', label: 'Português', flag: '🇧🇷' },
-  { code: 'ru', label: 'Русский', flag: '🇷🇺' },
-  { code: 'ur', label: 'اردو', flag: '🇵🇰' },
+  { code: 'en', label: 'EN', fullLabel: 'English', flag: '🇺🇸' },
+  { code: 'zh', label: '中文', fullLabel: '中文', flag: '🇨🇳' },
+  { code: 'hi', label: 'हिन्दी', fullLabel: 'हिन्दी', flag: '🇮🇳' },
+  { code: 'es', label: 'Español', fullLabel: 'Español', flag: '🇪🇸' },
+  { code: 'fr', label: 'Français', fullLabel: 'Français', flag: '🇫🇷' },
+  { code: 'ar', label: 'العربية', fullLabel: 'العربية', flag: '🇸🇦' },
+  { code: 'bn', label: 'বাংলা', fullLabel: 'বাংলা', flag: '🇧🇩' },
+  { code: 'pt', label: 'Português', fullLabel: 'Português', flag: '🇧🇷' },
+  { code: 'ru', label: 'Русский', fullLabel: 'Русский', flag: '🇷🇺' },
+  { code: 'ur', label: 'اردو', fullLabel: 'اردو', flag: '🇵🇰' },
 ] as const;
 
 export const RTL_LANGUAGES = ['ar', 'ur'];
