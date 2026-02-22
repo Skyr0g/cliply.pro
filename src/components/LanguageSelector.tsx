@@ -42,7 +42,7 @@ export const LanguageSelector = ({ variant = 'navbar' }: { variant?: 'navbar' | 
                 i18n.language === lang.code && 'bg-primary/10 text-primary font-medium'
               )}
             >
-              <span>{lang.code === 'en' ? 'EN' : lang.flag}</span>
+              <span>{lang.code === 'en' ? <span className="inline-flex items-center justify-center w-[1.4em] h-[1.1em] rounded-sm bg-blue-600 text-[0.6em] font-bold text-white leading-none select-none">EN</span> : lang.flag}</span>
               <span>{lang.fullLabel}</span>
             </button>
           ))}
