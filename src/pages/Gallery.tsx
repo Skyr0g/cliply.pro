@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Play, Sparkles, Image, Film, Layout, Globe, Bookmark, TrendingUp, Clock, Heart } from 'lucide-react';
@@ -11,6 +12,7 @@ import { usePublicGallery } from '@/hooks/usePublicGallery';
 import { useAuth } from '@/contexts/AuthContext';
 
 const Gallery = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const {
     projects, isLoading, savedProjects,
@@ -44,7 +46,7 @@ const Gallery = () => {
               </span>
             </Link>
             <div className="h-6 w-px bg-border" />
-            <span className="text-sm text-muted-foreground font-medium">Explore</span>
+            <span className="text-sm text-muted-foreground font-medium">{t('gallery.explore')}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -52,12 +54,12 @@ const Gallery = () => {
               <Button variant="glow" size="sm" className="gap-2" asChild>
                 <Link to="/studio">
                   <Sparkles className="h-4 w-4" />
-                  Studio
+                  {t('nav.studio')}
                 </Link>
               </Button>
             ) : (
               <Button size="sm" asChild>
-                <Link to="/auth">Sign In</Link>
+                <Link to="/auth">{t('nav.signIn')}</Link>
               </Button>
             )}
           </div>
@@ -73,7 +75,7 @@ const Gallery = () => {
             animate={{ opacity: 1, y: 0 }}
             className="font-heading text-4xl sm:text-5xl font-bold"
           >
-            Explore & <span className="text-gradient">Create</span>
+            {t('gallery.title')} <span className="text-gradient">{t('gallery.titleHighlight')}</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -81,7 +83,7 @@ const Gallery = () => {
             transition={{ delay: 0.1 }}
             className="mt-4 text-muted-foreground text-lg max-w-xl mx-auto"
           >
-            Browse templates, discover media assets, and get inspired by community creations.
+            {t('gallery.subtitle')}
           </motion.p>
         </div>
       </section>
@@ -91,47 +93,31 @@ const Gallery = () => {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="grid w-full max-w-lg mx-auto grid-cols-4">
             <TabsTrigger value="gallery" className="gap-1.5">
-              <Globe className="h-4 w-4" /> Gallery
+              <Globe className="h-4 w-4" /> {t('gallery.galleryTab')}
             </TabsTrigger>
             <TabsTrigger value="templates" className="gap-1.5">
-              <Layout className="h-4 w-4" /> Templates
+              <Layout className="h-4 w-4" /> {t('gallery.templates')}
             </TabsTrigger>
             <TabsTrigger value="media" className="gap-1.5">
-              <Image className="h-4 w-4" /> Media
+              <Image className="h-4 w-4" /> {t('gallery.media')}
             </TabsTrigger>
             {user && (
               <TabsTrigger value="saved" className="gap-1.5">
-                <Bookmark className="h-4 w-4" /> Saved
+                <Bookmark className="h-4 w-4" /> {t('gallery.saved')}
               </TabsTrigger>
             )}
           </TabsList>
 
-          {/* Gallery */}
           <TabsContent value="gallery" className="space-y-4">
             <div className="flex gap-2">
-              <Button
-                variant={gallerySort === 'trending' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setGallerySort('trending')}
-                className="gap-1"
-              >
-                <TrendingUp className="h-3.5 w-3.5" /> Trending
+              <Button variant={gallerySort === 'trending' ? 'default' : 'outline'} size="sm" onClick={() => setGallerySort('trending')} className="gap-1">
+                <TrendingUp className="h-3.5 w-3.5" /> {t('gallery.trending')}
               </Button>
-              <Button
-                variant={gallerySort === 'latest' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setGallerySort('latest')}
-                className="gap-1"
-              >
-                <Clock className="h-3.5 w-3.5" /> Latest
+              <Button variant={gallerySort === 'latest' ? 'default' : 'outline'} size="sm" onClick={() => setGallerySort('latest')} className="gap-1">
+                <Clock className="h-3.5 w-3.5" /> {t('gallery.latest')}
               </Button>
-              <Button
-                variant={gallerySort === 'popular' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setGallerySort('popular')}
-                className="gap-1"
-              >
-                <Heart className="h-3.5 w-3.5" /> Most Liked
+              <Button variant={gallerySort === 'popular' ? 'default' : 'outline'} size="sm" onClick={() => setGallerySort('popular')} className="gap-1">
+                <Heart className="h-3.5 w-3.5" /> {t('gallery.mostLiked')}
               </Button>
             </div>
 
@@ -144,17 +130,14 @@ const Gallery = () => {
             />
           </TabsContent>
 
-          {/* Templates */}
           <TabsContent value="templates">
             <TemplateGallery />
           </TabsContent>
 
-          {/* Media Library */}
           <TabsContent value="media">
             <MediaLibrary />
           </TabsContent>
 
-          {/* Saved */}
           {user && (
             <TabsContent value="saved">
               <PublicGalleryGrid

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -24,8 +25,10 @@ import { Menu, LogOut, Zap, Wand2, CreditCard, Settings, User } from 'lucide-rea
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { AvatarPicker } from '@/components/studio/AvatarPicker';
+import { LanguageSelector } from '@/components/LanguageSelector';
 
 export const UserMenu = () => {
+  const { t } = useTranslation();
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -52,17 +55,16 @@ export const UserMenu = () => {
 
   const handleSave = async () => {
     if (newPassword && newPassword !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error(t('settings.passwordsMismatch'));
       return;
     }
     if (newPassword && newPassword.length < 6) {
-      toast.error('Password must be at least 6 characters');
+      toast.error(t('settings.passwordTooShort'));
       return;
     }
 
     setSaving(true);
     try {
-      // Update profile (display name + avatar)
       const updates: Record<string, any> = {};
       if (displayName) updates.display_name = displayName;
       updates.avatar_url = avatarUrl || null;
@@ -73,18 +75,17 @@ export const UserMenu = () => {
         .eq('user_id', user?.id ?? '');
       if (error) throw error;
 
-      // Update password
       if (newPassword) {
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) throw error;
       }
 
-      toast.success('Settings saved successfully');
+      toast.success(t('settings.savedSuccess'));
       setNewPassword('');
       setConfirmPassword('');
       setSettingsOpen(false);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to save settings');
+      toast.error(err.message || t('common.error'));
     } finally {
       setSaving(false);
     }
@@ -100,12 +101,7 @@ export const UserMenu = () => {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="flex items-center gap-2 rounded-xl border border-border/50 bg-card/50 px-3 py-2 hover:bg-card/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <UserAvatar
-              avatarUrl={avatarUrl}
-              displayName={displayName}
-              email={user?.email}
-              size="sm"
-            />
+            <UserAvatar avatarUrl={avatarUrl} displayName={displayName} email={user?.email} size="sm" />
             <Menu className="h-4 w-4 text-muted-foreground" />
           </button>
         </DropdownMenuTrigger>
@@ -121,24 +117,24 @@ export const UserMenu = () => {
 
           <DropdownMenuItem onClick={() => navigate('/usage')} className="gap-2 cursor-pointer">
             <Zap className="h-4 w-4 text-primary" />
-            Credits & Usage
+            {t('settings.creditsUsage')}
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={() => navigate('/studio')} className="gap-2 cursor-pointer">
             <Wand2 className="h-4 w-4 text-accent" />
-            Studio
+            {t('settings.studio')}
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={() => navigate('/subscription')} className="gap-2 cursor-pointer">
             <CreditCard className="h-4 w-4 text-secondary" />
-            Subscription
+            {t('settings.subscription')}
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
 
           <DropdownMenuItem onClick={openSettings} className="gap-2 cursor-pointer">
             <Settings className="h-4 w-4" />
-            Account Settings
+            {t('settings.accountSettings')}
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
@@ -148,7 +144,7 @@ export const UserMenu = () => {
             className="gap-2 cursor-pointer text-destructive focus:text-destructive"
           >
             <LogOut className="h-4 w-4" />
-            Sign Out
+            {t('settings.signOut')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -159,77 +155,74 @@ export const UserMenu = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              Account Settings
+              {t('settings.accountSettingsTitle')}
             </DialogTitle>
-            <DialogDescription>
-              Update your avatar, display name or change your password
-            </DialogDescription>
+            <DialogDescription>{t('settings.accountSettingsDesc')}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-5 pt-2">
             {/* Avatar Picker */}
-            <AvatarPicker
-              currentAvatar={avatarUrl}
-              displayName={displayName}
-              onAvatarChange={setAvatarUrl}
-            />
+            <AvatarPicker currentAvatar={avatarUrl} displayName={displayName} onAvatarChange={setAvatarUrl} />
 
             <div className="border-t border-border/50 pt-4" />
 
-            {/* Email — read-only */}
+            {/* Language */}
             <div className="space-y-1.5">
-              <Label>Email</Label>
+              <Label>{t('settings.language')}</Label>
+              <LanguageSelector variant="settings" />
+            </div>
+
+            <div className="border-t border-border/50 pt-4" />
+
+            {/* Email */}
+            <div className="space-y-1.5">
+              <Label>{t('settings.emailLabel')}</Label>
               <Input value={user?.email ?? ''} readOnly className="opacity-60 cursor-default" />
-              <p className="text-xs text-muted-foreground">Email cannot be changed here</p>
+              <p className="text-xs text-muted-foreground">{t('settings.emailReadOnly')}</p>
             </div>
 
             {/* Display Name */}
             <div className="space-y-1.5">
-              <Label htmlFor="displayName">Display Name</Label>
+              <Label htmlFor="displayName">{t('settings.displayName')}</Label>
               <Input
                 id="displayName"
-                placeholder="Your name"
+                placeholder={t('settings.yourName')}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
               />
             </div>
 
             <div className="border-t border-border/50 pt-4 space-y-1.5">
-              <p className="text-sm font-medium">Change Password</p>
-              <p className="text-xs text-muted-foreground mb-3">Leave blank to keep current password</p>
+              <p className="text-sm font-medium">{t('settings.changePassword')}</p>
+              <p className="text-xs text-muted-foreground mb-3">{t('settings.keepCurrentPassword')}</p>
 
-              <Label htmlFor="newPassword">New Password</Label>
+              <Label htmlFor="newPassword">{t('settings.newPassword')}</Label>
               <Input
                 id="newPassword"
                 type="password"
-                placeholder="New password (min. 6 chars)"
+                placeholder={t('settings.newPasswordPlaceholder')}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="confirmPassword">Confirm New Password</Label>
+              <Label htmlFor="confirmPassword">{t('settings.confirmNewPassword')}</Label>
               <Input
                 id="confirmPassword"
                 type="password"
-                placeholder="Repeat new password"
+                placeholder={t('settings.repeatPassword')}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
             </div>
 
             <div className="flex gap-3 pt-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => setSettingsOpen(false)}
-                disabled={saving}
-              >
-                Cancel
+              <Button variant="outline" className="flex-1" onClick={() => setSettingsOpen(false)} disabled={saving}>
+                {t('settings.cancel')}
               </Button>
               <Button className="flex-1" onClick={handleSave} disabled={saving}>
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? t('settings.saving') : t('settings.saveChanges')}
               </Button>
             </div>
           </div>
