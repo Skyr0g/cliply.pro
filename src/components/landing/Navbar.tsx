@@ -26,7 +26,7 @@ export const Navbar = () => {
       className="fixed top-0 left-0 right-0 z-50"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <nav className="mt-4 flex items-center justify-between rounded-2xl glass px-6 py-4">
+        <nav className="mt-4 flex items-center justify-between rounded-2xl glass px-6 py-4 relative">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
             <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-accent to-secondary">
@@ -38,8 +38,8 @@ export const Navbar = () => {
             </span>
           </Link>
 
-          {/* Desktop Nav */}
-          <div className="hidden items-center gap-8 md:flex">
+          {/* Desktop Nav - centered */}
+          <div className="hidden items-center justify-center gap-8 md:flex absolute left-1/2 -translate-x-1/2">
             {navLinks.map((link) => (
               link.isRoute ? (
                 <Link
