@@ -851,12 +851,23 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
                   className="group relative aspect-square rounded-xl overflow-hidden border border-border bg-card cursor-pointer"
                   onClick={() => setPreviewProject(project)}
                 >
-                  {project.result_url ? (
-                    project.content_type === 'video' ? (
-                      <video src={project.result_url} className="w-full h-full object-cover pointer-events-none" muted loop />
-                    ) : (
-                      <img src={project.result_url} alt={project.name} className="w-full h-full object-cover pointer-events-none" />
-                    )
+                  {(project.thumbnail_url || project.result_url) ? (
+                    <>
+                      {project.content_type === 'video' && project.thumbnail_url ? (
+                        <img src={project.thumbnail_url} alt={project.name} className="w-full h-full object-cover pointer-events-none" />
+                      ) : project.content_type === 'video' ? (
+                        <video src={project.result_url!} className="w-full h-full object-cover pointer-events-none" muted playsInline preload="metadata" />
+                      ) : (
+                        <img src={project.result_url || project.thumbnail_url!} alt={project.name} className="w-full h-full object-cover pointer-events-none" />
+                      )}
+                      {project.content_type === 'video' && (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div className="w-10 h-10 rounded-full bg-background/70 flex items-center justify-center">
+                            <Video className="w-5 h-5 text-foreground" />
+                          </div>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-muted">
                       <ImageIcon className="w-6 h-6 text-muted-foreground" />
