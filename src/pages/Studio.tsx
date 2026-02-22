@@ -3,7 +3,7 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
-import { Play, Wand2, FolderOpen, Share2, Calendar } from 'lucide-react';
+import { Play, Wand2, FolderOpen, Share2, Calendar, BookOpen } from 'lucide-react';
 import { StudioCreator } from '@/components/studio/StudioCreator';
 import { ProjectLibrary } from '@/components/studio/ProjectLibrary';
 import { CreditsDisplay } from '@/components/studio/CreditsDisplay';
@@ -14,7 +14,7 @@ import { QueueManager } from '@/components/social/QueueManager';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-type Tab = 'create' | 'library' | 'schedule' | 'social';
+type Tab = 'create' | 'my-projects' | 'library' | 'schedule' | 'social';
 
 const Studio = () => {
   const { t } = useTranslation();
@@ -106,6 +106,18 @@ const Studio = () => {
               {t('studio.create')}
             </button>
             <button
+              onClick={() => setActiveTab('my-projects')}
+              className={cn(
+                'px-6 py-4 font-medium text-sm flex items-center gap-2 border-b-2 transition-colors',
+                activeTab === 'my-projects'
+                  ? 'border-primary text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <FolderOpen className="w-4 h-4" />
+              My Projects
+            </button>
+            <button
               onClick={() => setActiveTab('library')}
               className={cn(
                 'px-6 py-4 font-medium text-sm flex items-center gap-2 border-b-2 transition-colors',
@@ -114,8 +126,8 @@ const Studio = () => {
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               )}
             >
-              <FolderOpen className="w-4 h-4" />
-              {t('studio.library')}
+              <BookOpen className="w-4 h-4" />
+              Library
             </button>
             <button
               onClick={() => setActiveTab('schedule')}
@@ -162,9 +174,10 @@ const Studio = () => {
           transition={{ duration: 0.2 }}
         >
           {activeTab === 'create' && (
-            <StudioCreator initialContentType={initialMode} onGenerationStarted={() => setActiveTab('library')} />
+            <StudioCreator initialContentType={initialMode} onGenerationStarted={() => setActiveTab('my-projects')} />
           )}
-          {activeTab === 'library' && <ProjectLibrary />}
+          {activeTab === 'my-projects' && <ProjectLibrary view="my-projects" />}
+          {activeTab === 'library' && <ProjectLibrary view="library" />}
           {activeTab === 'schedule' && (
             <div className="space-y-6">
               <div>

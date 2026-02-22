@@ -82,9 +82,13 @@ interface ProjectType {
 
 type LibraryView = 'my-projects' | 'library';
 
-export const ProjectLibrary = () => {
+interface ProjectLibraryProps {
+  view?: LibraryView;
+}
+
+export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) => {
   const navigate = useNavigate();
-  const [activeView, setActiveView] = useState<LibraryView>('my-projects');
+  const activeView = view;
   const [folders, setFolders] = useState<FolderType[]>([]);
   const [projects, setProjects] = useState<ProjectType[]>([]);
   const [libraryProjects, setLibraryProjects] = useState<ProjectType[]>([]);
@@ -737,31 +741,6 @@ export const ProjectLibrary = () => {
         </DialogContent>
       </Dialog>
 
-      {/* View tabs: My Projects / Library */}
-      <div className="flex items-center gap-4 mb-4">
-        <button
-          onClick={() => setActiveView('my-projects')}
-          className={cn(
-            'text-lg font-bold transition-colors pb-1 border-b-2',
-            activeView === 'my-projects'
-              ? 'text-foreground border-primary'
-              : 'text-muted-foreground border-transparent hover:text-foreground'
-          )}
-        >
-          My Projects
-        </button>
-        <button
-          onClick={() => setActiveView('library')}
-          className={cn(
-            'text-lg font-bold transition-colors pb-1 border-b-2',
-            activeView === 'library'
-              ? 'text-foreground border-primary'
-              : 'text-muted-foreground border-transparent hover:text-foreground'
-          )}
-        >
-          Library
-        </button>
-      </div>
 
       {activeView === 'my-projects' && (
         <>
