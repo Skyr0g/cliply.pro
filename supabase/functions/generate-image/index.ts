@@ -341,6 +341,12 @@ serve(async (req) => {
 
     // Build full prompt with AI-based style enrichment
     let fullPrompt = prompt;
+
+    // When editing a source image, prepend an explicit instruction to transform the photo
+    if (sourceImageUrl) {
+      fullPrompt = `Transform and edit this photo by applying the following style and effects. Keep the person's face and identity clearly recognizable. Style to apply: ${fullPrompt}`;
+      console.log('[Editing] Prepended transform instruction for source image');
+    }
     
     if (styleModifier && styleModifier.trim().length > 0) {
       try {
