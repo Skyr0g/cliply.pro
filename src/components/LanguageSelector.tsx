@@ -20,7 +20,7 @@ export const LanguageSelector = ({ variant = 'navbar' }: { variant?: 'navbar' | 
         {variant === 'navbar' ? (
           <button className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground hover:bg-muted/50">
             <Globe className="h-4 w-4" />
-            <span className="hidden sm:inline">{currentLang.flag}</span>
+            <span className="hidden sm:inline">{currentLang.label}</span>
           </button>
         ) : (
           <Button variant="outline" className="w-full justify-between gap-2">
