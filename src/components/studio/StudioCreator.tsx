@@ -130,10 +130,58 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
 
   const handleImageExampleSelect = (example: CategoryImageExample) => {
     if (example.prompt) {
-      setPrompt(example.prompt);
+      // When a source image is uploaded, extract only the style/technique from the example
+      // instead of replacing the entire prompt (which may describe a different subject)
+      if (sourceImage) {
+        // Extract style keywords from the example prompt (everything after the subject description)
+        const styleKeywords = extractStyleFromPrompt(example.prompt);
+        setPrompt(styleKeywords);
+        toast.success(`Style from "${example.title}" applied — describe your image subject above`);
+      } else {
+        setPrompt(example.prompt);
+        toast.success(`Example "${example.title}" loaded`);
+      }
     }
     setSelectedExampleId(example.id);
-    toast.success(`Example "${example.title}" loaded`);
+  };
+
+  // Extract style/technique descriptors from an example prompt, removing the specific subject
+  const extractStyleFromPrompt = (examplePrompt: string): string => {
+    // Common style-related keywords to keep
+    const stylePatterns = [
+      /dramatic\s+\w*/gi, /cinematic\s+\w*/gi, /professional\s+\w*/gi,
+      /studio\s+\w*/gi, /soft\s+\w*/gi, /natural\s+\w*/gi,
+      /neon\s+\w*/gi, /golden\s+\w*/gi, /warm\s+\w*/gi,
+      /minimal\w*/gi, /vintage\s*\w*/gi, /retro\s*\w*/gi,
+      /shallow\s+depth\s+of\s+field/gi, /bokeh/gi, /8K/gi, /4K/gi,
+      /hyper\s*\w*/gi, /ultra\s+\w*/gi, /high\s+\w*/gi,
+      /aesthetic/gi, /composition/gi, /lighting/gi, /shadows/gi,
+      /reflective\s+surface/gi, /clean\s+background/gi,
+      /\d+mm\s+lens/gi, /long\s+exposure/gi,
+    ];
+
+    // Split prompt by commas and filter for style-related phrases
+    const parts = examplePrompt.split(',').map(p => p.trim());
+    const styleParts = parts.filter(part => {
+      const lower = part.toLowerCase();
+      return stylePatterns.some(pattern => {
+        pattern.lastIndex = 0;
+        return pattern.test(part);
+      }) || 
+      lower.includes('lighting') || lower.includes('style') || 
+      lower.includes('quality') || lower.includes('aesthetic') ||
+      lower.includes('tone') || lower.includes('color') ||
+      lower.includes('resolution') || lower.includes('detailed') ||
+      lower.includes('photography') || lower.includes('artistic');
+    });
+
+    if (styleParts.length > 0) {
+      return styleParts.join(', ');
+    }
+
+    // Fallback: take the last ~60% of the prompt (usually style descriptors)
+    const halfIndex = Math.floor(parts.length * 0.4);
+    return parts.slice(halfIndex).join(', ');
   };
 
   // Clean up polling on unmount
