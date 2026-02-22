@@ -80,10 +80,14 @@ interface ProjectType {
   metadata: ProjectMetadata | null;
 }
 
+type LibraryView = 'my-projects' | 'library';
+
 export const ProjectLibrary = () => {
   const navigate = useNavigate();
+  const [activeView, setActiveView] = useState<LibraryView>('my-projects');
   const [folders, setFolders] = useState<FolderType[]>([]);
   const [projects, setProjects] = useState<ProjectType[]>([]);
+  const [libraryProjects, setLibraryProjects] = useState<ProjectType[]>([]);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [previewProject, setPreviewProject] = useState<ProjectType | null>(null);
@@ -131,15 +135,19 @@ export const ProjectLibrary = () => {
   ];
 
   useEffect(() => {
-    loadFolders();
-    loadProjects();
+    if (activeView === 'my-projects') {
+      loadFolders();
+      loadProjects();
+    } else {
+      loadLibraryProjects();
+    }
     
     return () => {
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
       }
     };
-  }, []);
+  }, [activeView]);
 
   useEffect(() => {
     loadProjects(selectedFolderId);
@@ -286,6 +294,40 @@ export const ProjectLibrary = () => {
       setProjects(mappedProjects);
     } catch (error) {
       console.error('Error loading projects:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadLibraryProjects = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('is_public', true)
+        .eq('moderation_status', 'approved')
+        .eq('status', 'completed')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (error) throw error;
+      
+      const mappedProjects: ProjectType[] = (data || []).map(p => ({
+        id: p.id,
+        name: p.name,
+        prompt: p.prompt,
+        content_type: p.content_type,
+        status: p.status,
+        result_url: p.result_url,
+        thumbnail_url: p.thumbnail_url,
+        created_at: p.created_at,
+        metadata: p.metadata as ProjectMetadata | null,
+      }));
+      
+      setLibraryProjects(mappedProjects);
+    } catch (error) {
+      console.error('Error loading library projects:', error);
     } finally {
       setLoading(false);
     }
@@ -695,77 +737,156 @@ export const ProjectLibrary = () => {
         </DialogContent>
       </Dialog>
 
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        <DroppableFolder id="folder-all" isActive={!selectedFolderId} onClick={() => setSelectedFolderId(null)} label="All" isDragging={!!draggingProject} />
-        {folders.map(folder => (
-          <div key={folder.id} className="relative group">
-            <DroppableFolder
-              id={`folder-${folder.id}`}
-              isActive={selectedFolderId === folder.id}
-              onClick={() => setSelectedFolderId(folder.id)}
-              label={folder.name}
-              isDragging={!!draggingProject}
-            />
-            <button
-              onClick={() => deleteFolder(folder.id)}
-              className="absolute -top-2 -right-2 p-1 bg-destructive rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <Trash2 className="w-3 h-3 text-destructive-foreground" />
-            </button>
-          </div>
-        ))}
-        {/* New Folder button */}
+      {/* View tabs: My Projects / Library */}
+      <div className="flex items-center gap-4 mb-4">
         <button
-          onClick={() => setNewFolderDialogOpen(true)}
-          className="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+          onClick={() => setActiveView('my-projects')}
+          className={cn(
+            'text-lg font-bold transition-colors pb-1 border-b-2',
+            activeView === 'my-projects'
+              ? 'text-foreground border-primary'
+              : 'text-muted-foreground border-transparent hover:text-foreground'
+          )}
         >
-          <FolderPlus className="w-4 h-4" />
-          New Folder
+          My Projects
+        </button>
+        <button
+          onClick={() => setActiveView('library')}
+          className={cn(
+            'text-lg font-bold transition-colors pb-1 border-b-2',
+            activeView === 'library'
+              ? 'text-foreground border-primary'
+              : 'text-muted-foreground border-transparent hover:text-foreground'
+          )}
+        >
+          Library
         </button>
       </div>
 
-      {/* Projects grid */}
-      {loading ? (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
-          {[1, 2, 3, 4, 5, 6].map(i => (
-            <div key={i} className="aspect-square bg-muted animate-pulse rounded-xl" />
-          ))}
-        </div>
-      ) : projects.length === 0 ? (
-        <div className="text-center py-16">
-          <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4 mx-auto">
-            <ImageIcon className="w-8 h-8 text-muted-foreground" />
+      {activeView === 'my-projects' && (
+        <>
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            <DroppableFolder id="folder-all" isActive={!selectedFolderId} onClick={() => setSelectedFolderId(null)} label="All" isDragging={!!draggingProject} />
+            {folders.map(folder => (
+              <div key={folder.id} className="relative group">
+                <DroppableFolder
+                  id={`folder-${folder.id}`}
+                  isActive={selectedFolderId === folder.id}
+                  onClick={() => setSelectedFolderId(folder.id)}
+                  label={folder.name}
+                  isDragging={!!draggingProject}
+                />
+                <button
+                  onClick={() => deleteFolder(folder.id)}
+                  className="absolute -top-2 -right-2 p-1 bg-destructive rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <Trash2 className="w-3 h-3 text-destructive-foreground" />
+                </button>
+              </div>
+            ))}
+            <button
+              onClick={() => setNewFolderDialogOpen(true)}
+              className="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary"
+            >
+              <FolderPlus className="w-4 h-4" />
+              New Folder
+            </button>
           </div>
-          <h3 className="text-lg font-medium mb-2">No projects</h3>
-          <p className="text-muted-foreground">
-            {selectedFolderId
-              ? 'This folder is empty'
-              : 'Start creating to see your projects here'}
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
-          {projects.map((project, index) => (
-            <DraggableProjectCard
-              key={project.id}
-              project={project}
-              index={index}
-              processingProgress={processingProgress}
-              onPreview={() => project.status === 'completed' && setPreviewProject(project)}
-              onCancel={() => {
-                cancelProcessingProject(project.id, 'Cancelled by user');
-                toast.info('Generation cancelled');
-              }}
-              onDownload={() => downloadProject(project)}
-              onEdit={() => openEditor(project.id)}
-              onMoveToFolder={() => setMoveToFolderProject(project)}
-              onShare={(fmt) => handleShare(project, fmt)}
-              onDelete={() => deleteProject(project.id)}
-              onSchedule={() => setScheduleProject(project)}
-              shareFormats={SHARE_FORMATS}
-            />
-          ))}
-        </div>
+
+          {/* My Projects grid */}
+          {loading ? (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <div key={i} className="aspect-square bg-muted animate-pulse rounded-xl" />
+              ))}
+            </div>
+          ) : projects.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4 mx-auto">
+                <ImageIcon className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h3 className="text-lg font-medium mb-2">No projects</h3>
+              <p className="text-muted-foreground">
+                {selectedFolderId
+                  ? 'This folder is empty'
+                  : 'Start creating to see your projects here'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
+              {projects.map((project, index) => (
+                <DraggableProjectCard
+                  key={project.id}
+                  project={project}
+                  index={index}
+                  processingProgress={processingProgress}
+                  onPreview={() => project.status === 'completed' && setPreviewProject(project)}
+                  onCancel={() => {
+                    cancelProcessingProject(project.id, 'Cancelled by user');
+                    toast.info('Generation cancelled');
+                  }}
+                  onDownload={() => downloadProject(project)}
+                  onEdit={() => openEditor(project.id)}
+                  onMoveToFolder={() => setMoveToFolderProject(project)}
+                  onShare={(fmt) => handleShare(project, fmt)}
+                  onDelete={() => deleteProject(project.id)}
+                  onSchedule={() => setScheduleProject(project)}
+                  shareFormats={SHARE_FORMATS}
+                />
+              ))}
+            </div>
+      )}
+        </>
+      )}
+
+      {activeView === 'library' && (
+        <>
+          {loading ? (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <div key={i} className="aspect-square bg-muted animate-pulse rounded-xl" />
+              ))}
+            </div>
+          ) : libraryProjects.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4 mx-auto">
+                <ImageIcon className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h3 className="text-lg font-medium mb-2">Library is empty</h3>
+              <p className="text-muted-foreground">
+                Public projects from the community will appear here
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
+              {libraryProjects.map((project, index) => (
+                <motion.div
+                  key={project.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.03 }}
+                  className="group relative aspect-square rounded-xl overflow-hidden border border-border bg-card cursor-pointer"
+                  onClick={() => setPreviewProject(project)}
+                >
+                  {project.result_url ? (
+                    project.content_type === 'video' ? (
+                      <video src={project.result_url} className="w-full h-full object-cover pointer-events-none" muted loop />
+                    ) : (
+                      <img src={project.result_url} alt={project.name} className="w-full h-full object-cover pointer-events-none" />
+                    )
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-muted">
+                      <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2">
+                    <p className="text-xs font-medium truncate">{project.name}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       <DragOverlay>
