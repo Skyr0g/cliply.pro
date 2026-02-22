@@ -534,29 +534,37 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
           
           <div className="relative flex-1 min-h-[300px] max-h-[60vh] rounded-lg overflow-hidden bg-muted">
             {previewProject?.result_url && (
-              previewProject.content_type === 'video' ? (
-                previewProject.metadata?.audioUrl ? (
-                  <VideoWithNarration
-                    videoSrc={previewProject.result_url}
-                    audioSrc={previewProject.metadata.audioUrl}
-                    className="w-full h-full"
+              (() => {
+                const url = previewProject.result_url || '';
+                const isActualVideo = /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(url);
+                const hasAudio = !!previewProject.metadata?.audioUrl;
+
+                if (previewProject.content_type === 'video' && isActualVideo) {
+                  return hasAudio ? (
+                    <VideoWithNarration
+                      videoSrc={url}
+                      audioSrc={previewProject.metadata!.audioUrl!}
+                      className="w-full h-full"
+                    />
+                  ) : (
+                    <VideoPlayer
+                      src={url}
+                      className="w-full h-full"
+                      autoPlay
+                      loop
+                      controls
+                    />
+                  );
+                }
+
+                return (
+                  <img
+                    src={url}
+                    alt={previewProject.name}
+                    className="w-full h-full object-contain"
                   />
-                ) : (
-                  <VideoPlayer
-                    src={previewProject.result_url}
-                    className="w-full h-full"
-                    autoPlay
-                    loop
-                    controls
-                  />
-                )
-              ) : (
-                <img
-                  src={previewProject.result_url}
-                  alt={previewProject.name}
-                  className="w-full h-full object-contain"
-                />
-              )
+                );
+              })()
             )}
           </div>
 
