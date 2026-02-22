@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Sparkles, LogOut, Video, Clock, Plus, Image as ImageIcon, Play, History, CreditCard, Share2, X, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +26,9 @@ interface Project {
   thumbnail_url: string | null;
   created_at: string;
 }
+
 const Dashboard = () => {
+  const { t } = useTranslation();
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const [recentProjects, setRecentProjects] = useState<Project[]>([]);
@@ -73,7 +76,6 @@ const Dashboard = () => {
     try {
       const response = await fetch(project.result_url);
       const blob = await response.blob();
-      // Use Web Share API on mobile if available
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: blob.type })] })) {
         const file = new File([blob], filename, { type: blob.type });
         await navigator.share({ files: [file], title: project.name });
@@ -125,17 +127,17 @@ const Dashboard = () => {
                   className="bg-gradient-to-r from-primary to-accent text-primary-foreground shadow-lg shadow-primary/35 hover:shadow-primary/60 transition-all hover:brightness-110"
                 >
                   <Plus className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Buy Credits</span>
+                  <span className="hidden sm:inline">{t('dashboard.buyCredits')}</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-3xl">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
                     <CreditCard className="w-5 h-5" />
-                    Purchase Credits
+                    {t('dashboard.purchaseCredits')}
                   </DialogTitle>
                   <DialogDescription>
-                    Choose a credit package to continue creating amazing content
+                    {t('dashboard.purchaseCreditsDesc')}
                   </DialogDescription>
                 </DialogHeader>
                 <CreditPackages onPurchaseComplete={() => setPurchaseDialogOpen(false)} />
@@ -144,7 +146,7 @@ const Dashboard = () => {
             <Link to="/usage" className="hidden sm:block">
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
                 <History className="w-4 h-4 mr-2" />
-                Usage
+                {t('dashboard.usage')}
               </Button>
             </Link>
             <span className="text-sm text-muted-foreground hidden lg:block">
@@ -172,10 +174,10 @@ const Dashboard = () => {
           {/* Welcome section */}
           <div className="mb-12">
             <h1 className="text-3xl md:text-4xl font-display font-bold mb-2">
-              Welcome to your studio
+              {t('dashboard.welcomeTitle')}
             </h1>
             <p className="text-muted-foreground text-lg">
-              Create stunning AI-powered videos in minutes
+              {t('dashboard.welcomeSubtitle')}
             </p>
           </div>
 
@@ -189,10 +191,8 @@ const Dashboard = () => {
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                   <Video className="w-6 h-6 text-primary-foreground" />
                 </div>
-                <h3 className="text-xl font-heading font-semibold mb-2">Generate Video</h3>
-                <p className="text-muted-foreground">
-                  Create AI videos with our advanced engine
-                </p>
+                <h3 className="text-xl font-heading font-semibold mb-2">{t('dashboard.generateVideo')}</h3>
+                <p className="text-muted-foreground">{t('dashboard.generateVideoDesc')}</p>
               </motion.div>
             </Link>
 
@@ -204,10 +204,8 @@ const Dashboard = () => {
                 <div className="w-12 h-12 rounded-xl bg-secondary/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                   <ImageIcon className="w-6 h-6 text-secondary" />
                 </div>
-                <h3 className="text-xl font-heading font-semibold mb-2">Generate Image</h3>
-                <p className="text-muted-foreground">
-                  Create AI images from prompts or photos
-                </p>
+                <h3 className="text-xl font-heading font-semibold mb-2">{t('dashboard.generateImage')}</h3>
+                <p className="text-muted-foreground">{t('dashboard.generateImageDesc')}</p>
               </motion.div>
             </Link>
 
@@ -219,10 +217,8 @@ const Dashboard = () => {
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-accent to-primary flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                   <Share2 className="w-6 h-6 text-primary-foreground" />
                 </div>
-                <h3 className="text-xl font-heading font-semibold mb-2">Social Media</h3>
-                <p className="text-muted-foreground">
-                  Schedule posts, track followers & analytics
-                </p>
+                <h3 className="text-xl font-heading font-semibold mb-2">{t('dashboard.socialMedia')}</h3>
+                <p className="text-muted-foreground">{t('dashboard.socialMediaDesc')}</p>
               </motion.div>
             </Link>
           </div>
@@ -232,11 +228,11 @@ const Dashboard = () => {
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
                 <Clock className="w-5 h-5 text-muted-foreground" />
-                <h2 className="text-xl font-display font-semibold">Recent Projects</h2>
+                <h2 className="text-xl font-display font-semibold">{t('dashboard.recentProjects')}</h2>
               </div>
               {recentProjects.length > 0 && (
                 <Link to="/studio" className="text-sm text-primary hover:underline">
-                  View all
+                  {t('dashboard.viewAll')}
                 </Link>
               )}
             </div>
@@ -262,11 +258,11 @@ const Dashboard = () => {
                 <div className="flex gap-2 pt-2">
                   <Button variant="outline" onClick={() => previewProject && handleDownloadProject(previewProject)} className="flex-1">
                     <Download className="w-4 h-4 mr-2" />
-                    Download / Share
+                    {t('dashboard.downloadShare')}
                   </Button>
                   <Button onClick={() => { setPreviewProject(null); navigate('/studio'); }} className="flex-1 bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground">
                     <Sparkles className="w-4 h-4 mr-2" />
-                    Open Studio
+                    {t('dashboard.openStudio')}
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -306,14 +302,12 @@ const Dashboard = () => {
                       </div>
                     )}
                     
-                    {/* Video indicator */}
                     {project.content_type === "video" && (
                       <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center">
                         <Play className="w-3 h-3 text-foreground fill-current" />
                       </div>
                     )}
                     
-                    {/* Hover overlay */}
                     <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
                       <p className="text-sm font-medium text-foreground truncate">{project.name}</p>
                       <p className="text-xs text-muted-foreground">
@@ -326,14 +320,12 @@ const Dashboard = () => {
             ) : (
               <div className="bg-card/30 backdrop-blur-sm rounded-2xl border border-border/50 p-12 text-center">
                 <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-medium mb-2">No projects yet</h3>
-                <p className="text-muted-foreground mb-6">
-                  Start creating to see your projects here
-                </p>
+                <h3 className="text-lg font-medium mb-2">{t('dashboard.noProjectsTitle')}</h3>
+                <p className="text-muted-foreground mb-6">{t('dashboard.noProjectsDesc')}</p>
                 <Link to="/studio">
                   <Button className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground font-semibold">
                     <Plus className="w-4 h-4 mr-2" />
-                    Go to Studio
+                    {t('dashboard.goToStudio')}
                   </Button>
                 </Link>
               </div>

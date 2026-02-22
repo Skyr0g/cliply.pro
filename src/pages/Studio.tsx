@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { Play, Wand2, FolderOpen, Share2, Calendar } from 'lucide-react';
 import { StudioCreator } from '@/components/studio/StudioCreator';
@@ -16,19 +17,19 @@ import { toast } from 'sonner';
 type Tab = 'create' | 'library' | 'schedule' | 'social';
 
 const Studio = () => {
+  const { t } = useTranslation();
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<Tab>('create');
   const initialMode = searchParams.get('mode') === 'image' ? 'image' : 'video';
 
-  // Handle URL parameters for OAuth callbacks
+  // URL parameter handling useEffect
   useEffect(() => {
     const tab = searchParams.get('tab');
     const connected = searchParams.get('connected');
     const error = searchParams.get('error');
 
-    // If we're in a popup window (OAuth callback), just close it
     if (window.opener && (connected || error)) {
       window.close();
       return;
@@ -41,14 +42,12 @@ const Studio = () => {
     }
 
     if (connected) {
-      toast.success(`Połączono konto ${connected}!`);
-      // Clear URL params
+      toast.success(`Connected ${connected}!`);
       setSearchParams({});
     }
 
     if (error) {
       toast.error(decodeURIComponent(error));
-      // Clear URL params
       setSearchParams({});
     }
   }, [searchParams, setSearchParams]);
@@ -104,7 +103,7 @@ const Studio = () => {
               )}
             >
               <Wand2 className="w-4 h-4" />
-              Create
+              {t('studio.create')}
             </button>
             <button
               onClick={() => setActiveTab('library')}
@@ -116,7 +115,7 @@ const Studio = () => {
               )}
             >
               <FolderOpen className="w-4 h-4" />
-              Library
+              {t('studio.library')}
             </button>
             <button
               onClick={() => setActiveTab('schedule')}
@@ -128,7 +127,7 @@ const Studio = () => {
               )}
             >
               <Calendar className="w-4 h-4" />
-              Schedule
+              {t('studio.schedule')}
             </button>
             <button
               onClick={() => setActiveTab('social')}
@@ -140,7 +139,7 @@ const Studio = () => {
               )}
             >
               <Share2 className="w-4 h-4" />
-              Social
+              {t('studio.social')}
             </button>
           </div>
         </div>
@@ -149,8 +148,8 @@ const Studio = () => {
       {/* Mobile welcome banner */}
       {activeTab === 'create' && (
         <div className="sm:hidden px-4 py-4 border-b border-border/30 bg-background/60">
-          <h2 className="text-lg font-heading font-bold">Welcome to your Studio</h2>
-          <p className="text-sm text-muted-foreground">Create, manage and schedule your content</p>
+          <h2 className="text-lg font-heading font-bold">{t('studio.welcomeTitle')}</h2>
+          <p className="text-sm text-muted-foreground">{t('studio.welcomeSubtitle')}</p>
         </div>
       )}
 
@@ -169,10 +168,8 @@ const Studio = () => {
           {activeTab === 'schedule' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold mb-2">Schedule</h2>
-                <p className="text-muted-foreground">
-                  Manage your scheduled posts and publishing queues
-                </p>
+                <h2 className="text-2xl font-bold mb-2">{t('studio.scheduleTitle')}</h2>
+                <p className="text-muted-foreground">{t('studio.scheduleSubtitle')}</p>
               </div>
               <div className="grid gap-6 lg:grid-cols-2">
                 <ScheduledPosts />
