@@ -268,9 +268,13 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
   const loadProjects = async (folderId?: string | null) => {
     setLoading(true);
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
       let query = supabase
         .from('projects')
         .select('*')
+        .eq('user_id', user.id)
         .in('status', ['completed', 'processing'])
         .order('created_at', { ascending: false });
 
