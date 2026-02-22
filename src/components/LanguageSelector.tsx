@@ -26,7 +26,7 @@ export const LanguageSelector = ({ variant = 'navbar' }: { variant?: 'navbar' | 
           <Button variant="outline" className="w-full justify-between gap-2">
             <span className="flex items-center gap-2">
               <Globe className="h-4 w-4" />
-              {currentLang.flag} {currentLang.label}
+              {currentLang.flagCode} {currentLang.label}
             </span>
           </Button>
         )}
@@ -42,7 +42,7 @@ export const LanguageSelector = ({ variant = 'navbar' }: { variant?: 'navbar' | 
                 i18n.language === lang.code && 'bg-primary/10 text-primary font-medium'
               )}
             >
-              <span>{lang.code === 'en' ? <span className="inline-flex items-center justify-center w-[1.4em] h-[1.1em] rounded-sm bg-blue-600 text-[0.6em] font-bold text-white leading-none select-none">EN</span> : lang.flag}</span>
+              <span className="inline-flex items-center justify-center w-[1.4em] h-[1.1em] rounded-sm bg-muted-foreground/20 text-[0.6em] font-bold text-foreground leading-none select-none">{lang.flagCode}</span>
               <span>{lang.fullLabel}</span>
             </button>
           ))}
