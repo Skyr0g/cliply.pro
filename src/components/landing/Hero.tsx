@@ -9,6 +9,7 @@ import { Play, Sparkles, ArrowRight, Zap, CheckCircle2, Film, List, Users, Trend
 import { VideoWalkthrough } from "./VideoWalkthrough";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { useTranslation } from "react-i18next";
 import heroBg from "@/assets/hero-bg.jpg";
 import realPhoto1 from "@/assets/avatars/real-photo-1.jpg";
 import realPhoto2 from "@/assets/avatars/real-photo-2.jpg";
@@ -58,13 +59,13 @@ interface UserAvatarData {
 
 export const Hero = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [isDemoOpen, setIsDemoOpen] = useState(false);
   const [showcaseItems, setShowcaseItems] = useState<ShowcaseItem[]>([]);
   const [recentUsers, setRecentUsers] = useState<UserAvatarData[]>([]);
   const [userCount, setUserCount] = useState(0);
 
   useEffect(() => {
-    // Fetch showcase projects
     const fetchShowcase = async () => {
       const { data } = await supabase
         .from('projects')
@@ -87,16 +88,11 @@ export const Hero = () => {
       const needed = Math.max(0, 12 - publicItems.length);
       const shuffledPlaceholders = shuffleArray(placeholderImages)
         .slice(0, needed)
-        .map((img, i) => ({
-          id: `placeholder-${i}`,
-          img,
-          isPublic: false,
-        }));
+        .map((img, i) => ({ id: `placeholder-${i}`, img, isPublic: false }));
 
       setShowcaseItems(shuffleArray([...publicItems, ...shuffledPlaceholders]).slice(0, 12));
     };
 
-    // Fetch recent user avatars
     const fetchUsers = async () => {
       const { data, count } = await supabase
         .from('profiles')
@@ -110,102 +106,79 @@ export const Hero = () => {
 
     fetchShowcase();
     fetchUsers();
-
-    // Refresh avatars every 30 seconds
     const interval = setInterval(fetchUsers, 30_000);
     return () => clearInterval(interval);
   }, []);
 
   const demoSteps = [
-  { title: "Create AI Videos", description: "Generate stunning videos with our advanced AI engine" },
-  { title: "Add Voice Narration", description: "Choose from 50+ realistic voices powered by ElevenLabs" },
-  { title: "Generate Captions", description: "Automatic captions with multiple styles: Minimal, Bold, Highlight, Karaoke" },
-  { title: "Schedule & Publish", description: "Post directly to TikTok, Instagram, Facebook, and YouTube" },
-  { title: "Track Analytics", description: "Monitor engagement, follower growth, and post performance" }];
-
+    { title: t('hero.demoSteps.createVideos'), description: t('hero.demoSteps.createVideosDesc') },
+    { title: t('hero.demoSteps.addVoice'), description: t('hero.demoSteps.addVoiceDesc') },
+    { title: t('hero.demoSteps.generateCaptions'), description: t('hero.demoSteps.generateCaptionsDesc') },
+    { title: t('hero.demoSteps.schedulePublish'), description: t('hero.demoSteps.schedulePublishDesc') },
+    { title: t('hero.demoSteps.trackAnalytics'), description: t('hero.demoSteps.trackAnalyticsDesc') },
+  ];
 
   return (
     <section className="relative min-h-screen overflow-hidden pt-32 pb-20">
       {/* Background */}
       <div className="absolute inset-0">
-        <img
-          src={heroBg}
-          alt="AI Video Creation Background"
-          className="h-full w-full object-cover opacity-30" />
-
+        <img src={heroBg} alt="AI Video Creation Background" className="h-full w-full object-cover opacity-30" />
         <div className="absolute inset-0 bg-gradient-to-b from-background via-background/90 to-background" />
         <div className="absolute inset-0 bg-gradient-hero" />
       </div>
 
-      {/* Grid Pattern */}
       <div className="absolute inset-0 bg-grid opacity-30" />
 
-      {/* Floating Glow Orbs */}
       <div className="absolute top-1/4 left-1/4 h-96 w-96 rounded-full bg-primary/20 blur-[120px] animate-pulse-glow" />
       <div className="absolute bottom-1/4 right-1/4 h-80 w-80 rounded-full bg-accent/20 blur-[100px] animate-pulse-glow" style={{ animationDelay: "2s" }} />
       <div className="absolute top-1/2 right-1/3 h-64 w-64 rounded-full bg-secondary/15 blur-[80px] animate-pulse-glow" style={{ animationDelay: "4s" }} />
 
       <div className="container relative z-10 mx-auto px-4">
         <div className="mx-auto max-w-5xl text-center">
-          {/* Badge */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 backdrop-blur-sm">
-
+            className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 backdrop-blur-sm"
+          >
             <Zap className="h-4 w-4 text-primary" />
-            <span className="text-sm font-medium text-primary">AI-Powered Video Creation</span>
+            <span className="text-sm font-medium text-primary">{t('hero.badge')}</span>
           </motion.div>
 
-          {/* Headline */}
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="font-heading text-5xl font-extrabold leading-tight tracking-tight text-foreground sm:text-6xl lg:text-7xl drop-shadow-lg">
-
-            Create Viral Videos
+            className="font-heading text-5xl font-extrabold leading-tight tracking-tight text-foreground sm:text-6xl lg:text-7xl drop-shadow-lg"
+          >
+            {t('hero.title')}
             <br />
-            <span className="text-gradient">Powered by AI</span>
+            <span className="text-gradient">{t('hero.titleHighlight')}</span>
           </motion.h1>
 
-          {/* Subheadline */}
           <motion.p
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">
-
-            Generate professional scripts, stunning AI images, and optimize content 
-            for TikTok, Instagram Reels, YouTube Shorts, and more — all in one platform.
+            className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl"
+          >
+            {t('hero.subtitle')}
           </motion.p>
 
-          {/* CTAs */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-
-            <Button
-              variant="hero"
-              size="xl"
-              className="group w-full sm:w-auto"
-              onClick={() => navigate('/studio')}>
-
+            className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row"
+          >
+            <Button variant="hero" size="xl" className="group w-full sm:w-auto" onClick={() => navigate('/studio')}>
               <Sparkles className="h-5 w-5" />
-              Start Creating Free
+              {t('hero.cta')}
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Button>
-            <Button
-              variant="hero-outline"
-              size="xl"
-              className="w-full sm:w-auto"
-              onClick={() => setIsDemoOpen(true)}>
-
+            <Button variant="hero-outline" size="xl" className="w-full sm:w-auto" onClick={() => setIsDemoOpen(true)}>
               <Play className="h-5 w-5" />
-              Watch Demo
+              {t('hero.watchDemo')}
             </Button>
           </motion.div>
 
@@ -214,18 +187,12 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="mt-10 flex flex-col items-center gap-4">
-
-          <div className="flex -space-x-3">
+            className="mt-10 flex flex-col items-center gap-4"
+          >
+            <div className="flex -space-x-3">
               {recentUsers.length > 0 ? (
                 recentUsers.map((u, i) => (
-                  <UserAvatar
-                    key={i}
-                    avatarUrl={u.avatar_url}
-                    displayName={u.display_name}
-                    size="md"
-                    className="border-2 border-background"
-                  />
+                  <UserAvatar key={i} avatarUrl={u.avatar_url} displayName={u.display_name} size="md" className="border-2 border-background" />
                 ))
               ) : (
                 <>
@@ -233,15 +200,16 @@ export const Hero = () => {
                   <img src={realPhoto2} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
                   <img src={googleAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
                   <img src={bearAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground text-sm font-bold">
-                    M
-                  </div>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground text-sm font-bold">M</div>
                 </>
               )}
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4 text-primary" />
-              <span><span className="font-semibold text-foreground">{userCount > 0 ? `${(userCount + 800).toLocaleString()}+` : '800+'}</span> creators already using cliply.pro</span>
+              <span>
+                <span className="font-semibold text-foreground">{userCount > 0 ? `${(userCount + 800).toLocaleString()}+` : '800+'}</span>{' '}
+                {t('hero.socialProof')}
+              </span>
             </div>
           </motion.div>
 
@@ -250,46 +218,29 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.5 }}
-            className="mt-14">
-
+            className="mt-14"
+          >
             <div className="flex items-center justify-center gap-2 mb-6">
               <Badge className="gap-1" variant="outline">
-                <TrendingUp className="h-3 w-3" /> Trending Now
+                <TrendingUp className="h-3 w-3" /> {t('hero.trending')}
               </Badge>
             </div>
             <h3 className="font-heading text-xl font-semibold text-center mb-1">
-              Community <span className="text-gradient">Showcase</span>
+              {t('hero.showcaseTitle')} <span className="text-gradient">{t('hero.showcaseTitleHighlight')}</span>
             </h3>
-            <p className="text-center text-sm text-muted-foreground mb-6">
-              Discover what creators are building with cliply.pro
-            </p>
+            <p className="text-center text-sm text-muted-foreground mb-6">{t('hero.showcaseSubtitle')}</p>
 
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 max-w-4xl mx-auto">
               {showcaseItems.map((item, i) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.6 + i * 0.04 }}
-                  className="group cursor-pointer">
-
+                <motion.div key={item.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.6 + i * 0.04 }} className="group cursor-pointer">
                   <Link to={item.isPublic ? "/gallery" : "/studio"}>
                     <div className="relative aspect-[3/4] rounded-xl overflow-hidden border border-border/50 hover:border-primary/60 transition-all hover:shadow-lg hover:shadow-primary/10 hover:scale-105">
-                      <img
-                        src={item.img}
-                        alt={item.name || "Community creation"}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                        draggable={false}
-                        onContextMenu={(e) => e.preventDefault()}
-                      />
-
+                      <img src={item.img} alt={item.name || "Community creation"} className="w-full h-full object-cover" loading="lazy" draggable={false} onContextMenu={(e) => e.preventDefault()} />
                       {item.isPublic && (
                         <div className="absolute inset-0 pointer-events-none select-none flex items-center justify-center opacity-15">
                           <span className="text-foreground font-heading text-[10px] font-bold rotate-[-30deg]">cliply.pro</span>
                         </div>
                       )}
-
                       <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                       <div className="absolute bottom-0 left-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         {item.isPublic && item.likeCount !== undefined ? (
@@ -309,36 +260,29 @@ export const Hero = () => {
 
             <div className="text-center mt-6">
               <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground" asChild>
-                <Link to="/gallery">
-                  Explore Gallery <ArrowRight className="h-4 w-4" />
-                </Link>
+                <Link to="/gallery">{t('hero.exploreGallery')} <ArrowRight className="h-4 w-4" /></Link>
               </Button>
             </div>
           </motion.div>
         </div>
 
-        {/* Platform Icons - compact */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.8 }}
-          className="mx-auto mt-10 max-w-3xl">
-
+          className="mx-auto mt-10 max-w-3xl"
+        >
           <div className="flex flex-wrap items-center justify-center gap-6 opacity-50">
-            {["TikTok", "Instagram", "YouTube", "Facebook", "X"].map((platform) =>
-            <div
-              key={platform}
-              className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-
+            {["TikTok", "Instagram", "YouTube", "Facebook", "X"].map((platform) => (
+              <div key={platform} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                 <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                 {platform}
               </div>
-            )}
+            ))}
           </div>
         </motion.div>
       </div>
 
-      {/* Bottom Gradient Fade */}
       <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
 
       {/* Demo Modal */}
@@ -347,76 +291,39 @@ export const Hero = () => {
           <DialogHeader>
             <DialogTitle className="text-2xl font-heading flex items-center gap-2">
               <Play className="h-6 w-6 text-primary" />
-              How cliply.pro Works
+              {t('hero.howItWorks')}
             </DialogTitle>
           </DialogHeader>
-          
           <Tabs defaultValue="video" className="mt-4">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="video" className="gap-2">
-                <Film className="h-4 w-4" />
-                Interactive Demo
-              </TabsTrigger>
-              <TabsTrigger value="steps" className="gap-2">
-                <List className="h-4 w-4" />
-                Quick Overview
-              </TabsTrigger>
+              <TabsTrigger value="video" className="gap-2"><Film className="h-4 w-4" />{t('hero.interactiveDemo')}</TabsTrigger>
+              <TabsTrigger value="steps" className="gap-2"><List className="h-4 w-4" />{t('hero.quickOverview')}</TabsTrigger>
             </TabsList>
-            
-            <TabsContent value="video" className="mt-4">
-              <VideoWalkthrough />
-            </TabsContent>
-            
+            <TabsContent value="video" className="mt-4"><VideoWalkthrough /></TabsContent>
             <TabsContent value="steps" className="mt-4">
               <div className="space-y-3">
-                {demoSteps.map((step, index) =>
-                <motion.div
-                  key={step.title}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  className="flex items-start gap-4 p-4 rounded-xl bg-muted/50 border border-border/50">
-
-                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-sm shrink-0">
-                      {index + 1}
-                    </div>
+                {demoSteps.map((step, index) => (
+                  <motion.div key={step.title} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.1 }} className="flex items-start gap-4 p-4 rounded-xl bg-muted/50 border border-border/50">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-sm shrink-0">{index + 1}</div>
                     <div>
-                      <h3 className="font-semibold mb-1 flex items-center gap-2">
-                        {step.title}
-                        <CheckCircle2 className="h-4 w-4 text-primary" />
-                      </h3>
+                      <h3 className="font-semibold mb-1 flex items-center gap-2">{step.title}<CheckCircle2 className="h-4 w-4 text-primary" /></h3>
                       <p className="text-sm text-muted-foreground">{step.description}</p>
                     </div>
                   </motion.div>
-                )}
+                ))}
               </div>
             </TabsContent>
           </Tabs>
-          
           <div className="flex gap-3 mt-6">
-            <Button
-              className="flex-1"
-              onClick={() => {
-                setIsDemoOpen(false);
-                navigate('/studio');
-              }}>
-
-              <Sparkles className="h-4 w-4 mr-2" />
-              Start Interactive Tutorial
+            <Button className="flex-1" onClick={() => { setIsDemoOpen(false); navigate('/studio'); }}>
+              <Sparkles className="h-4 w-4 mr-2" />{t('hero.startTutorial')}
             </Button>
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => {
-                setIsDemoOpen(false);
-                navigate('/auth');
-              }}>
-
-              Sign Up Free
+            <Button variant="outline" className="flex-1" onClick={() => { setIsDemoOpen(false); navigate('/auth'); }}>
+              {t('hero.signUpFree')}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
-    </section>);
-
+    </section>
+  );
 };

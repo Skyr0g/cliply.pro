@@ -4,16 +4,19 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Play, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-
-const navLinks = [
-  { label: "Features", href: "#features" },
-  { label: "Explore", href: "/gallery", isRoute: true },
-  { label: "Docs", href: "/docs", isRoute: true },
-];
+import { useTranslation } from "react-i18next";
+import { LanguageSelector } from "@/components/LanguageSelector";
 
 export const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user } = useAuth();
+  const { t } = useTranslation();
+
+  const navLinks = [
+    { label: t('nav.features'), href: "#features" },
+    { label: t('nav.explore'), href: "/gallery", isRoute: true },
+    { label: t('nav.docs'), href: "/docs", isRoute: true },
+  ];
 
   return (
     <motion.header
@@ -59,23 +62,24 @@ export const Navbar = () => {
           </div>
 
           {/* Desktop CTA */}
-          <div className="hidden items-center gap-4 md:flex">
+          <div className="hidden items-center gap-3 md:flex">
+            <LanguageSelector />
             {user ? (
               <Button variant="glow" size="sm" className="gap-2" asChild>
                 <Link to="/studio">
                   <Sparkles className="h-4 w-4" />
-                  Studio
+                  {t('nav.studio')}
                 </Link>
               </Button>
             ) : (
               <>
                 <Button variant="ghost" size="sm" asChild>
-                  <Link to="/auth">Sign In</Link>
+                  <Link to="/auth">{t('nav.signIn')}</Link>
                 </Button>
                 <Button variant="glow" size="sm" className="gap-2" asChild>
                   <Link to="/auth?mode=signup">
                     <Sparkles className="h-4 w-4" />
-                    Get Started
+                    {t('nav.getStarted')}
                   </Link>
                 </Button>
               </>
@@ -123,23 +127,26 @@ export const Navbar = () => {
                     </a>
                   )
                 ))}
-                <div className="mt-4 flex flex-col gap-3">
+                <div className="pt-2">
+                  <LanguageSelector variant="settings" />
+                </div>
+                <div className="mt-2 flex flex-col gap-3">
                   {user ? (
                     <Button variant="glow" className="w-full gap-2" asChild>
                       <Link to="/studio">
                         <Sparkles className="h-4 w-4" />
-                        Studio
+                        {t('nav.studio')}
                       </Link>
                     </Button>
                   ) : (
                     <>
                       <Button variant="outline" className="w-full" asChild>
-                        <Link to="/auth">Sign In</Link>
+                        <Link to="/auth">{t('nav.signIn')}</Link>
                       </Button>
                       <Button variant="glow" className="w-full gap-2" asChild>
                         <Link to="/auth?mode=signup">
                           <Sparkles className="h-4 w-4" />
-                          Get Started
+                          {t('nav.getStarted')}
                         </Link>
                       </Button>
                     </>

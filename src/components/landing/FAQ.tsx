@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Accordion,
   AccordionContent,
@@ -5,80 +6,42 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-const faqItems = [
-  {
-    question: "What is cliply.pro?",
-    answer:
-      "cliply.pro is an AI-powered content creation platform. Generate scripts, images, and videos with professional voice narration and auto-synced captions — all in one place.",
-  },
-  {
-    question: "How does video generation work?",
-    answer:
-      "Simply enter a description or prompt, choose a visual style, and our AI generates a video for you. You can also upload your own image to animate.",
-  },
-  {
-    question: "Which social media platforms are supported?",
-    answer:
-      "We support all major platforms: TikTok, Instagram Reels, YouTube Shorts, Facebook, Twitter/X, and Threads. We automatically adjust the format and aspect ratio to meet each platform's requirements.",
-  },
-  {
-    question: "Can I use my own images?",
-    answer:
-      "Yes! Upload your own photos to use as a base for video generation. This is perfect for animating products, portraits, or marketing graphics with AI.",
-  },
-  {
-    question: "How do captions and voice narration work?",
-    answer:
-      "We use ElevenLabs technology for realistic voice narration with many voices and languages. Captions are auto-synchronized with audio and fully customizable — choose from Minimal, Bold, Highlight, or Karaoke styles.",
-  },
-  {
-    question: "What pricing plans are available?",
-    answer:
-      "We offer flexible plans: Starter (free) for trying out the platform, Pro for serious creators, and Enterprise for teams and agencies. Check our pricing section for details.",
-  },
-];
+const faqKeys = ['whatIs', 'howVideoWorks', 'platforms', 'ownImages', 'captionsVoice', 'pricing'];
 
 export const FAQ = () => {
+  const { t } = useTranslation();
+
   return (
     <section className="relative py-24" id="faq">
       <div className="container mx-auto px-4">
-        {/* Section header */}
         <div className="mx-auto mb-16 max-w-2xl text-center">
           <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
-            FAQ
+            {t('faq.badge')}
           </span>
           <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
-            Frequently Asked Questions
+            {t('faq.title')}
           </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
-            Find answers to the most common questions about cliply.pro
-          </p>
+          <p className="mt-4 text-lg text-muted-foreground">{t('faq.subtitle')}</p>
         </div>
 
-        {/* FAQ Accordion */}
         <div className="mx-auto max-w-3xl">
           <Accordion type="single" collapsible className="w-full">
-            {faqItems.map((item, index) => (
-              <AccordionItem
-                key={index}
-                value={`item-${index}`}
-                className="border-b border-border/50 data-[state=open]:bg-card/50"
-              >
+            {faqKeys.map((key, index) => (
+              <AccordionItem key={key} value={`item-${index}`} className="border-b border-border/50 data-[state=open]:bg-card/50">
                 <AccordionTrigger className="px-4 py-5 text-left text-base font-medium text-foreground hover:no-underline hover:text-primary transition-colors">
-                  {item.question}
+                  {t(`faq.items.${key}.question`)}
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-5 text-muted-foreground">
-                  {item.answer}
+                  {t(`faq.items.${key}.answer`)}
                 </AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
         </div>
 
-        {/* Contact CTA */}
         <div className="mt-12 text-center">
           <p className="text-muted-foreground">
-            Didn't find what you were looking for?{" "}
+            {t('faq.contact')}{" "}
             <button
               onClick={() => {
                 const feedbackBtn = document.querySelector('[aria-label="Send feedback"]') as HTMLButtonElement;
@@ -86,7 +49,7 @@ export const FAQ = () => {
               }}
               className="text-primary hover:underline font-medium"
             >
-              Contact us
+              {t('faq.contactLink')}
             </button>
           </p>
         </div>
