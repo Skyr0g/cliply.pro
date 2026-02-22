@@ -1,14 +1,11 @@
 import { motion } from "framer-motion";
-import { Monitor, Smartphone, Square, RectangleHorizontal, RectangleVertical } from "lucide-react";
+import { Monitor, Square, RectangleHorizontal, RectangleVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 const platforms = [
   { name: "TikTok", aspectRatio: "9:16", icon: RectangleVertical, optimizedForKey: "tiktok", color: "from-pink-500 to-cyan-400" },
   { name: "Instagram", aspectRatio: "1:1", icon: Square, optimizedForKey: "instagram", color: "from-purple-500 via-pink-500 to-orange-400" },
-  { name: "YouTube Shorts", aspectRatio: "9:16", icon: RectangleVertical, optimizedForKey: "youtube", color: "from-red-500 to-red-600" },
   { name: "Facebook", aspectRatio: "16:9", icon: RectangleHorizontal, optimizedForKey: "facebook", color: "from-blue-500 to-blue-600" },
-  { name: "X (Twitter)", aspectRatio: "16:9", icon: RectangleHorizontal, optimizedForKey: "twitter", color: "from-gray-700 to-gray-900" },
-  { name: "Threads", aspectRatio: "4:5", icon: Smartphone, optimizedForKey: "threads", color: "from-gray-800 to-gray-900" },
 ];
 
 export const Platforms = () => {

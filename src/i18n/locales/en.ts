@@ -14,7 +14,7 @@ const en = {
     badge: 'AI-Powered Video Creation',
     title: 'Create Viral Videos',
     titleHighlight: 'Powered by AI',
-    subtitle: 'Generate professional scripts, stunning AI images, and optimize content for TikTok, Instagram Reels, YouTube Shorts, and more — all in one platform.',
+    subtitle: 'Generate professional scripts, stunning AI images, and optimize content for TikTok, Instagram, and Facebook — all in one platform.',
     cta: 'Start Creating Free',
     watchDemo: 'Watch Demo',
     socialProof: 'creators already using cliply.pro',
@@ -36,7 +36,7 @@ const en = {
       generateCaptions: 'Generate Captions',
       generateCaptionsDesc: 'Automatic captions with multiple styles: Minimal, Bold, Highlight, Karaoke',
       schedulePublish: 'Schedule & Publish',
-      schedulePublishDesc: 'Post directly to TikTok, Instagram, Facebook, and YouTube',
+      schedulePublishDesc: 'Post directly to TikTok, Instagram, and Facebook',
       trackAnalytics: 'Track Analytics',
       trackAnalyticsDesc: 'Monitor engagement, follower growth, and post performance',
     },
@@ -64,7 +64,7 @@ const en = {
       },
       multiPlatform: {
         title: 'Multi-Platform Export',
-        description: 'Automatic aspect ratio and format optimization for TikTok, Instagram Reels, YouTube Shorts, Facebook, and X.',
+        description: 'Automatic aspect ratio and format optimization for TikTok, Instagram, and Facebook.',
       },
       projectManagement: {
         title: 'Project Management',
@@ -87,10 +87,7 @@ const en = {
     optimizedFor: {
       tiktok: 'Vertical videos',
       instagram: 'Feed & Stories',
-      youtube: 'Short-form vertical',
       facebook: 'Wide format videos',
-      twitter: 'Video posts',
-      threads: 'Portrait content',
     },
   },
 
@@ -112,7 +109,7 @@ const en = {
       },
       platforms: {
         question: 'Which social media platforms are supported?',
-        answer: "We support all major platforms: TikTok, Instagram Reels, YouTube Shorts, Facebook, Twitter/X, and Threads. We automatically adjust the format and aspect ratio to meet each platform's requirements.",
+        answer: "We currently support TikTok, Instagram, and Facebook. We automatically adjust the format and aspect ratio to meet each platform's requirements.",
       },
       ownImages: {
         question: 'Can I use my own images?',
@@ -124,7 +121,7 @@ const en = {
       },
       pricing: {
         question: 'What pricing plans are available?',
-        answer: 'We offer flexible plans: Starter (free) for trying out the platform, Pro for serious creators, and Enterprise for teams and agencies. Check our pricing section for details.',
+        answer: 'We use a credit-based system. Every new account starts with free credits. You can purchase additional credit packages or subscribe to a monthly plan (Basic, Pro, or Unlimited) for recurring credits.',
       },
     },
   },
