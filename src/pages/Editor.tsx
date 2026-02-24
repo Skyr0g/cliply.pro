@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Sparkles, ArrowLeft, Save, Play, Pause, Settings, Layers, Type, Music, Undo, Redo } from 'lucide-react';
@@ -15,6 +16,7 @@ import { toast } from 'sonner';
 type EditorPanel = 'frames' | 'settings' | 'captions' | 'audio' | 'overlays';
 
 const Editor = () => {
+  const { t } = useTranslation();
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -85,10 +87,10 @@ const Editor = () => {
   if (!user) return null;
 
   const panelButtons: { id: EditorPanel; icon: React.ReactNode; label: string }[] = [
-    { id: 'frames', icon: <Layers className="w-4 h-4" />, label: 'Frames' },
-    { id: 'captions', icon: <Type className="w-4 h-4" />, label: 'Napisy' },
-    { id: 'audio', icon: <Music className="w-4 h-4" />, label: 'Audio' },
-    { id: 'settings', icon: <Settings className="w-4 h-4" />, label: 'Ustawienia' },
+    { id: 'frames', icon: <Layers className="w-4 h-4" />, label: t('editor.frames') },
+    { id: 'captions', icon: <Type className="w-4 h-4" />, label: t('editor.captions') },
+    { id: 'audio', icon: <Music className="w-4 h-4" />, label: t('editor.audio') },
+    { id: 'settings', icon: <Settings className="w-4 h-4" />, label: t('editor.settings') },
   ];
 
   return (
@@ -160,12 +162,12 @@ const Editor = () => {
               {isPlaying ? (
                 <>
                   <Pause className="w-4 h-4 mr-2" />
-                  Pauza
+                  {t('editor.pause')}
                 </>
               ) : (
                 <>
                   <Play className="w-4 h-4 mr-2" />
-                  Podgląd
+                  {t('editor.preview')}
                 </>
               )}
             </Button>
@@ -176,7 +178,7 @@ const Editor = () => {
               onClick={handleSave}
             >
               <Save className="w-4 h-4 mr-2" />
-              Save
+              {t('editor.save')}
             </Button>
           </div>
         </div>
@@ -259,7 +261,7 @@ const Editor = () => {
             />
           ) : (
             <div className="h-full flex items-center justify-center text-muted-foreground text-sm p-4 text-center">
-              Wybierz frame z listy po lewej stronie, aby edytować jego ustawienia
+              {t('editor.selectFrame')}
             </div>
           )}
         </div>
@@ -270,7 +272,7 @@ const Editor = () => {
         <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            <p className="text-sm text-muted-foreground">Ładowanie projektu...</p>
+            <p className="text-sm text-muted-foreground">{t('editor.loadingProject')}</p>
           </div>
         </div>
       )}
@@ -281,7 +283,7 @@ const Editor = () => {
           <div className="bg-card border border-border rounded-lg p-6 max-w-md text-center">
             <p className="text-destructive mb-4">{error}</p>
             <Button onClick={() => navigate('/studio')}>
-              Wróć do Studio
+              {t('editor.backToStudio')}
             </Button>
           </div>
         </div>

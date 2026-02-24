@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { Palette, Camera, Plus } from 'lucide-react';
@@ -29,6 +30,7 @@ interface StyleSelectorProps {
 }
 
 export const StyleSelector = ({ selectedStyleId, onSelect }: StyleSelectorProps) => {
+  const { t } = useTranslation();
   const [styles, setStyles] = useState<Style[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<'all' | 'artistic' | 'photographic' | 'custom'>('all');
@@ -132,10 +134,10 @@ export const StyleSelector = ({ selectedStyleId, onSelect }: StyleSelectorProps)
       {/* Category tabs */}
       <div className="flex gap-2 overflow-x-auto pb-2">
         {[
-          { key: 'all', label: 'All' },
-          { key: 'artistic', label: 'Artistic' },
-          { key: 'photographic', label: 'Photographic' },
-          { key: 'custom', label: 'Custom' },
+          { key: 'all', label: t('styleSelector.all') },
+          { key: 'artistic', label: t('styleSelector.artistic') },
+          { key: 'photographic', label: t('styleSelector.photographic') },
+          { key: 'custom', label: t('styleSelector.custom') },
         ].map(tab => (
           <button
             key={tab.key}
@@ -167,8 +169,8 @@ export const StyleSelector = ({ selectedStyleId, onSelect }: StyleSelectorProps)
           <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center mb-2">
             <span className="text-lg">✨</span>
           </div>
-          <p className="font-medium text-sm">No style</p>
-          <p className="text-xs text-muted-foreground">Use prompt only</p>
+          <p className="font-medium text-sm">{t('styleSelector.noStyle')}</p>
+          <p className="text-xs text-muted-foreground">{t('styleSelector.usePromptOnly')}</p>
         </button>
 
         {filteredStyles.map(style => (
@@ -197,40 +199,40 @@ export const StyleSelector = ({ selectedStyleId, onSelect }: StyleSelectorProps)
               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
                 <Plus className="w-5 h-5 text-primary" />
               </div>
-              <p className="font-medium text-sm">New style</p>
+              <p className="font-medium text-sm">{t('styleSelector.newStyle')}</p>
             </button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create Custom Style</DialogTitle>
+              <DialogTitle>{t('styleSelector.createCustomStyle')}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 pt-4">
               <div>
-                <label className="text-sm font-medium mb-2 block">Name</label>
+                <label className="text-sm font-medium mb-2 block">{t('styleSelector.name')}</label>
                 <Input
                   value={newStyle.name}
                   onChange={e => setNewStyle({ ...newStyle, name: e.target.value })}
-                  placeholder="e.g. Cyberpunk Neon"
+                  placeholder={t('styleSelector.namePlaceholder')}
                 />
               </div>
               <div>
-                <label className="text-sm font-medium mb-2 block">Description (optional)</label>
+                <label className="text-sm font-medium mb-2 block">{t('styleSelector.description')}</label>
                 <Input
                   value={newStyle.description}
                   onChange={e => setNewStyle({ ...newStyle, description: e.target.value })}
-                  placeholder="Short style description"
+                  placeholder={t('styleSelector.descriptionPlaceholder')}
                 />
               </div>
               <div>
-                <label className="text-sm font-medium mb-2 block">Prompt Modifier</label>
+                <label className="text-sm font-medium mb-2 block">{t('styleSelector.promptModifier')}</label>
                 <Textarea
                   value={newStyle.promptModifier}
                   onChange={e => setNewStyle({ ...newStyle, promptModifier: e.target.value })}
-                  placeholder="e.g. cyberpunk style, neon lights, dark atmosphere, futuristic city"
+                  placeholder={t('styleSelector.promptModifierPlaceholder')}
                   rows={3}
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  This text will be added to your prompt
+                  {t('styleSelector.promptModifierHint')}
                 </p>
               </div>
               <Button
@@ -238,7 +240,7 @@ export const StyleSelector = ({ selectedStyleId, onSelect }: StyleSelectorProps)
                 disabled={creating}
                 className="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90"
               >
-                {creating ? 'Creating...' : 'Create Style'}
+                {creating ? t('styleSelector.creating') : t('styleSelector.createStyle')}
               </Button>
             </div>
           </DialogContent>
@@ -249,7 +251,7 @@ export const StyleSelector = ({ selectedStyleId, onSelect }: StyleSelectorProps)
       {selectedStyle && (
         <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
           <p className="text-sm">
-            <span className="text-muted-foreground">Selected style:</span>{' '}
+            <span className="text-muted-foreground">{t('styleSelector.selectedStyle')}:</span>{' '}
             <span className="font-medium">{selectedStyle.name}</span>
           </p>
           <p className="text-xs text-muted-foreground mt-1 truncate">

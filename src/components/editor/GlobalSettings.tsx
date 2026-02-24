@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
@@ -45,11 +46,12 @@ export const GlobalSettings = ({
   onUpdateAudioSettings,
   onUpdateOverlay,
 }: GlobalSettingsProps) => {
+  const { t } = useTranslation();
   const renderCaptionSettings = () => (
     <div className="space-y-6">
       {/* Font */}
       <div className="space-y-2">
-        <Label>Czcionka</Label>
+        <Label>{t('editor.font')}</Label>
         <Select
           value={captionStyle?.font || 'Inter'}
           onValueChange={(v) => onUpdateCaptionStyle({ font: v })}
@@ -86,7 +88,7 @@ export const GlobalSettings = ({
 
       {/* Position */}
       <div className="space-y-2">
-        <Label>Pozycja</Label>
+        <Label>{t('editor.position')}</Label>
         <Select
           value={captionStyle?.position || 'bottom'}
           onValueChange={(v) => onUpdateCaptionStyle({ position: v as 'top' | 'center' | 'bottom' })}
@@ -95,9 +97,9 @@ export const GlobalSettings = ({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="top">Góra</SelectItem>
-            <SelectItem value="center">Środek</SelectItem>
-            <SelectItem value="bottom">Dół</SelectItem>
+            <SelectItem value="top">{t('editor.top')}</SelectItem>
+            <SelectItem value="center">{t('editor.center')}</SelectItem>
+            <SelectItem value="bottom">{t('editor.bottom')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -105,7 +107,7 @@ export const GlobalSettings = ({
       {/* Colors */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label className="text-xs">Kolor tekstu</Label>
+          <Label className="text-xs">{t('editor.textColor')}</Label>
           <div className="flex gap-2">
             <Input
               type="color"
@@ -121,7 +123,7 @@ export const GlobalSettings = ({
           </div>
         </div>
         <div className="space-y-2">
-          <Label className="text-xs">Tło</Label>
+          <Label className="text-xs">{t('editor.background')}</Label>
           <div className="flex gap-2">
             <Input
               type="color"
@@ -139,8 +141,8 @@ export const GlobalSettings = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="transparent">Brak</SelectItem>
-                <SelectItem value="custom">Kolor</SelectItem>
+                <SelectItem value="transparent">{t('editor.none')}</SelectItem>
+                <SelectItem value="custom">{t('editor.color')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -149,7 +151,7 @@ export const GlobalSettings = ({
 
       {/* Animation */}
       <div className="space-y-2">
-        <Label>Animacja</Label>
+        <Label>{t('editor.animation')}</Label>
         <Select
           value={captionStyle?.animation || 'pop'}
           onValueChange={(v) => onUpdateCaptionStyle({ animation: v as CaptionAnimation })}
@@ -169,10 +171,10 @@ export const GlobalSettings = ({
 
       {/* Effects */}
       <div className="space-y-3 pt-4 border-t border-border/50">
-        <Label className="text-sm text-muted-foreground">Efekty</Label>
+        <Label className="text-sm text-muted-foreground">{t('editor.effects')}</Label>
         
         <div className="flex items-center justify-between">
-          <Label className="text-sm">Cień tekstu</Label>
+          <Label className="text-sm">{t('editor.textShadow')}</Label>
           <Switch
             checked={captionStyle?.textShadow ?? true}
             onCheckedChange={(v) => onUpdateCaptionStyle({ textShadow: v })}
@@ -180,7 +182,7 @@ export const GlobalSettings = ({
         </div>
         
         <div className="flex items-center justify-between">
-          <Label className="text-sm">Obrys</Label>
+          <Label className="text-sm">{t('editor.outline')}</Label>
           <Switch
             checked={captionStyle?.outline ?? false}
             onCheckedChange={(v) => onUpdateCaptionStyle({ outline: v })}
@@ -191,7 +193,7 @@ export const GlobalSettings = ({
       {/* Safe margins */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Marginesy bezpieczne</Label>
+          <Label>{t('editor.safeMargins')}</Label>
           <span className="text-sm font-mono text-muted-foreground">
             {captionStyle?.safeMargins || 20}px
           </span>
@@ -212,7 +214,7 @@ export const GlobalSettings = ({
       {/* Music Volume */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Głośność muzyki</Label>
+          <Label>{t('editor.musicVolume')}</Label>
           <span className="text-sm font-mono text-muted-foreground">
             {audioSettings?.musicVolume || 30}%
           </span>
@@ -229,7 +231,7 @@ export const GlobalSettings = ({
       {/* Voice Volume */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label>Głośność narracji</Label>
+          <Label>{t('editor.voiceVolume')}</Label>
           <span className="text-sm font-mono text-muted-foreground">
             {audioSettings?.voiceVolume || 100}%
           </span>
@@ -246,9 +248,9 @@ export const GlobalSettings = ({
       {/* Auto Ducking */}
       <div className="flex items-center justify-between pt-4 border-t border-border/50">
         <div>
-          <Label>Auto Ducking</Label>
+          <Label>{t('editor.autoDucking')}</Label>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Automatycznie ścisza muzykę podczas narracji
+            {t('editor.autoDuckingDesc')}
           </p>
         </div>
         <Switch
@@ -260,7 +262,7 @@ export const GlobalSettings = ({
       {/* Intro offset */}
       <div className="space-y-3 pt-4 border-t border-border/50">
         <div className="flex items-center justify-between">
-          <Label>Offset intro</Label>
+          <Label>{t('editor.introOffset')}</Label>
           <span className="text-sm font-mono text-muted-foreground">
             {audioSettings?.introOffset || 0}s
           </span>
@@ -273,7 +275,7 @@ export const GlobalSettings = ({
           onValueChange={(v) => onUpdateAudioSettings({ introOffset: v[0] })}
         />
         <p className="text-xs text-muted-foreground">
-          Muzyka startuje wcześniej (ujemne) lub później (dodatnie)
+          {t('editor.introOffsetDesc')}
         </p>
       </div>
 
@@ -344,9 +346,9 @@ export const GlobalSettings = ({
       {/* Header */}
       <div className="p-4 border-b border-border/50">
         <h2 className="font-semibold text-foreground flex items-center gap-2">
-          {activeTab === 'captions' && <><Type className="w-4 h-4" /> Napisy</>}
-          {activeTab === 'audio' && <><Music className="w-4 h-4" /> Audio</>}
-          {activeTab === 'settings' && <><Settings className="w-4 h-4" /> Ustawienia</>}
+          {activeTab === 'captions' && <><Type className="w-4 h-4" /> {t('editor.captions')}</>}
+          {activeTab === 'audio' && <><Music className="w-4 h-4" /> {t('editor.audio')}</>}
+          {activeTab === 'settings' && <><Settings className="w-4 h-4" /> {t('editor.settings')}</>}
         </h2>
       </div>
 
@@ -359,7 +361,7 @@ export const GlobalSettings = ({
             <TabsList className="w-full">
               <TabsTrigger value="overlays" className="flex-1 text-xs">
                 <Layers className="w-3 h-3 mr-1" />
-                Overlaye
+                {t('editor.overlays')}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="overlays" className="mt-4">
