@@ -237,13 +237,24 @@ export function SchedulePostDialog({
 
         <div className="space-y-4 py-4">
           {/* Preview */}
-          {thumbnailUrl && (
+          {(thumbnailUrl || mediaUrl) && (
             <div className="aspect-video rounded-lg overflow-hidden bg-muted">
-              <img 
-                src={thumbnailUrl} 
-                alt={projectName}
-                className="w-full h-full object-cover"
-              />
+              {mediaUrl && (mediaUrl.includes('.mp4') || mediaUrl.includes('.mov') || mediaUrl.includes('.webm')) ? (
+                <video
+                  src={mediaUrl}
+                  className="w-full h-full object-cover"
+                  muted
+                  playsInline
+                  preload="metadata"
+                  controls
+                />
+              ) : (
+                <img 
+                  src={thumbnailUrl || mediaUrl} 
+                  alt={projectName}
+                  className="w-full h-full object-cover"
+                />
+              )}
             </div>
           )}
 
