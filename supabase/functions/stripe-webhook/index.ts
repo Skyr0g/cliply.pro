@@ -9,9 +9,9 @@ const corsHeaders = {
 
 // Subscription product to credits mapping
 const SUBSCRIPTION_CREDITS: Record<string, number> = {
-  "prod_ThymDHX5z2CRRE": 100,  // Basic
-  "prod_Thym7OyapP4aB5": 300,  // Pro
-  "prod_ThynwR2QdWQRJe": 800,  // Unlimited
+  "prod_U2URH2B0Fvg89x": 100,  // Basic
+  "prod_U2URhVyv1KKiP1": 300,  // Pro
+  "prod_U2URiJFT4g53ZL": 800,  // Unlimited
 };
 
 const logStep = (step: string, details?: Record<string, unknown>) => {
