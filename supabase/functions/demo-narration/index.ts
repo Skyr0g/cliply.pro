@@ -7,12 +7,12 @@ const corsHeaders = {
 
 // Pre-defined narration texts (only these are allowed - no arbitrary TTS)
 const ALLOWED_NARRATIONS: Record<string, string> = {
-  "step-1": "Start by describing the video you want to create. Simply type a prompt, choose a style, and let the AI handle the rest. It is as easy as writing a sentence.",
-  "step-2": "Our advanced AI engine generates stunning visuals in seconds. Choose from multiple video providers and styles to get exactly the look you want.",
-  "step-3": "Add professional voice narration with over fifty realistic AI voices. Pick the perfect tone, language, and style for your content.",
-  "step-4": "Automatically generate captions with multiple styles. Captions boost engagement and make your content accessible to everyone.",
-  "step-5": "Schedule and publish your videos across all major social platforms. Connect your accounts and let Cliply handle the posting for you.",
-  "step-6": "Track your video performance with detailed analytics. Monitor views, engagement, and follower growth all in one dashboard.",
+  "step-1": "Type a prompt, pick a style, and let AI create your video. It is that simple.",
+  "step-2": "Our AI generates stunning visuals in seconds. Multiple providers and styles to choose from.",
+  "step-3": "Choose from over fifty AI voices. Find the perfect tone and language for your content.",
+  "step-4": "Add captions automatically. Multiple styles to boost engagement and accessibility.",
+  "step-5": "Schedule posts across TikTok, Instagram, and Facebook. Cliply handles the rest.",
+  "step-6": "Track views, engagement, and follower growth with built-in analytics. All in one place.",
 };
 
 // Simple in-memory rate limiter per IP
