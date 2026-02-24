@@ -12,12 +12,12 @@ export interface ImageExample {
 
 const imageThumbnails = [
   'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop',
+  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop',
   'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&h=300&fit=crop',
   'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=300&h=300&fit=crop',
   'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=300&h=300&fit=crop',
   'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=300&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1518770660439-4636190af475?w=300&h=300&fit=crop',
+  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=300&h=300&fit=crop',
   'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=300&h=300&fit=crop',
   'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=300&h=300&fit=crop',
   'https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=300&h=300&fit=crop',
