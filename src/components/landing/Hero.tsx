@@ -16,6 +16,16 @@ import creator2 from "@/assets/avatars/creator-2.jpg";
 import creator3 from "@/assets/avatars/creator-3.jpg";
 import creator4 from "@/assets/avatars/creator-4.jpg";
 import creator5 from "@/assets/avatars/creator-5.jpg";
+import creator6 from "@/assets/avatars/creator-6.jpg";
+import creator7 from "@/assets/avatars/creator-7.jpg";
+import creator8 from "@/assets/avatars/creator-8.jpg";
+import creator9 from "@/assets/avatars/creator-9.jpg";
+import creator10 from "@/assets/avatars/creator-10.jpg";
+
+const allCreatorAvatars = [
+  creator1, creator2, creator3, creator4, creator5,
+  creator6, creator7, creator8, creator9, creator10,
+];
 import tplViralHook from "@/assets/templates/viral-hook.jpg";
 import tplBusinessExplainer from "@/assets/templates/business-explainer.jpg";
 import tplMotivationalQuote from "@/assets/templates/motivational-quote.jpg";
@@ -197,11 +207,9 @@ export const Hero = () => {
                 ))
               ) : (
                 <>
-                  <img src={creator1} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <img src={creator2} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <img src={creator3} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <img src={creator4} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <img src={creator5} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  {shuffleArray(allCreatorAvatars).slice(0, 5).map((src, i) => (
+                    <img key={i} src={src} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  ))}
                 </>
               )}
             </div>
