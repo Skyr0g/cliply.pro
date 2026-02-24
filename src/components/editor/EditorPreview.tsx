@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { VideoProject, ProjectVersion, VideoFrame } from '@/types/videoEditor';
@@ -31,6 +32,7 @@ export const EditorPreview = ({
   onTogglePlayback,
   onSeekToFrame,
 }: EditorPreviewProps) => {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -173,7 +175,7 @@ export const EditorPreview = ({
   if (!project) {
     return (
       <div className="flex-1 flex items-center justify-center bg-muted/30 text-muted-foreground">
-        Wybierz projekt do edycji
+        {t('editor.selectProject')}
       </div>
     );
   }

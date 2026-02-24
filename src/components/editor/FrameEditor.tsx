@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
@@ -34,6 +35,7 @@ interface FrameEditorProps {
 }
 
 export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('timing');
 
   const handleDurationChange = (value: number[]) => {
@@ -153,7 +155,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                 <div className="flex items-center gap-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
                   <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
                   <p className="text-xs text-amber-600 dark:text-amber-400">
-                    Ryzyko czytelności - za dużo słów na sekundę
+                    {t('editor.readabilityWarning')}
                   </p>
                 </div>
               )}
@@ -161,7 +163,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
 
             {/* Transition */}
             <div className="space-y-3">
-              <Label>Przejście</Label>
+              <Label>{t('editor.transition')}</Label>
               <Select 
                 value={frame.transition} 
                 onValueChange={(v) => handleTransitionChange(v as FrameTransition)}
@@ -171,7 +173,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cut">Cięcie</SelectItem>
+                  <SelectItem value="cut">{t('editor.cut')}</SelectItem>
                   <SelectItem value="fade">Fade</SelectItem>
                   <SelectItem value="dissolve">Dissolve</SelectItem>
                 </SelectContent>
@@ -181,7 +183,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
             {frame.transition !== 'cut' && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label>Czas przejścia</Label>
+                  <Label>{t('editor.transitionDuration')}</Label>
                   <span className="text-sm font-mono text-muted-foreground">
                     {frame.transitionDuration.toFixed(1)}s
                   </span>
@@ -232,7 +234,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm">Zachowaj sekwencję</Label>
+                  <Label className="text-sm">{t('editor.keepSequential')}</Label>
                   <Switch
                     checked={frame.trim?.keepSequential ?? true}
                     onCheckedChange={(v) => handleTrimChange('keepSequential', v)}
@@ -247,7 +249,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
           <TabsContent value="crop" className="mt-0 space-y-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <Label>Auto-centrowanie</Label>
+                <Label>{t('editor.autoCenter')}</Label>
                 <Switch
                   checked={frame.crop.autoSubject}
                   onCheckedChange={(v) => handleCropChange('autoSubject', v)}
@@ -255,7 +257,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Automatycznie centruj kadr na głównym obiekcie
+                {t('editor.autoCenterDesc')}
               </p>
             </div>
 
@@ -297,7 +299,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label>Szerokość</Label>
+                    <Label>{t('editor.width')}</Label>
                     <span className="text-sm font-mono text-muted-foreground">
                       {frame.crop.width}%
                     </span>
@@ -314,7 +316,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label>Wysokość</Label>
+                    <Label>{t('editor.height')}</Label>
                     <span className="text-sm font-mono text-muted-foreground">
                       {frame.crop.height}%
                     </span>
@@ -333,7 +335,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
 
             {/* Preset buttons */}
             <div className="space-y-2 pt-4 border-t border-border/50">
-              <Label className="text-xs text-muted-foreground">Szybkie ustawienia</Label>
+              <Label className="text-xs text-muted-foreground">{t('editor.quickSettings')}</Label>
               <div className="grid grid-cols-3 gap-2">
                 <Button
                   variant="outline"
@@ -347,7 +349,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                   }}
                   disabled={frame.isLocked}
                 >
-                  Pełny
+                  {t('editor.full')}
                 </Button>
                 <Button
                   variant="outline"
@@ -361,7 +363,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                   }}
                   disabled={frame.isLocked}
                 >
-                  Środek
+                  {t('editor.center')}
                 </Button>
                 <Button
                   variant="outline"
@@ -375,7 +377,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                   }}
                   disabled={frame.isLocked}
                 >
-                  Zbliżenie
+                  {t('editor.closeUp')}
                 </Button>
               </div>
             </div>
@@ -384,7 +386,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
           {/* Motion Tab */}
           <TabsContent value="motion" className="mt-0 space-y-6">
             <div className="space-y-3">
-              <Label>Typ ruchu</Label>
+              <Label>{t('editor.motionType')}</Label>
               <div className="grid grid-cols-2 gap-2">
                 {motionOptions.map((option) => (
                   <Button
@@ -408,7 +410,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
             {frame.motion.type !== 'static' && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label>Intensywność</Label>
+                  <Label>{t('editor.intensity')}</Label>
                   <span className="text-sm font-mono text-muted-foreground">
                     {frame.motion.intensity}%
                   </span>
@@ -422,8 +424,8 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                   disabled={frame.isLocked}
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Subtelny</span>
-                  <span>Intensywny</span>
+                  <span>{t('editor.subtle')}</span>
+                  <span>{t('editor.intense')}</span>
                 </div>
               </div>
             )}
@@ -432,27 +434,27 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
           {/* Caption Tab */}
           <TabsContent value="caption" className="mt-0 space-y-6">
             <div className="space-y-3">
-              <Label>Tekst napisu</Label>
+              <Label>{t('editor.captionText')}</Label>
               <Textarea
                 value={frame.text}
                 onChange={(e) => handleTextChange(e.target.value)}
-                placeholder="Wprowadź tekst napisu..."
+                placeholder={t('editor.enterCaptionText')}
                 rows={4}
                 disabled={frame.isLocked}
                 className="resize-none"
               />
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>{frame.text.split(' ').filter(w => w).length} słów</span>
-                <span>{frame.text.length} znaków</span>
+                <span>{frame.text.split(' ').filter(w => w).length} {t('editor.words')}</span>
+                <span>{frame.text.length} {t('editor.characters')}</span>
               </div>
             </div>
 
             {/* Caption override options */}
             <div className="space-y-3 pt-4 border-t border-border/50">
-              <Label className="text-sm">Nadpisanie stylu (tylko ten frame)</Label>
+              <Label className="text-sm">{t('editor.styleOverride')}</Label>
               
               <div className="space-y-2">
-                <Label className="text-xs">Pozycja</Label>
+                <Label className="text-xs">{t('editor.position')}</Label>
                 <Select 
                   value={frame.captionOverride?.position || 'default'}
                   onValueChange={(v) => {
@@ -469,19 +471,19 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                   disabled={frame.isLocked}
                 >
                   <SelectTrigger className="h-8">
-                    <SelectValue placeholder="Domyślna" />
+                    <SelectValue placeholder={t('editor.defaultPosition')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="default">Domyślna</SelectItem>
-                    <SelectItem value="top">Góra</SelectItem>
-                    <SelectItem value="center">Środek</SelectItem>
-                    <SelectItem value="bottom">Dół</SelectItem>
+                    <SelectItem value="default">{t('editor.defaultPosition')}</SelectItem>
+                    <SelectItem value="top">{t('editor.top')}</SelectItem>
+                    <SelectItem value="center">{t('editor.center')}</SelectItem>
+                    <SelectItem value="bottom">{t('editor.bottom')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs">Podświetl słowa (oddziel przecinkami)</Label>
+                <Label className="text-xs">{t('editor.highlightWords')}</Label>
                 <Input
                   value={frame.captionOverride?.highlightWords?.join(', ') || ''}
                   onChange={(e) => {
@@ -490,7 +492,7 @@ export const FrameEditor = ({ frame, onUpdateFrame }: FrameEditorProps) => {
                       captionOverride: { ...frame.captionOverride, highlightWords: words.length > 0 ? words : undefined } 
                     });
                   }}
-                  placeholder="np. niesamowite, wow"
+                  placeholder={t('editor.highlightPlaceholder')}
                   disabled={frame.isLocked}
                   className="h-8 text-sm"
                 />

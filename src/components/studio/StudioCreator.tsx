@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,7 @@ interface StudioCreatorProps {
 }
 
 export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video' }: StudioCreatorProps) => {
+  const { t } = useTranslation();
   const [contentType, setContentType] = useState<ContentType>(initialContentType);
   const [videoCategory, setVideoCategory] = useState<VideoCategory | null>('prompt-to-video');
   const [imageCategory, setImageCategory] = useState<ImageCategory | null>(null);
@@ -997,16 +999,18 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
           </div>
           )}
 
-          {/* Style selector */}
-          <div>
-            <label className="text-sm font-medium mb-2 block">
-              Choose a style
-            </label>
-            <StyleSelector
-              selectedStyleId={selectedStyle?.id || null}
-              onSelect={setSelectedStyle}
-            />
-          </div>
+          {/* Style selector - moved below narration for script-to-video */}
+          {!(contentType === 'video' && videoCategory === 'script-to-video') && (
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                {t('styleSelector.chooseStyle')}
+              </label>
+              <StyleSelector
+                selectedStyleId={selectedStyle?.id || null}
+                onSelect={setSelectedStyle}
+              />
+            </div>
+          )}
 
 
           {/* Video Duration Selector - for video only */}
@@ -1028,7 +1032,19 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
             />
           )}
 
-          {/* Generate button */}
+          {/* Style selector at bottom for script-to-video */}
+          {contentType === 'video' && videoCategory === 'script-to-video' && (
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                {t('styleSelector.chooseStyle')}
+              </label>
+              <StyleSelector
+                selectedStyleId={selectedStyle?.id || null}
+                onSelect={setSelectedStyle}
+              />
+            </div>
+          )}
+
           <Button
             onClick={handleGenerate}
             disabled={generating || !prompt.trim()}
