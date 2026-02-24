@@ -11,10 +11,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useTranslation } from "react-i18next";
 import heroBg from "@/assets/hero-bg.jpg";
-import realPhoto1 from "@/assets/avatars/real-photo-1.jpg";
-import realPhoto2 from "@/assets/avatars/real-photo-2.jpg";
-import googleAvatar from "@/assets/avatars/google-avatar.jpg";
-import bearAvatar from "@/assets/avatars/bear-avatar.jpg";
+import creator1 from "@/assets/avatars/creator-1.jpg";
+import creator2 from "@/assets/avatars/creator-2.jpg";
+import creator3 from "@/assets/avatars/creator-3.jpg";
+import creator4 from "@/assets/avatars/creator-4.jpg";
+import creator5 from "@/assets/avatars/creator-5.jpg";
 import tplViralHook from "@/assets/templates/viral-hook.jpg";
 import tplBusinessExplainer from "@/assets/templates/business-explainer.jpg";
 import tplMotivationalQuote from "@/assets/templates/motivational-quote.jpg";
@@ -196,11 +197,11 @@ export const Hero = () => {
                 ))
               ) : (
                 <>
-                  <img src={realPhoto1} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <img src={realPhoto2} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <img src={googleAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <img src={bearAvatar} alt="Avatar" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground text-sm font-bold">M</div>
+                  <img src={creator1} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  <img src={creator2} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  <img src={creator3} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  <img src={creator4} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                  <img src={creator5} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
                 </>
               )}
             </div>
