@@ -13,6 +13,7 @@ import { VideoPlayer } from './VideoPlayer';
 import { VideoWithNarration } from './VideoWithNarration';
 import { NarrationSettings, NarrationConfig } from './NarrationSettings';
 import { ScriptGeneratorCompact } from './ScriptGeneratorCompact';
+import { ScriptPreviewPlayer } from './ScriptPreviewPlayer';
 import { CaptionConfig } from './CaptionSettings';
 import { VideoProviderSelector, VideoProvider } from './VideoProviderSelector';
 import { VideoCategorySelector, VideoCategory, CategoryExample } from './VideoCategorySelector';
@@ -899,9 +900,16 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
               className="resize-none"
             />
             {videoCategory === 'script-to-video' && prompt.trim() && (
-              <p className="text-xs text-muted-foreground mt-2">
-                {prompt.trim().split(/\s+/).length} words • ~{estimatedScriptDuration}s narration
-              </p>
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-xs text-muted-foreground">
+                  {prompt.trim().split(/\s+/).length} words • ~{estimatedScriptDuration}s narration
+                </p>
+                <ScriptPreviewPlayer
+                  script={prompt}
+                  voiceId={narrationConfig.voiceId}
+                  disabled={generating}
+                />
+              </div>
             )}
           </div>
 
