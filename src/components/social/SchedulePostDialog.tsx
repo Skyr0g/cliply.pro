@@ -237,26 +237,30 @@ export function SchedulePostDialog({
 
         <div className="space-y-4 py-4">
           {/* Preview */}
-          {(thumbnailUrl || mediaUrl) && (
-            <div className="aspect-video rounded-lg overflow-hidden bg-muted">
-              {mediaUrl && (mediaUrl.includes('.mp4') || mediaUrl.includes('.mov') || mediaUrl.includes('.webm')) ? (
-                <video
-                  src={mediaUrl}
-                  className="w-full h-full object-cover"
-                  muted
-                  playsInline
-                  preload="metadata"
-                  controls
-                />
-              ) : (
-                <img 
-                  src={thumbnailUrl || mediaUrl} 
-                  alt={projectName}
-                  className="w-full h-full object-cover"
-                />
-              )}
-            </div>
-          )}
+          {(thumbnailUrl || mediaUrl) && (() => {
+            const previewSrc = mediaUrl || thumbnailUrl || '';
+            const isVideo = /\.(mp4|mov|webm|avi)/i.test(previewSrc) || /\.(mp4|mov|webm|avi)/i.test(thumbnailUrl || '');
+            return (
+              <div className="aspect-video rounded-lg overflow-hidden bg-muted">
+                {isVideo ? (
+                  <video
+                    src={previewSrc}
+                    className="w-full h-full object-cover"
+                    muted
+                    playsInline
+                    preload="metadata"
+                    controls
+                  />
+                ) : (
+                  <img 
+                    src={thumbnailUrl || mediaUrl} 
+                    alt={projectName}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
+            );
+          })()}
 
           {/* Account selection */}
           <div className="space-y-2">
