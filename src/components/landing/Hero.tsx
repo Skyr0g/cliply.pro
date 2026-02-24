@@ -201,17 +201,16 @@ export const Hero = () => {
             className="mt-10 flex flex-col items-center gap-4"
           >
             <div className="flex -space-x-3">
-              {recentUsers.length > 0 ? (
-                recentUsers.map((u, i) => (
-                  <UserAvatar key={i} avatarUrl={u.avatar_url} displayName={u.display_name} size="md" className="border-2 border-background" />
-                ))
-              ) : (
-                <>
-                  {shuffleArray(allCreatorAvatars).slice(0, 5).map((src, i) => (
-                    <img key={i} src={src} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
-                  ))}
-                </>
-              )}
+              {(() => {
+                const realAvatars = recentUsers.map((u, i) => (
+                  <UserAvatar key={`user-${i}`} avatarUrl={u.avatar_url} displayName={u.display_name} size="md" className="border-2 border-background" />
+                ));
+                const needed = Math.max(0, 5 - realAvatars.length);
+                const fillers = shuffleArray(allCreatorAvatars).slice(0, needed).map((src, i) => (
+                  <img key={`filler-${i}`} src={src} alt="Creator" className="h-11 w-11 rounded-full border-2 border-background object-cover" />
+                ));
+                return [...realAvatars, ...fillers];
+              })()}
             </div>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4 text-primary" />
