@@ -31,12 +31,24 @@ import creator17 from "@/assets/avatars/creator-17.jpg";
 import creator18 from "@/assets/avatars/creator-18.jpg";
 import creator19 from "@/assets/avatars/creator-19.jpg";
 import creator20 from "@/assets/avatars/creator-20.jpg";
+import creator21 from "@/assets/avatars/creator-21.jpg";
+import creator22 from "@/assets/avatars/creator-22.jpg";
+import creator23 from "@/assets/avatars/creator-23.jpg";
+import creator24 from "@/assets/avatars/creator-24.jpg";
+import creator25 from "@/assets/avatars/creator-25.jpg";
+import creator26 from "@/assets/avatars/creator-26.jpg";
+import creator27 from "@/assets/avatars/creator-27.jpg";
+import creator28 from "@/assets/avatars/creator-28.jpg";
+import creator29 from "@/assets/avatars/creator-29.jpg";
+import creator30 from "@/assets/avatars/creator-30.jpg";
 
 const allCreatorAvatars = [
   creator1, creator2, creator3, creator4, creator5,
   creator6, creator7, creator8, creator9, creator10,
   creator11, creator12, creator13, creator14, creator15,
   creator16, creator17, creator18, creator19, creator20,
+  creator21, creator22, creator23, creator24, creator25,
+  creator26, creator27, creator28, creator29, creator30,
 ];
 import tplViralHook from "@/assets/templates/viral-hook.jpg";
 import tplBusinessExplainer from "@/assets/templates/business-explainer.jpg";
