@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Sparkles, ArrowLeft, Coins, TrendingDown, Calendar, Filter, CreditCard, Plus, Settings, Play } from "lucide-react";
+import { ArrowLeft, Coins, TrendingDown, Calendar, Filter, CreditCard, Plus, Settings, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -33,12 +33,26 @@ interface UsageLog {
   credits_used: number;
   created_at: string;
   project_id: string | null;
+  type: 'debit';
 }
+
+interface CreditTransaction {
+  id: string;
+  amount: number;
+  transaction_type: string;
+  description: string | null;
+  subscription_tier: string | null;
+  subscription_end: string | null;
+  created_at: string;
+  type: 'credit';
+}
+
+type UnifiedTransaction = UsageLog | CreditTransaction;
 
 interface UsageStats {
   totalCreditsUsed: number;
+  totalCreditsAdded: number;
   totalTransactions: number;
-  averagePerTransaction: number;
 }
 
 interface SubscriptionStatus {
@@ -62,6 +76,12 @@ const PROVIDER_COLORS: Record<string, string> = {
   image: "bg-orange-500/20 text-orange-400 border-orange-500/30",
 };
 
+const TRANSACTION_TYPE_LABELS: Record<string, string> = {
+  one_time_purchase: "Credit Purchase",
+  subscription_initial: "Subscription",
+  subscription_renewal: "Subscription Renewal",
+};
+
 const TIER_LABELS: Record<string, string> = {
   basic: "Basic",
   pro: "Pro",
@@ -73,7 +93,7 @@ const UsageHistory = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [usageLogs, setUsageLogs] = useState<UsageLog[]>([]);
+  const [transactions, setTransactions] = useState<UnifiedTransaction[]>([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [filter, setFilter] = useState<string>("all");
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
@@ -82,8 +102,8 @@ const UsageHistory = () => {
   const [portalLoading, setPortalLoading] = useState(false);
   const [stats, setStats] = useState<UsageStats>({
     totalCreditsUsed: 0,
+    totalCreditsAdded: 0,
     totalTransactions: 0,
-    averagePerTransaction: 0,
   });
 
   useEffect(() => {
@@ -125,21 +145,51 @@ const UsageHistory = () => {
   }, [user, loading, navigate]);
 
   useEffect(() => {
-    const loadUsageLogs = async () => {
+    const loadTransactions = async () => {
       if (!user) return;
-      let query = supabase.from("usage_logs").select("*").order("created_at", { ascending: false });
-      if (filter !== "all") query = query.eq("provider", filter);
-      const { data, error } = await query;
-      if (!error && data) {
-        setUsageLogs(data);
-        const totalCreditsUsed = data.reduce((sum, log) => sum + log.credits_used, 0);
-        const totalTransactions = data.length;
-        const averagePerTransaction = totalTransactions > 0 ? Math.round(totalCreditsUsed / totalTransactions) : 0;
-        setStats({ totalCreditsUsed, totalTransactions, averagePerTransaction });
+      
+      // Load usage logs (spending)
+      let usageQuery = supabase.from("usage_logs").select("*").order("created_at", { ascending: false });
+      if (filter === "purchases") {
+        // Skip usage logs when filtering for purchases
+      } else if (filter !== "all") {
+        usageQuery = usageQuery.eq("provider", filter);
       }
+      
+      // Load credit transactions (purchases/subscriptions)
+      const creditQuery = supabase.from("credit_transactions").select("*").order("created_at", { ascending: false });
+      
+      const [usageResult, creditResult] = await Promise.all([
+        filter === "purchases" ? Promise.resolve({ data: [], error: null }) : usageQuery,
+        (filter === "all" || filter === "purchases") ? creditQuery : Promise.resolve({ data: [], error: null }),
+      ]);
+      
+      const unified: UnifiedTransaction[] = [];
+      
+      if (!usageResult.error && usageResult.data) {
+        for (const log of usageResult.data) {
+          unified.push({ ...log, type: 'debit' as const });
+        }
+      }
+      
+      if (!creditResult.error && creditResult.data) {
+        for (const tx of creditResult.data) {
+          unified.push({ ...tx, type: 'credit' as const });
+        }
+      }
+      
+      // Sort by date descending
+      unified.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      
+      setTransactions(unified);
+      
+      const totalCreditsUsed = unified.filter(t => t.type === 'debit').reduce((sum, t) => sum + (t as UsageLog).credits_used, 0);
+      const totalCreditsAdded = unified.filter(t => t.type === 'credit').reduce((sum, t) => sum + (t as CreditTransaction).amount, 0);
+      setStats({ totalCreditsUsed, totalCreditsAdded, totalTransactions: unified.length });
+      
       setLogsLoading(false);
     };
-    if (user) loadUsageLogs();
+    if (user) loadTransactions();
   }, [user, filter]);
 
   const handleManageSubscription = async () => {
@@ -287,21 +337,21 @@ const UsageHistory = () => {
             </div>
             <div className="bg-card/50 backdrop-blur-sm rounded-xl p-6 border border-border/50">
               <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                  <Plus className="w-5 h-5 text-green-500" />
+                </div>
+                <span className="text-sm text-muted-foreground">{t('usage.totalCreditsAdded', 'Credits Added')}</span>
+              </div>
+              <p className="text-3xl font-bold text-green-500">+{stats.totalCreditsAdded}</p>
+            </div>
+            <div className="bg-card/50 backdrop-blur-sm rounded-xl p-6 border border-border/50">
+              <div className="flex items-center gap-3 mb-2">
                 <div className="w-10 h-10 rounded-lg bg-secondary/20 flex items-center justify-center">
                   <Calendar className="w-5 h-5 text-secondary" />
                 </div>
                 <span className="text-sm text-muted-foreground">{t('usage.totalTransactions')}</span>
               </div>
               <p className="text-3xl font-bold">{stats.totalTransactions}</p>
-            </div>
-            <div className="bg-card/50 backdrop-blur-sm rounded-xl p-6 border border-border/50">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-                  <Coins className="w-5 h-5 text-accent" />
-                </div>
-                <span className="text-sm text-muted-foreground">{t('usage.avgPerTransaction')}</span>
-              </div>
-              <p className="text-3xl font-bold">{stats.averagePerTransaction}</p>
             </div>
           </div>
 
@@ -317,9 +367,10 @@ const UsageHistory = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{t('usage.allTypes')}</SelectItem>
-                    <SelectItem value="runway">{t('usage.videoGeneration')}</SelectItem>
-                    <SelectItem value="luma">{t('usage.videoGeneration')}</SelectItem>
-                    <SelectItem value="kling">{t('usage.videoGeneration')}</SelectItem>
+                    <SelectItem value="purchases">Purchases & Subscriptions</SelectItem>
+                    <SelectItem value="runway">Video (Runway)</SelectItem>
+                    <SelectItem value="luma">Video (Luma)</SelectItem>
+                    <SelectItem value="kling">Video (Kling)</SelectItem>
                     <SelectItem value="image">{t('usage.imageGeneration')}</SelectItem>
                   </SelectContent>
                 </Select>
@@ -330,30 +381,53 @@ const UsageHistory = () => {
               <div className="p-8 flex items-center justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
               </div>
-            ) : usageLogs.length > 0 ? (
+            ) : transactions.length > 0 ? (
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('usage.dateTime')}</TableHead>
-                    <TableHead>{t('usage.provider')}</TableHead>
                     <TableHead>{t('usage.type')}</TableHead>
-                    <TableHead className="text-right">{t('usage.creditsUsed')}</TableHead>
+                    <TableHead>Details</TableHead>
+                    <TableHead className="text-right">Credits</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {usageLogs.map((log) => (
-                    <TableRow key={log.id}>
+                  {transactions.map((tx) => (
+                    <TableRow key={tx.id}>
                       <TableCell className="font-medium">
-                        {format(new Date(log.created_at), "MMM d, yyyy 'at' h:mm a")}
+                        {format(new Date(tx.created_at), "MMM d, yyyy 'at' h:mm a")}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={PROVIDER_COLORS[log.provider] || ""}>
-                          {PROVIDER_LABELS[log.provider] || log.provider}
-                        </Badge>
+                        {tx.type === 'debit' ? (
+                          <Badge variant="outline" className={PROVIDER_COLORS[(tx as UsageLog).provider] || ""}>
+                            {PROVIDER_LABELS[(tx as UsageLog).provider] || (tx as UsageLog).provider}
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-green-500/20 text-green-400 border border-green-500/30">
+                            {TRANSACTION_TYPE_LABELS[(tx as CreditTransaction).transaction_type] || (tx as CreditTransaction).transaction_type}
+                          </Badge>
+                        )}
                       </TableCell>
-                      <TableCell className="capitalize">{log.content_type}</TableCell>
+                      <TableCell>
+                        {tx.type === 'debit' ? (
+                          <span className="capitalize">{(tx as UsageLog).content_type}</span>
+                        ) : (
+                          <div>
+                            <span>{(tx as CreditTransaction).description}</span>
+                            {(tx as CreditTransaction).subscription_end && (
+                              <span className="block text-xs text-muted-foreground">
+                                Active until {format(new Date((tx as CreditTransaction).subscription_end!), "MMM d, yyyy")}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">
-                        <span className="font-semibold text-destructive">-{log.credits_used}</span>
+                        {tx.type === 'debit' ? (
+                          <span className="font-semibold text-destructive">-{(tx as UsageLog).credits_used}</span>
+                        ) : (
+                          <span className="font-semibold text-green-500">+{(tx as CreditTransaction).amount}</span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}

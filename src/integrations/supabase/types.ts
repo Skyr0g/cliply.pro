@@ -160,6 +160,45 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          id: string
+          stripe_session_id: string | null
+          stripe_subscription_id: string | null
+          subscription_end: string | null
+          subscription_tier: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          stripe_session_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_end?: string | null
+          subscription_tier?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          stripe_session_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_end?: string | null
+          subscription_tier?: string | null
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       custom_video_examples: {
         Row: {
           category: string
