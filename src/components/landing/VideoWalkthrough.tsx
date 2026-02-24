@@ -143,18 +143,15 @@ export function VideoWalkthrough() {
       try {
         setIsLoadingAudio(true);
         const response = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-tts`,
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/demo-narration`,
           {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
             },
             body: JSON.stringify({
-              text: step.narration,
-              voiceId: 'JBFqnCBsd6RMkjVDRZzb', // George - professional male voice
-              modelId: 'eleven_multilingual_v2',
+              stepId: `step-${stepIndex + 1}`,
             }),
           }
         );
