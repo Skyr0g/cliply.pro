@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,9 +14,9 @@ import {
   Type,
   Share2,
   BarChart3,
+  Loader2,
 } from 'lucide-react';
 
-// Import demo screenshots
 import step1Prompt from '@/assets/demo/step-1-prompt.jpg';
 import step2Generate from '@/assets/demo/step-2-generate.jpg';
 import step3Voice from '@/assets/demo/step-3-voice.jpg';
@@ -28,8 +28,9 @@ interface DemoStep {
   id: number;
   title: string;
   description: string;
+  narration: string;
   icon: React.ReactNode;
-  duration: number; // seconds
+  duration: number;
   color: string;
   screenshot: string;
 }
@@ -39,8 +40,9 @@ const demoSteps: DemoStep[] = [
     id: 1,
     title: 'Describe Your Video',
     description: 'Enter a prompt describing your video content',
+    narration: "Start by describing the video you want to create. Simply type a prompt, choose a style, and let the AI handle the rest. It's as easy as writing a sentence.",
     icon: <Sparkles className="h-8 w-8" />,
-    duration: 4,
+    duration: 6,
     color: 'from-primary to-primary/50',
     screenshot: step1Prompt,
   },
@@ -48,8 +50,9 @@ const demoSteps: DemoStep[] = [
     id: 2,
     title: 'AI Generates Video',
     description: 'Advanced AI creates stunning visuals',
+    narration: 'Our advanced AI engine generates stunning visuals in seconds. Choose from multiple video providers and styles to get exactly the look you want.',
     icon: <Wand2 className="h-8 w-8" />,
-    duration: 5,
+    duration: 6,
     color: 'from-accent to-accent/50',
     screenshot: step2Generate,
   },
@@ -57,8 +60,9 @@ const demoSteps: DemoStep[] = [
     id: 3,
     title: 'Add Voice Narration',
     description: 'Choose from 50+ realistic AI voices',
+    narration: 'Add professional voice narration with over fifty realistic AI voices. Pick the perfect tone, language, and style for your content.',
     icon: <Mic className="h-8 w-8" />,
-    duration: 4,
+    duration: 6,
     color: 'from-secondary to-secondary/50',
     screenshot: step3Voice,
   },
@@ -66,8 +70,9 @@ const demoSteps: DemoStep[] = [
     id: 4,
     title: 'Generate Captions',
     description: 'Automatic captions with multiple styles',
+    narration: 'Automatically generate captions with multiple styles. Captions boost engagement and make your content accessible to everyone.',
     icon: <Type className="h-8 w-8" />,
-    duration: 4,
+    duration: 6,
     color: 'from-primary to-accent',
     screenshot: step4Captions,
   },
@@ -75,8 +80,9 @@ const demoSteps: DemoStep[] = [
     id: 5,
     title: 'Schedule & Publish',
     description: 'Post to all your social platforms',
+    narration: 'Schedule and publish your videos across all major social platforms. Connect your accounts and let Cliply handle the posting for you.',
     icon: <Share2 className="h-8 w-8" />,
-    duration: 4,
+    duration: 6,
     color: 'from-accent to-secondary',
     screenshot: step5Schedule,
   },
@@ -84,8 +90,9 @@ const demoSteps: DemoStep[] = [
     id: 6,
     title: 'Track Performance',
     description: 'Monitor engagement and growth',
+    narration: 'Track your video performance with detailed analytics. Monitor views, engagement, and follower growth all in one dashboard.',
     icon: <BarChart3 className="h-8 w-8" />,
-    duration: 4,
+    duration: 6,
     color: 'from-secondary to-primary',
     screenshot: step6Analytics,
   },
@@ -96,21 +103,89 @@ const TOTAL_DURATION = demoSteps.reduce((acc, step) => acc + step.duration, 0);
 export function VideoWalkthrough() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCache = useRef<Map<number, string>>(new Map());
+  const lastPlayedStep = useRef<number>(-1);
 
   // Calculate current step based on time
   useEffect(() => {
     let elapsed = 0;
     for (let i = 0; i < demoSteps.length; i++) {
       if (currentTime >= elapsed && currentTime < elapsed + demoSteps[i].duration) {
-        setCurrentStep(i);
+        if (currentStep !== i) setCurrentStep(i);
         break;
       }
       elapsed += demoSteps[i].duration;
     }
-  }, [currentTime]);
+  }, [currentTime, currentStep]);
+
+  // Play narration when step changes
+  const playNarration = useCallback(async (stepIndex: number) => {
+    if (isMuted || lastPlayedStep.current === stepIndex) return;
+    lastPlayedStep.current = stepIndex;
+
+    // Stop current audio
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+
+    const step = demoSteps[stepIndex];
+
+    // Check cache
+    let audioUrl = audioCache.current.get(stepIndex);
+
+    if (!audioUrl) {
+      try {
+        setIsLoadingAudio(true);
+        const response = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-tts`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            },
+            body: JSON.stringify({
+              text: step.narration,
+              voiceId: 'JBFqnCBsd6RMkjVDRZzb', // George - professional male voice
+              modelId: 'eleven_multilingual_v2',
+            }),
+          }
+        );
+
+        if (!response.ok) {
+          console.error('TTS failed:', response.status);
+          return;
+        }
+
+        const blob = await response.blob();
+        audioUrl = URL.createObjectURL(blob);
+        audioCache.current.set(stepIndex, audioUrl);
+      } catch (err) {
+        console.error('Narration error:', err);
+        return;
+      } finally {
+        setIsLoadingAudio(false);
+      }
+    }
+
+    const audio = new Audio(audioUrl);
+    audio.volume = 0.9;
+    audioRef.current = audio;
+    audio.play().catch(() => {});
+  }, [isMuted]);
+
+  useEffect(() => {
+    if (isPlaying && !isMuted) {
+      playNarration(currentStep);
+    }
+  }, [currentStep, isPlaying, isMuted, playNarration]);
 
   // Playback logic
   useEffect(() => {
@@ -125,56 +200,65 @@ export function VideoWalkthrough() {
         });
       }, 100);
     } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
+      if (intervalRef.current) clearInterval(intervalRef.current);
     }
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
+      if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [isPlaying]);
 
-  const togglePlay = () => setIsPlaying(!isPlaying);
-  const toggleMute = () => setIsMuted(!isMuted);
-  
+  // Stop audio when paused
+  useEffect(() => {
+    if (!isPlaying && audioRef.current) {
+      audioRef.current.pause();
+    }
+  }, [isPlaying]);
+
+  const togglePlay = () => {
+    if (!isPlaying) {
+      lastPlayedStep.current = -1; // Reset so narration plays on resume
+    }
+    setIsPlaying(!isPlaying);
+  };
+
+  const toggleMute = () => {
+    const newMuted = !isMuted;
+    setIsMuted(newMuted);
+    if (newMuted && audioRef.current) {
+      audioRef.current.pause();
+    } else if (!newMuted && isPlaying) {
+      lastPlayedStep.current = -1;
+      playNarration(currentStep);
+    }
+  };
+
   const skipToStep = (stepIndex: number) => {
     let time = 0;
-    for (let i = 0; i < stepIndex; i++) {
-      time += demoSteps[i].duration;
-    }
+    for (let i = 0; i < stepIndex; i++) time += demoSteps[i].duration;
     setCurrentTime(time);
     setCurrentStep(stepIndex);
+    lastPlayedStep.current = -1;
+    if (isPlaying && !isMuted) playNarration(stepIndex);
   };
 
   const skipForward = () => {
-    if (currentStep < demoSteps.length - 1) {
-      skipToStep(currentStep + 1);
-    }
+    if (currentStep < demoSteps.length - 1) skipToStep(currentStep + 1);
   };
-
   const skipBack = () => {
-    if (currentStep > 0) {
-      skipToStep(currentStep - 1);
-    }
+    if (currentStep > 0) skipToStep(currentStep - 1);
   };
 
   const progress = (currentTime / TOTAL_DURATION) * 100;
   const step = demoSteps[currentStep];
 
-  // Calculate step progress
   let stepStartTime = 0;
-  for (let i = 0; i < currentStep; i++) {
-    stepStartTime += demoSteps[i].duration;
-  }
+  for (let i = 0; i < currentStep; i++) stepStartTime += demoSteps[i].duration;
   const stepProgress = ((currentTime - stepStartTime) / step.duration) * 100;
 
   return (
     <div className="relative rounded-xl overflow-hidden bg-muted/30 border border-border/50">
-      {/* Video Canvas Area */}
+      {/* Video Canvas */}
       <div className="aspect-video relative overflow-hidden bg-background">
-        {/* Screenshot Background */}
         <AnimatePresence mode="wait">
           <motion.div
             key={currentStep}
@@ -184,43 +268,23 @@ export function VideoWalkthrough() {
             transition={{ duration: 0.5 }}
             className="absolute inset-0"
           >
-            <img
-              src={step.screenshot}
-              alt={step.title}
-              className="w-full h-full object-cover"
-            />
-            {/* Gradient overlay for text readability */}
+            <img src={step.screenshot} alt={step.title} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent" />
           </motion.div>
         </AnimatePresence>
 
-        {/* Floating particles overlay */}
         {isPlaying && (
           <div className="absolute inset-0 pointer-events-none">
             <motion.div
               className="absolute w-2 h-2 rounded-full bg-primary/60"
-              animate={{
-                x: [0, 100, 50, 150, 0],
-                y: [0, 50, 100, 30, 0],
-                opacity: [0.3, 0.6, 0.3, 0.6, 0.3],
-              }}
+              animate={{ x: [0, 100, 50, 150, 0], y: [0, 50, 100, 30, 0], opacity: [0.3, 0.6, 0.3, 0.6, 0.3] }}
               transition={{ duration: 8, repeat: Infinity }}
               style={{ left: '20%', top: '30%' }}
-            />
-            <motion.div
-              className="absolute w-3 h-3 rounded-full bg-accent/60"
-              animate={{
-                x: [0, -80, 20, -60, 0],
-                y: [0, 80, 40, 90, 0],
-                opacity: [0.2, 0.5, 0.2, 0.5, 0.2],
-              }}
-              transition={{ duration: 10, repeat: Infinity }}
-              style={{ right: '25%', top: '40%' }}
             />
           </div>
         )}
 
-        {/* Bottom Content Overlay */}
+        {/* Bottom Content */}
         <div className="absolute bottom-0 left-0 right-0 p-6">
           <AnimatePresence mode="wait">
             <motion.div
@@ -231,7 +295,6 @@ export function VideoWalkthrough() {
               transition={{ duration: 0.4 }}
               className="flex items-end gap-4"
             >
-              {/* Step Icon */}
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
@@ -240,8 +303,6 @@ export function VideoWalkthrough() {
               >
                 <div className="text-primary-foreground">{step.icon}</div>
               </motion.div>
-
-              {/* Text Content */}
               <div className="flex-1 min-w-0">
                 <motion.h3
                   initial={{ opacity: 0, x: -10 }}
@@ -260,9 +321,8 @@ export function VideoWalkthrough() {
                   {step.description}
                 </motion.p>
               </div>
-
-              {/* Step Progress */}
               <div className="flex-shrink-0 hidden sm:flex items-center gap-2">
+                {isLoadingAudio && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
                 <span className="text-xs font-medium text-muted-foreground">
                   Step {currentStep + 1}/{demoSteps.length}
                 </span>
@@ -278,7 +338,7 @@ export function VideoWalkthrough() {
           </AnimatePresence>
         </div>
 
-        {/* Top UI Badges */}
+        {/* Top Badges */}
         <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
           <motion.div
             animate={{ opacity: isPlaying ? 1 : 0.7 }}
@@ -287,15 +347,27 @@ export function VideoWalkthrough() {
             <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             <span className="text-xs font-medium">Live Demo</span>
           </motion.div>
-          <motion.div
-            animate={{ opacity: isPlaying ? 1 : 0.7 }}
-            className="px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border/50"
-          >
-            <span className="text-xs font-medium">cliply.pro</span>
-          </motion.div>
+          <div className="flex items-center gap-2">
+            {!isMuted && isPlaying && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/20 backdrop-blur-sm border border-primary/30"
+              >
+                <Volume2 className="h-3 w-3 text-primary" />
+                <span className="text-xs font-medium text-primary">Narrating</span>
+              </motion.div>
+            )}
+            <motion.div
+              animate={{ opacity: isPlaying ? 1 : 0.7 }}
+              className="px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border/50"
+            >
+              <span className="text-xs font-medium">cliply.pro</span>
+            </motion.div>
+          </div>
         </div>
 
-        {/* Play Overlay (when paused) */}
+        {/* Play Overlay */}
         {!isPlaying && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -315,9 +387,8 @@ export function VideoWalkthrough() {
         )}
       </div>
 
-      {/* Controls Bar */}
+      {/* Controls */}
       <div className="px-4 py-3 bg-muted/50 border-t border-border/50">
-        {/* Progress Bar */}
         <div className="relative mb-3">
           <div className="h-1.5 bg-muted rounded-full overflow-hidden">
             <motion.div
@@ -325,19 +396,16 @@ export function VideoWalkthrough() {
               style={{ width: `${progress}%` }}
             />
           </div>
-          {/* Step Markers */}
           <div className="absolute inset-0 flex">
             {demoSteps.map((_, index) => {
-              let markerPosition = 0;
-              for (let i = 0; i < index; i++) {
-                markerPosition += (demoSteps[i].duration / TOTAL_DURATION) * 100;
-              }
+              let pos = 0;
+              for (let i = 0; i < index; i++) pos += (demoSteps[i].duration / TOTAL_DURATION) * 100;
               return (
                 <button
                   key={index}
                   onClick={() => skipToStep(index)}
                   className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-background border-2 border-muted-foreground/30 hover:border-primary transition-colors"
-                  style={{ left: `${markerPosition}%` }}
+                  style={{ left: `${pos}%` }}
                   title={demoSteps[index].title}
                 />
               );
@@ -345,62 +413,30 @@ export function VideoWalkthrough() {
           </div>
         </div>
 
-        {/* Control Buttons */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={skipBack}
-              disabled={currentStep === 0}
-              className="h-8 w-8"
-            >
+            <Button variant="ghost" size="icon" onClick={skipBack} disabled={currentStep === 0} className="h-8 w-8">
               <SkipBack className="h-4 w-4" />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={togglePlay}
-              className="h-10 w-10"
-            >
-              {isPlaying ? (
-                <Pause className="h-5 w-5" />
-              ) : (
-                <Play className="h-5 w-5 ml-0.5" />
-              )}
+            <Button variant="ghost" size="icon" onClick={togglePlay} className="h-10 w-10">
+              {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 ml-0.5" />}
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={skipForward}
-              disabled={currentStep === demoSteps.length - 1}
-              className="h-8 w-8"
-            >
+            <Button variant="ghost" size="icon" onClick={skipForward} disabled={currentStep === demoSteps.length - 1} className="h-8 w-8">
               <SkipForward className="h-4 w-4" />
             </Button>
           </div>
-
           <div className="flex items-center gap-4">
             <span className="text-xs text-muted-foreground font-medium">
               {Math.floor(currentTime)}s / {TOTAL_DURATION}s
             </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleMute}
-              className="h-8 w-8"
-            >
-              {isMuted ? (
-                <VolumeX className="h-4 w-4" />
-              ) : (
-                <Volume2 className="h-4 w-4" />
-              )}
+            <Button variant="ghost" size="icon" onClick={toggleMute} className="h-8 w-8">
+              {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Step Navigation Dots */}
+      {/* Step Dots */}
       <div className="px-4 pb-3 flex items-center justify-center gap-2">
         {demoSteps.map((s, index) => (
           <button
