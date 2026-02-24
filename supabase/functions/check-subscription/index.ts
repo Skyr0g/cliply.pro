@@ -14,9 +14,9 @@ const logStep = (step: string, details?: Record<string, unknown>) => {
 
 // Subscription tiers mapping
 const SUBSCRIPTION_TIERS: Record<string, { name: string; credits: number; price: number }> = {
-  "prod_ThymDHX5z2CRRE": { name: "basic",     credits: 100, price: 9.99  },
-  "prod_Thym7OyapP4aB5": { name: "pro",        credits: 300, price: 19.99 },
-  "prod_ThynwR2QdWQRJe": { name: "unlimited",  credits: 800, price: 39.99 },
+  "prod_U2URH2B0Fvg89x": { name: "basic",     credits: 100, price: 9.99  },
+  "prod_U2URhVyv1KKiP1": { name: "pro",        credits: 300, price: 19.99 },
+  "prod_U2URiJFT4g53ZL": { name: "unlimited",  credits: 800, price: 39.99 },
 };
 
 serve(async (req) => {

@@ -19,7 +19,7 @@ interface CreditPackage {
 const packages: CreditPackage[] = [
   {
     id: 'starter',
-    priceId: 'price_1SkXflPyQXY5tYmCPVMOz2KK',
+    priceId: 'price_1T4PSDLbTJokVG190N9RAerM',
     credits: 50,
     price: 4.99,
     label: 'Starter',
@@ -28,7 +28,7 @@ const packages: CreditPackage[] = [
   },
   {
     id: 'popular',
-    priceId: 'price_1SkXgcPyQXY5tYmCznV5myDk',
+    priceId: 'price_1T4PSHLbTJokVG19cc9uG54H',
     credits: 150,
     price: 9.99,
     label: 'Popular',
@@ -38,7 +38,7 @@ const packages: CreditPackage[] = [
   },
   {
     id: 'premium',
-    priceId: 'price_1SkXgwPyQXY5tYmCBhRCv4SB',
+    priceId: 'price_1T4PSDLbTJokVG19ntaeL2a3',
     credits: 500,
     price: 19.99,
     label: 'Premium',

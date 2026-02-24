@@ -8,9 +8,9 @@ const corsHeaders = {
 };
 
 const CREDIT_PACKAGES = {
-  "price_1SkXflPyQXY5tYmCPVMOz2KK": 50,
-  "price_1SkXgcPyQXY5tYmCznV5myDk": 150,
-  "price_1SkXgwPyQXY5tYmCBhRCv4SB": 500,
+  "price_1T4PSDLbTJokVG190N9RAerM": 50,
+  "price_1T4PSHLbTJokVG19cc9uG54H": 150,
+  "price_1T4PSDLbTJokVG19ntaeL2a3": 500,
 };
 
 const logStep = (step: string, details?: Record<string, unknown>) => {

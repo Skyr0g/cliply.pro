@@ -8,9 +8,9 @@ const corsHeaders = {
 };
 
 const SUBSCRIPTION_PRICES: Record<string, { productId: string; credits: number }> = {
-  "price_1SkYp7PyQXY5tYmCibixa0xl": { productId: "prod_ThymDHX5z2CRRE", credits: 100 },
-  "price_1SkYpKPyQXY5tYmCf8v0UuR5": { productId: "prod_Thym7OyapP4aB5", credits: 300 },
-  "price_1SkYpZPyQXY5tYmC1GojIqJI": { productId: "prod_ThynwR2QdWQRJe", credits: 800 },
+  "price_1T4PSELbTJokVG19nc9xw7kC": { productId: "prod_U2URH2B0Fvg89x", credits: 100 },
+  "price_1T4PSGLbTJokVG19iLsjHRSY": { productId: "prod_U2URhVyv1KKiP1", credits: 300 },
+  "price_1T4PSHLbTJokVG19xKoB7hl0": { productId: "prod_U2URiJFT4g53ZL", credits: 800 },
 };
 
 const logStep = (step: string, details?: Record<string, unknown>) => {

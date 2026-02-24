@@ -20,7 +20,7 @@ interface SubscriptionPlan {
 const plans: SubscriptionPlan[] = [
   {
     id: 'basic',
-    priceId: 'price_1SkYp7PyQXY5tYmCibixa0xl',
+    priceId: 'price_1T4PSELbTJokVG19nc9xw7kC',
     credits: 100,
     price: 9.99,
     label: 'Basic',
@@ -35,7 +35,7 @@ const plans: SubscriptionPlan[] = [
   },
   {
     id: 'pro',
-    priceId: 'price_1SkYpKPyQXY5tYmCf8v0UuR5',
+    priceId: 'price_1T4PSGLbTJokVG19iLsjHRSY',
     credits: 300,
     price: 19.99,
     label: 'Pro',
@@ -52,7 +52,7 @@ const plans: SubscriptionPlan[] = [
   },
   {
     id: 'unlimited',
-    priceId: 'price_1SkYpZPyQXY5tYmC1GojIqJI',
+    priceId: 'price_1T4PSHLbTJokVG19xKoB7hl0',
     credits: 800,
     price: 39.99,
     label: 'Unlimited',
