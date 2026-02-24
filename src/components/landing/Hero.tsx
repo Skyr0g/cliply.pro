@@ -227,7 +227,7 @@ export const Hero = () => {
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4 text-primary" />
               <span>
-                <span className="font-semibold text-foreground">{userCount > 0 ? `${(userCount + 800).toLocaleString()}+` : '800+'}</span>{' '}
+                <span className="font-semibold text-foreground">{userCount > 0 ? `${(userCount + 8700).toLocaleString()}+` : '8,706+'}</span>{' '}
                 {t('hero.socialProof')}
               </span>
             </div>
