@@ -418,7 +418,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
         if (projectError) throw projectError;
         const projectId = projectData.id;
 
-        toast.success('Generating music & video... Check progress in library.');
+        toast.success('Generating music & video... Check progress in My Projects.');
         
         // Reset form & redirect immediately
         const savedPrompt = prompt;
@@ -557,7 +557,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
 
       if (projectError) throw projectError;
 
-      toast.success('Video generation started! Redirecting to library...');
+      toast.success('Video generation started! Redirecting to My Projects...');
       
       // Reset form
       setPrompt('');
@@ -638,7 +638,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
       if (renderError) throw renderError;
       if (renderData.error) throw new Error(renderData.error);
 
-      toast.success('Video render started! Check your project library.');
+      toast.success('Video render started! Check My Projects.');
 
       // Reset form
       setPrompt('');
