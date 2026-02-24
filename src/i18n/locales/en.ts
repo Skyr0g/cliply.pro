@@ -202,6 +202,9 @@ const en = {
     welcomeSubtitle: 'Create, manage and schedule your content',
     scheduleTitle: 'Schedule',
     scheduleSubtitle: 'Manage your scheduled posts and publishing queues',
+    previewNarration: 'Listen to narration',
+    generatingNarration: 'Generating...',
+    stopNarration: 'Stop',
   },
 
   // Dashboard

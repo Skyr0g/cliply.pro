@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Play, Pause, Loader2, Volume2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface ScriptPreviewPlayerProps {
   script: string;
@@ -9,6 +10,7 @@ interface ScriptPreviewPlayerProps {
 }
 
 export const ScriptPreviewPlayer = ({ script, voiceId, disabled }: ScriptPreviewPlayerProps) => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -87,17 +89,17 @@ export const ScriptPreviewPlayer = ({ script, voiceId, disabled }: ScriptPreview
       {loading ? (
         <>
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          Generowanie...
+          {t('studio.generatingNarration')}
         </>
       ) : playing ? (
         <>
           <Pause className="w-3.5 h-3.5" />
-          Zatrzymaj
+          {t('studio.stopNarration')}
         </>
       ) : (
         <>
           <Volume2 className="w-3.5 h-3.5" />
-          Odsłuchaj narrację
+          {t('studio.previewNarration')}
         </>
       )}
     </Button>
