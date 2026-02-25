@@ -158,8 +158,25 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
   }, [selectedFolderId]);
 
   // Poll for processing projects with auto-timeout and error tracking
-  const MAX_PROCESSING_AGE_MS = 15 * 60 * 1000; // 15 minutes
+  const MAX_PROCESSING_AGE_MS_DEFAULT = 15 * 60 * 1000; // 15 minutes
+  const MAX_PROCESSING_AGE_MS_SEEDANCE = 30 * 60 * 1000; // 30 minutes for Seedance (slower provider)
   const MAX_CONSECUTIVE_FAILURES = 5;
+
+  const getMaxProcessingAge = (provider?: string) => {
+    if (provider === 'seedance') return MAX_PROCESSING_AGE_MS_SEEDANCE;
+    return MAX_PROCESSING_AGE_MS_DEFAULT;
+  };
+
+  const getEstimatedProgress = (provider: string | undefined, ageMs: number, apiProgress: number) => {
+    // If the API returns a real progress value > 0 that's not the default 50%, use it
+    if (apiProgress > 0 && apiProgress !== 50) return apiProgress;
+    
+    // For providers that don't report granular progress, estimate based on elapsed time
+    const maxAge = getMaxProcessingAge(provider);
+    const timeBasedProgress = Math.min(95, Math.round((ageMs / maxAge) * 100));
+    // Use the higher of API progress or time-based, but cap at 95% until truly done
+    return Math.max(apiProgress, timeBasedProgress);
+  };
 
   useEffect(() => {
     const processingProjects = projects.filter(p => p.status === 'processing');
@@ -167,11 +184,15 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
     if (processingProjects.length > 0) {
       pollingRef.current = setInterval(async () => {
         for (const project of processingProjects) {
+          const provider = project.metadata?.provider as string | undefined;
+          const maxAge = getMaxProcessingAge(provider);
+          
           // Auto-timeout: if project has been processing for too long, mark as failed
           const projectAge = Date.now() - new Date(project.created_at).getTime();
-          if (projectAge > MAX_PROCESSING_AGE_MS) {
+          if (projectAge > maxAge) {
+            const timeoutMinutes = Math.round(maxAge / 60000);
             console.warn(`[Polling] Project ${project.id} exceeded max processing time (${Math.round(projectAge / 60000)}min), marking as failed`);
-            await cancelProcessingProject(project.id, 'Generation timed out after 15 minutes');
+            await cancelProcessingProject(project.id, `Generation timed out after ${timeoutMinutes} minutes`);
             continue;
           }
 
@@ -202,7 +223,9 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
               delete pollFailuresRef.current[project.id];
               
               if (data?.progress) {
-                setProcessingProgress(prev => ({ ...prev, [project.id]: data.progress }));
+                const projectAge = Date.now() - new Date(project.created_at).getTime();
+                const estimatedProgress = getEstimatedProgress(provider, projectAge, data.progress);
+                setProcessingProgress(prev => ({ ...prev, [project.id]: estimatedProgress }));
               }
               
               if (data?.status === 'SUCCEEDED' && data?.videoUrl) {
@@ -233,7 +256,7 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
           } else {
             // No taskId/provider metadata — stuck project, check age
             const projectAge = Date.now() - new Date(project.created_at).getTime();
-            if (projectAge > MAX_PROCESSING_AGE_MS) {
+            if (projectAge > getMaxProcessingAge(provider)) {
               await cancelProcessingProject(project.id, 'Missing task information, generation may have failed to start');
             }
           }
