@@ -232,28 +232,43 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
 }
 
-// Seedance API - supports text-to-video and image-to-video
+// Seedance API via BytePlus ModelArk - supports text-to-video and image-to-video
 async function generateWithSeedance(prompt: string, sourceImageUrl?: string, duration?: number): Promise<{ taskId: string; status: string }> {
   const SEEDANCE_API_KEY = Deno.env.get('SEEDANCE_API_KEY');
   if (!SEEDANCE_API_KEY) {
     throw new Error('SEEDANCE_API_KEY is not configured');
   }
 
-  const isImageToVideo = sourceImageUrl && sourceImageUrl.startsWith('http');
-  const endpoint = isImageToVideo
-    ? 'https://api.seedance.ai/v2/generate/image'
-    : 'https://api.seedance.ai/v2/generate/text';
+  // BytePlus ModelArk API endpoint
+  const endpoint = 'https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks';
 
-  const seedancePayload: Record<string, unknown> = {
-    prompt: prompt,
-    duration: duration && duration >= 10 ? 10 : 5,
-  };
+  // Build content array per BytePlus API spec
+  const content: Array<Record<string, unknown>> = [
+    { type: "text", text: prompt }
+  ];
 
-  if (isImageToVideo) {
-    seedancePayload.image_url = sourceImageUrl;
+  // Add image if provided (image-to-video)
+  if (sourceImageUrl && sourceImageUrl.startsWith('http')) {
+    content.push({
+      type: "image_url",
+      image_url: { url: sourceImageUrl }
+    });
   }
 
-  console.log("[Seedance] Sending payload:", JSON.stringify(seedancePayload));
+  // Clamp duration to Seedance 1.5 pro range [4, 12]
+  const seedanceDuration = Math.max(4, Math.min(12, duration || 5));
+
+  const seedancePayload: Record<string, unknown> = {
+    model: "seedance-1-5-pro-251215",
+    content: content,
+    duration: seedanceDuration,
+    ratio: "16:9",
+    resolution: "720p",
+    watermark: false,
+    generate_audio: false,
+  };
+
+  console.log("[Seedance/BytePlus] Sending payload:", JSON.stringify(seedancePayload));
 
   const response = await fetchWithRetry(
     endpoint,
@@ -275,8 +290,8 @@ async function generateWithSeedance(prompt: string, sourceImageUrl?: string, dur
   }
 
   const data = await response.json();
-  console.log("[Seedance] Response:", JSON.stringify(data));
-  return { taskId: data.task_id || data.id, status: data.status || 'processing' };
+  console.log("[Seedance/BytePlus] Response:", JSON.stringify(data));
+  return { taskId: data.id, status: 'processing' };
 }
 
 // Fallback chain: defines which providers to try next on failure

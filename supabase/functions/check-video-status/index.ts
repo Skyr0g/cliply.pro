@@ -210,7 +210,7 @@ async function checkKlingStatus(taskId: string): Promise<{ status: string; progr
   };
 }
 
-// Check Seedance status
+// Check Seedance status via BytePlus ModelArk
 async function checkSeedanceStatus(taskId: string): Promise<{ status: string; progress: number; videoUrl?: string; error?: string }> {
   const SEEDANCE_API_KEY = Deno.env.get('SEEDANCE_API_KEY');
   if (!SEEDANCE_API_KEY) {
@@ -218,7 +218,7 @@ async function checkSeedanceStatus(taskId: string): Promise<{ status: string; pr
   }
 
   const response = await fetchWithRetry(
-    `https://api.seedance.ai/v2/tasks/${encodeURIComponent(taskId)}`,
+    `https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks/${encodeURIComponent(taskId)}`,
     {
       method: "GET",
       headers: {
@@ -238,23 +238,24 @@ async function checkSeedanceStatus(taskId: string): Promise<{ status: string; pr
   }
 
   const data = await response.json();
-  console.log("[Seedance] Status response:", JSON.stringify(data));
+  console.log("[Seedance/BytePlus] Status response:", JSON.stringify(data));
 
+  // BytePlus ModelArk status mapping
   const stateMap: Record<string, string> = {
     'queued': 'PENDING',
-    'processing': 'RUNNING',
-    'completed': 'SUCCEEDED',
-    'succeed': 'SUCCEEDED',
+    'running': 'RUNNING',
+    'succeeded': 'SUCCEEDED',
     'failed': 'FAILED',
+    'expired': 'FAILED',
   };
 
-  const state = data.status || data.state || 'unknown';
+  const state = data.status || 'unknown';
 
   return {
-    status: stateMap[state] || state,
-    progress: state === 'completed' || state === 'succeed' ? 100 : state === 'processing' ? 50 : 0,
-    videoUrl: data.video_url || data.result?.video_url || data.output?.video_url || undefined,
-    error: data.error || data.failure_reason || undefined,
+    status: stateMap[state] || state.toUpperCase(),
+    progress: state === 'succeeded' ? 100 : state === 'running' ? 50 : state === 'queued' ? 10 : 0,
+    videoUrl: data.content?.video_url || data.video_url || undefined,
+    error: data.error?.message || data.error || undefined,
   };
 }
 
