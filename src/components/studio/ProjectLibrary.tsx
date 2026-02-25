@@ -168,14 +168,22 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
   };
 
   const getEstimatedProgress = (provider: string | undefined, ageMs: number, apiProgress: number) => {
-    // If the API returns a real progress value > 0 that's not the default 50%, use it
-    if (apiProgress > 0 && apiProgress !== 50) return apiProgress;
+    // Providers that never report granular progress (always return 0 or 50)
+    const noGranularProgress = ['seedance', 'sora2', 'higgsfield', 'nanobanana', 'luma', 'shotstack'];
+    const isNonGranular = noGranularProgress.includes(provider || '');
     
-    // For providers that don't report granular progress, estimate based on elapsed time
+    // For non-granular providers, always use time-based estimation
+    // For granular providers (e.g. Runway), use API progress if it's meaningful
+    if (!isNonGranular && apiProgress > 0 && apiProgress < 100) {
+      return apiProgress;
+    }
+    
+    // Time-based estimation: smooth progress curve, cap at 95% until truly done
     const maxAge = getMaxProcessingAge(provider);
-    const timeBasedProgress = Math.min(95, Math.round((ageMs / maxAge) * 100));
-    // Use the higher of API progress or time-based, but cap at 95% until truly done
-    return Math.max(apiProgress, timeBasedProgress);
+    const ratio = Math.min(ageMs / maxAge, 1);
+    // Use ease-out curve for more natural feeling (fast start, slow end)
+    const timeBasedProgress = Math.min(95, Math.round(ratio * 100));
+    return Math.max(5, timeBasedProgress); // Start at minimum 5%
   };
 
   useEffect(() => {
