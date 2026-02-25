@@ -97,7 +97,7 @@ const handler = async (req: Request): Promise<Response> => {
     console.log("Sending feedback email from user:", userId, { name: sanitizedName, type: feedbackType });
 
     const emailResponse = await resend.emails.send({
-      from: "cliply.pro Feedback <onboarding@resend.dev>",
+      from: "cliply.pro Feedback <noreply@cliply.pro>",
       to: ["radek.rogowsky@gmail.com"],
       subject: `[cliply.pro] New Feedback: ${feedbackType}`,
       html: `
