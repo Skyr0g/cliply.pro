@@ -36,9 +36,10 @@ const PROVIDERS: ProviderOption[] = [
   },
   {
     id: 'seedance',
-    name: 'Seedance',
+    name: 'Seedance 2',
     description: 'Realistic motion & dance',
     credits: PROVIDER_COSTS.seedance,
+    badge: 'Pro',
   },
   {
     id: 'higgsfield',
