@@ -11,6 +11,7 @@ interface ProviderOption {
   description: string;
   credits: number;
   badge?: string;
+  disabled?: boolean;
 }
 
 const PROVIDERS: ProviderOption[] = [
@@ -37,9 +38,10 @@ const PROVIDERS: ProviderOption[] = [
   {
     id: 'seedance',
     name: 'Seedance 2',
-    description: 'Realistic motion & dance',
+    description: 'Temporarily unavailable',
     credits: PROVIDER_COSTS.seedance,
-    badge: 'Pro',
+    badge: 'Soon',
+    disabled: true,
   },
   {
     id: 'higgsfield',
@@ -77,15 +79,15 @@ export const VideoProviderSelector = ({ value, onChange, disabled }: VideoProvid
         {PROVIDERS.map((provider) => (
           <button
             key={provider.id}
-            onClick={() => !disabled && onChange(provider.id)}
-            disabled={disabled}
+            onClick={() => !disabled && !provider.disabled && onChange(provider.id)}
+            disabled={disabled || provider.disabled}
             className={cn(
               'relative p-3 rounded-xl border-2 text-left transition-all',
               'hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               value === provider.id
                 ? 'border-primary bg-primary/10 text-foreground'
                 : 'border-border bg-card/50 text-muted-foreground hover:text-foreground',
-              disabled && 'opacity-50 cursor-not-allowed'
+              (disabled || provider.disabled) && 'opacity-50 cursor-not-allowed hover:border-border'
             )}
           >
             {provider.badge && (
