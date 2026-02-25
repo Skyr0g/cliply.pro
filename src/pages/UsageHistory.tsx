@@ -270,10 +270,10 @@ const UsageHistory = () => {
       <main className="container mx-auto px-4 py-8">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div className="mb-8">
-            <Link to="/dashboard">
+            <Link to="/studio">
               <Button variant="ghost" size="sm" className="mb-4 -ml-2">
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                {t('usage.backToDashboard')}
+                {t('usage.backToMyProjects', 'Back to My Projects')}
               </Button>
             </Link>
             <h1 className="text-3xl md:text-4xl font-display font-bold mb-2">{t('usage.title')}</h1>
