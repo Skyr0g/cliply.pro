@@ -6,7 +6,11 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-const faqKeys = ['whatIs', 'howVideoWorks', 'platforms', 'ownImages', 'captionsVoice', 'pricing'];
+const faqKeys = [
+  'whatIs', 'howVideoWorks', 'platforms', 'ownImages', 'captionsVoice', 'pricing',
+  'stepByStepVideo', 'aiPromptTips', 'videoContentBestPractices', 'aiToolsComparison',
+  'businessUseCases', 'socialPlatformVideo', 'aiVideoAds',
+];
 
 export const FAQ = () => {
   const { t } = useTranslation();

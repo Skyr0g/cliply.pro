@@ -45,6 +45,13 @@ const zh = {
       ownImages: { question: '我可以使用自己的图片吗？', answer: '可以！上传您自己的照片作为视频生成的基础。' },
       captionsVoice: { question: '字幕和语音旁白是如何工作的？', answer: '我们使用ElevenLabs技术提供逼真的语音旁白，支持多种声音和语言。字幕与音频自动同步。' },
       pricing: { question: '有哪些定价计划？', answer: '我们提供灵活的计划：免费版（Starter）、专业版（Pro）和企业版（Enterprise）。' },
+      stepByStepVideo: { question: '如何逐步生成AI视频？', answer: '1. 注册或登录cliply.pro。2. 打开工作室，描述您的视频创意。3. 选择视觉风格和宽高比（TikTok/Reels用9:16）。4. 点击"生成"。5. 从50+AI语音中添加旁白。6. 自定义字幕样式（粗体、卡拉OK、极简）。7. 预览、下载或直接发布到TikTok、Instagram或Facebook。' },
+      aiPromptTips: { question: '如何编写有效的AI视频创作提示词？', answer: '好的提示词要具体、描述性强、结构清晰。从主题开始，添加风格细节（"电影感、4K"），指定氛围。避免模糊用语。使用动作动词。产品视频要描述产品、场景和镜头角度。尝试不同风格：写实、动漫、3D渲染、水彩。' },
+      videoContentBestPractices: { question: 'AI视频内容创作的最佳实践是什么？', answer: '前2秒抓住观众。保持15-60秒。使用热门音频和标签。添加字幕——85%的视频是静音观看的。在高峰时段发布（早7-9点、晚6-9点）。使用cliply.pro的排期系统保持一致发布。A/B测试不同的开头。' },
+      aiToolsComparison: { question: 'cliply.pro与其他AI视频工具相比如何？', answer: 'cliply.pro是一体化平台：AI脚本生成、图片创作、视频生成、语音旁白（ElevenLabs）、自动字幕和直接发布。与Runway或Pika不同，cliply.pro覆盖整个工作流程。支持多个AI供应商。透明的积分定价体系，内置排期器支持TikTok、Instagram和Facebook。' },
+      businessUseCases: { question: '企业如何将AI视频用于营销？', answer: '企业使用cliply.pro进行：产品展示（将产品照片制作成视频）、解说内容、社交媒体营销（AI持续生成内容）、客户见证视频、活动推广、教育内容和品牌宣传——成本仅为传统制作的一小部分。' },
+      socialPlatformVideo: { question: '如何为TikTok、Instagram Reels和Facebook创建优化视频？', answer: 'cliply.pro自动格式化。TikTok：9:16竖屏，15-60秒，热门开头。Instagram Reels：9:16，精致美感。Facebook：1:1或9:16，较长视频效果好。使用排期功能在最佳时间发布，内置分析追踪效果。' },
+      aiVideoAds: { question: '如何将AI视频用于广告活动？', answer: '创建高转化广告：1. 快速生成多个变体。2. 使用产品图片创建动态演示。3. 添加专业旁白。4. 创建平台专属版本。5. A/B测试5-10个变体。6. 扩大优胜创意。AI视频广告成本比传统制作低90%。' },
     },
   },
   footer: {
