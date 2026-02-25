@@ -26,6 +26,7 @@ import { SocialFormatSelector, SocialPlatform, SOCIAL_FORMATS, PLATFORM_TO_IMAGE
 import { VideoFrameExtractor } from './VideoFrameExtractor';
 import { useCredits, CreditProvider } from '@/hooks/useCredits';
 import { PROVIDER_COSTS } from './CreditsDisplay';
+import { InsufficientCreditsDialog } from './InsufficientCreditsDialog';
 import { 
   Image as ImageIcon, 
   Video, 
@@ -96,6 +97,8 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
   const [socialFormat, setSocialFormat] = useState<SocialPlatform>('default');
   const [uploadedVideoUrl, setUploadedVideoUrl] = useState<string | null>(null);
   const [extractedFrameUrl, setExtractedFrameUrl] = useState<string | null>(null);
+  const [showInsufficientCredits, setShowInsufficientCredits] = useState(false);
+  const [insufficientCreditsInfo, setInsufficientCreditsInfo] = useState({ needed: 0, current: 0 });
 
   // Estimate script duration based on word count (~150 words per minute for narration)
   // Clamped to max 10s since providers only support 5-10 second clips
@@ -200,7 +203,8 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
     // Credits are reserved server-side based on tier, just do a local check
     const tierCost = IMAGE_TIER_CREDITS[imageTier];
     if (balance !== null && balance < tierCost) {
-      toast.error(`Insufficient credits. You need ${tierCost} credits but have ${balance}.`);
+      setInsufficientCreditsInfo({ needed: tierCost, current: balance });
+      setShowInsufficientCredits(true);
       return;
     }
 
@@ -309,7 +313,12 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
 
     // Check credits first (local check only - edge function handles atomic reservation)
     const hasCredits = await checkCredits(videoProvider as CreditProvider);
-    if (!hasCredits) return;
+    if (!hasCredits) {
+      const cost = PROVIDER_COSTS[videoProvider as keyof typeof PROVIDER_COSTS] || 10;
+      setInsufficientCreditsInfo({ needed: cost, current: balance ?? 0 });
+      setShowInsufficientCredits(true);
+      return;
+    }
 
     setGenerating(true);
     setError(null);
@@ -1129,7 +1138,14 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
             onCancel={() => setShowMagicEraser(false)}
           />
         )}
-      </AnimatePresence>
+    </AnimatePresence>
+
+      <InsufficientCreditsDialog
+        open={showInsufficientCredits}
+        onOpenChange={setShowInsufficientCredits}
+        creditsNeeded={insufficientCreditsInfo.needed}
+        currentBalance={insufficientCreditsInfo.current}
+      />
     </div>
   );
 };

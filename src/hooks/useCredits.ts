@@ -47,7 +47,7 @@ export const useCredits = () => {
     }
     
     if (currentBalance < cost) {
-      toast.error(`Insufficient credits. You need ${cost} credits for ${provider}, but have ${currentBalance}.`);
+      // Return false without toast — caller should show the dialog
       return false;
     }
     
