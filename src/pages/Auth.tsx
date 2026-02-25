@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Play, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
+import { SEOHead } from "@/components/SEOHead";
 
 const TURNSTILE_SITE_KEY = "0x4AAAAAACOiWzdxbNOfcOeG";
 
@@ -160,6 +161,7 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead title="Sign In" description="Sign in or create an account on cliply.pro to start creating AI-powered short-form videos." canonical="https://cliply.pro/auth" noindex />
       {/* Header */}
       <header className="p-6">
         <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
