@@ -804,12 +804,19 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
 
           {/* Video Category Selector - for video only */}
           {contentType === 'video' && (
-            <VideoCategorySelector
-              selectedCategory={videoCategory}
-              onCategoryChange={setVideoCategory}
-              onExampleSelect={handleVideoExampleSelect}
-              selectedExampleId={selectedExampleId}
-            />
+            <>
+              <VideoCategorySelector
+                selectedCategory={videoCategory}
+                onCategoryChange={setVideoCategory}
+                onExampleSelect={handleVideoExampleSelect}
+                selectedExampleId={selectedExampleId}
+              />
+              <VideoProviderSelector
+                value={videoProvider}
+                onChange={setVideoProvider}
+                disabled={generating}
+              />
+            </>
           )}
 
           {/* Image Category Selector - for image only */}

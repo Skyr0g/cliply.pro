@@ -8,7 +8,7 @@ export const CREDIT_COSTS: Record<CreditProvider, number> = {
   runway: 10,
   luma: 15,
   kling: 20,
-  seedance: 12,
+  seedance: 15,
   image: 1, // Standard tier; actual cost determined server-side by tier
 };
 
