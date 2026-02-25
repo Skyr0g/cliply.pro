@@ -1,6 +1,7 @@
 import { Slider } from '@/components/ui/slider';
-import { Clock } from 'lucide-react';
+import { Clock, Film, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface VideoDurationSelectorProps {
   value: number;
@@ -8,6 +9,7 @@ interface VideoDurationSelectorProps {
   disabled?: boolean;
   maxDuration?: number;
   scriptBasedDuration?: number | null;
+  isHybridMode?: boolean;
   className?: string;
 }
 
@@ -17,6 +19,7 @@ export const VideoDurationSelector = ({
   disabled = false,
   maxDuration = 180,
   scriptBasedDuration = null,
+  isHybridMode = false,
   className
 }: VideoDurationSelectorProps) => {
   const formatDuration = (seconds: number) => {
@@ -28,7 +31,10 @@ export const VideoDurationSelector = ({
     return `${secs}s`;
   };
 
-  const presets = [5, 10, 30, 60, 120, 180].filter(p => p <= maxDuration);
+  // Single-clip: max 10s. Hybrid (script-to-video): up to maxDuration
+  const effectiveMax = isHybridMode ? maxDuration : 10;
+  const allPresets = [5, 10, 30, 60, 120, 180];
+  const presets = allPresets.filter(p => p <= effectiveMax);
 
   return (
     <div className={cn("space-y-3", className)}>
@@ -48,11 +54,40 @@ export const VideoDurationSelector = ({
         </div>
       )}
 
+      {/* Hybrid composition info */}
+      {isHybridMode && (
+        <div className="text-xs bg-primary/5 border border-primary/20 rounded-lg px-3 py-2 flex items-start gap-2">
+          <Layers className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+          <span className="text-muted-foreground">
+            <span className="font-medium text-foreground">Hybrid Composition</span> — Your script is split into segments with stock footage and AI clips, stitched into a longer video (up to 3 min).
+          </span>
+        </div>
+      )}
+
+      {/* Single-clip limit info */}
+      {!isHybridMode && (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 flex items-start gap-2 cursor-help">
+                <Film className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                <span>
+                  Single-clip AI generation — max <span className="font-medium text-foreground">10s</span>. Use <span className="font-medium text-foreground">Script-to-Video</span> for longer videos.
+                </span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-[260px]">
+              <p className="text-xs">AI providers generate clips up to 10 seconds. For longer videos, switch to "Script-to-Video" which uses Hybrid Composition to stitch multiple segments together.</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+
       <Slider
         value={[value]}
         onValueChange={([newValue]) => onChange(newValue)}
         min={5}
-        max={maxDuration}
+        max={effectiveMax}
         step={5}
         disabled={disabled || scriptBasedDuration !== null}
         className="w-full"

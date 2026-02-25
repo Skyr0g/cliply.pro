@@ -109,6 +109,13 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
     const seconds = Math.ceil((wordCount / wordsPerMinute) * 60);
     return Math.max(5, Math.min(180, seconds));
   }, [videoCategory, prompt]);
+
+  // Clamp duration to 10s when leaving hybrid mode
+  useEffect(() => {
+    if (videoCategory !== 'script-to-video' && videoDuration > 10) {
+      setVideoDuration(10);
+    }
+  }, [videoCategory, videoDuration]);
   
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
   const { balance, checkCredits, deductCredits } = useCredits();
@@ -1037,6 +1044,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
               disabled={generating}
               maxDuration={180}
               scriptBasedDuration={videoCategory === 'script-to-video' ? estimatedScriptDuration : null}
+              isHybridMode={videoCategory === 'script-to-video'}
             />
           )}
 
