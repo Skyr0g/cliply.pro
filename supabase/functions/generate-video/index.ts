@@ -245,7 +245,7 @@ async function generateWithSeedance(prompt: string, sourceImageUrl?: string, dur
     model: "seedance-2",
     prompt: prompt,
     duration: Math.max(5, Math.min(10, duration || 5)),
-    resolution: "1080p",
+    resolution: "720p",
     aspect_ratio: "16:9",
   };
 
