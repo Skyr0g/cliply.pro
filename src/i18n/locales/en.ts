@@ -415,6 +415,16 @@ const en = {
     selectedStyle: 'Selected style',
   },
 
+  // Video Duration
+  videoDuration: {
+    label: 'Video Duration',
+    estimatedFromScript: 'Estimated duration based on script:',
+    hybridTitle: 'Hybrid Composition',
+    hybridDesc: 'Your script is split into segments with stock footage and AI clips, stitched into a longer video (up to 3 min).',
+    singleClipInfo: 'Single-clip AI generation — max <strong>{{max}}</strong>. Use <strong>Script-to-Video</strong> for longer videos.',
+    singleClipTooltip: 'AI providers generate clips up to 10 seconds. For longer videos, switch to "Script-to-Video" which uses Hybrid Composition to stitch multiple segments together.',
+  },
+
   // Common
   common: {
     error: 'Error',
