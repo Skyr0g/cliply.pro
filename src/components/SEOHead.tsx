@@ -12,7 +12,7 @@ interface SEOHeadProps {
 
 const SITE_NAME = "cliply.pro";
 const DEFAULT_DESCRIPTION = "Create professional short-form videos with AI. Generate scripts, images, voiceovers, and publish to TikTok, Instagram, YouTube Shorts, and more.";
-const DEFAULT_OG_IMAGE = "https://cliply.pro/favicon.ico";
+const DEFAULT_OG_IMAGE = "https://cliply.pro/og-image.png";
 
 export const SEOHead = ({
   title,
