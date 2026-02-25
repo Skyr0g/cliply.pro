@@ -12,6 +12,7 @@ import bn from './locales/bn';
 import pt from './locales/pt';
 import ru from './locales/ru';
 import ur from './locales/ur';
+import prs from './locales/prs';
 
 export const LANGUAGES = [
   { code: 'en', label: 'EN', fullLabel: 'English', flagCode: 'EN' },
@@ -24,9 +25,10 @@ export const LANGUAGES = [
   { code: 'pt', label: 'Português', fullLabel: 'Português', flagCode: 'BR' },
   { code: 'ru', label: 'Русский', fullLabel: 'Русский', flagCode: 'RU' },
   { code: 'ur', label: 'اردو', fullLabel: 'اردو', flagCode: 'PK' },
+  { code: 'prs', label: 'دری', fullLabel: 'فارسی دری', flagCode: 'AF' },
 ] as const;
 
-export const RTL_LANGUAGES = ['ar', 'ur'];
+export const RTL_LANGUAGES = ['ar', 'ur', 'prs'];
 
 i18n
   .use(LanguageDetector)
@@ -43,6 +45,7 @@ i18n
       pt: { translation: pt },
       ru: { translation: ru },
       ur: { translation: ur },
+      prs: { translation: prs },
     },
     fallbackLng: 'en',
     interpolation: {
