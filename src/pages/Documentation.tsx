@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Navbar } from '@/components/landing/Navbar';
 import { Footer } from '@/components/landing/Footer';
+import { SEOHead } from '@/components/SEOHead';
 import { 
   Video, 
   Image, 
@@ -312,6 +313,11 @@ const Documentation = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="Documentation"
+        description="Learn how to use cliply.pro to create AI-powered short-form videos. Step-by-step guides for script generation, image creation, and publishing."
+        canonical="https://cliply.pro/docs"
+      />
       <Navbar />
       
       <main className="pt-24">

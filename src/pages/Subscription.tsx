@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { CreditsDisplay } from '@/components/studio/CreditsDisplay';
 import { UserMenu } from '@/components/studio/UserMenu';
 import { SubscriptionPlans } from '@/components/credits/SubscriptionPlans';
+import { SEOHead } from '@/components/SEOHead';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -95,6 +96,11 @@ const Subscription = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="Pricing & Subscription"
+        description="Choose the right plan for your content creation needs. Get credits for AI video generation, image creation, and social media publishing."
+        canonical="https://cliply.pro/subscription"
+      />
       {/* Header */}
       <header className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">

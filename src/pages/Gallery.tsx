@@ -10,6 +10,7 @@ import { TemplateGallery } from '@/components/gallery/TemplateGallery';
 import { PublicGalleryGrid } from '@/components/gallery/PublicGalleryGrid';
 import { usePublicGallery } from '@/hooks/usePublicGallery';
 import { useAuth } from '@/contexts/AuthContext';
+import { SEOHead } from '@/components/SEOHead';
 
 const Gallery = () => {
   const { t } = useTranslation();
@@ -33,6 +34,11 @@ const Gallery = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="Gallery - Explore AI-Generated Content"
+        description="Browse and discover AI-generated videos and images created by the cliply.pro community. Find inspiration for your next viral content."
+        canonical="https://cliply.pro/gallery"
+      />
       {/* Header */}
       <header className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-40">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
