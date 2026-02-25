@@ -6,7 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-type VideoProvider = 'runway' | 'luma' | 'kling' | 'seedance';
+type VideoProvider = 'runway' | 'luma' | 'kling' | 'seedance' | 'sora2' | 'higgsfield' | 'nanobanana';
 
 interface CheckStatusRequest {
   taskId: string;
@@ -210,11 +210,11 @@ async function checkKlingStatus(taskId: string): Promise<{ status: string; progr
   };
 }
 
-// Check Seedance status via VideoGenAPI
-async function checkSeedanceStatus(taskId: string): Promise<{ status: string; progress: number; videoUrl?: string; error?: string }> {
-  const SEEDANCE_API_KEY = Deno.env.get('SEEDANCE_API_KEY');
-  if (!SEEDANCE_API_KEY) {
-    throw new Error('SEEDANCE_API_KEY is not configured');
+// Generic VideoGenAPI status check - works for all VideoGenAPI-based providers
+async function checkVideoGenAPIStatus(taskId: string, label: string): Promise<{ status: string; progress: number; videoUrl?: string; error?: string }> {
+  const API_KEY = Deno.env.get('SEEDANCE_API_KEY');
+  if (!API_KEY) {
+    throw new Error('SEEDANCE_API_KEY is not configured (used for VideoGenAPI)');
   }
 
   const response = await fetchWithRetry(
@@ -222,15 +222,15 @@ async function checkSeedanceStatus(taskId: string): Promise<{ status: string; pr
     {
       method: "GET",
       headers: {
-        "Authorization": `Bearer ${SEEDANCE_API_KEY}`,
+        "Authorization": `Bearer ${API_KEY}`,
       },
     },
-    "Seedance"
+    label
   );
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error('Seedance status check error:', response.status, errorText);
+    console.error(`${label} status check error:`, response.status, errorText);
     if (response.status === 404) {
       return { status: 'FAILED', progress: 0, error: 'Generation not found or expired' };
     }
@@ -238,9 +238,8 @@ async function checkSeedanceStatus(taskId: string): Promise<{ status: string; pr
   }
 
   const data = await response.json();
-  console.log("[Seedance/VideoGenAPI] Status response:", JSON.stringify(data));
+  console.log(`[${label}/VideoGenAPI] Status response:`, JSON.stringify(data));
 
-  // VideoGenAPI status mapping
   const stateMap: Record<string, string> = {
     'pending': 'PENDING',
     'in_queue': 'PENDING',
@@ -318,7 +317,16 @@ serve(async (req) => {
         result = await checkKlingStatus(taskId);
         break;
       case 'seedance':
-        result = await checkSeedanceStatus(taskId);
+        result = await checkVideoGenAPIStatus(taskId, 'Seedance');
+        break;
+      case 'sora2':
+        result = await checkVideoGenAPIStatus(taskId, 'Sora2');
+        break;
+      case 'higgsfield':
+        result = await checkVideoGenAPIStatus(taskId, 'Higgsfield');
+        break;
+      case 'nanobanana':
+        result = await checkVideoGenAPIStatus(taskId, 'NanoBanana');
         break;
       case 'runway':
       default:
