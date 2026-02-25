@@ -123,6 +123,34 @@ const en = {
         question: 'What pricing plans are available?',
         answer: 'We use a credit-based system. Every new account starts with free credits. You can purchase additional credit packages or subscribe to a monthly plan (Basic, Pro, or Unlimited) for recurring credits.',
       },
+      stepByStepVideo: {
+        question: 'How to generate an AI video step by step?',
+        answer: '1. Sign up or log in to cliply.pro. 2. Open the Studio and write a prompt describing your video idea. 3. Choose a visual style and aspect ratio (9:16 for TikTok/Reels, 1:1 for feed posts). 4. Click "Generate" — our AI creates images or video clips for each scene. 5. Add voice narration by selecting from 50+ realistic AI voices. 6. Customize captions with styles like Bold, Karaoke, or Minimal. 7. Preview, download, or publish directly to TikTok, Instagram, or Facebook.',
+      },
+      aiPromptTips: {
+        question: 'How to write effective AI prompts for video creation?',
+        answer: 'Great prompts are specific, descriptive, and structured. Start with the subject ("A woman walking through a neon-lit Tokyo street"), add style details ("cinematic, shallow depth of field, 4K"), and specify the mood ("mysterious, atmospheric"). Avoid vague terms like "cool video." Use action verbs for dynamic scenes. For product videos, describe the product, setting, and camera angle. For text-overlay content, include the hook text in your prompt. Experiment with different styles — realistic, anime, 3D render, watercolor — to find what resonates with your audience.',
+      },
+      videoContentBestPractices: {
+        question: 'What are the best practices for AI video content creation?',
+        answer: 'Hook viewers in the first 2 seconds with a bold visual or question. Keep videos between 15–60 seconds for maximum engagement on TikTok and Reels. Use trending audio and hashtags. Add captions — 85% of social media videos are watched on mute. Maintain brand consistency with recurring visual styles. Post at peak hours (typically 7–9 AM and 6–9 PM in your audience timezone). Batch-create content using cliply.pro queue system to maintain a consistent posting schedule. A/B test different hooks and styles to optimize performance.',
+      },
+      aiToolsComparison: {
+        question: 'How does cliply.pro compare to other AI video tools?',
+        answer: 'cliply.pro is an all-in-one platform combining AI script generation, image creation, video generation, voice narration (ElevenLabs), auto-captions, and direct social media publishing. Unlike standalone tools like Runway or Pika that focus only on video generation, cliply.pro covers the entire content creation workflow — from idea to published post. We support multiple AI providers for images and videos, giving you the best quality for each task. Our credit-based pricing is transparent with no hidden fees, and our built-in scheduler lets you manage posting across TikTok, Instagram, and Facebook from one dashboard.',
+      },
+      businessUseCases: {
+        question: 'How can businesses use AI video for marketing?',
+        answer: 'Businesses use cliply.pro for product showcases (animate product photos into engaging videos), explainer content (turn complex topics into visual stories), social media marketing (maintain consistent posting with AI-generated content), testimonial videos (add voice narration to customer quotes), event promotions (create eye-catching announcements), educational content (build tutorial series with step-by-step visuals), and brand awareness campaigns (produce high-volume, on-brand video content at a fraction of traditional production costs).',
+      },
+      socialPlatformVideo: {
+        question: 'How to create optimized videos for TikTok, Instagram Reels & Facebook?',
+        answer: 'cliply.pro automatically formats videos for each platform. For TikTok: use 9:16 vertical format, 15–60 seconds, trending hooks, and fast-paced edits. For Instagram Reels: 9:16 format, polished aesthetics, branded captions, and call-to-action overlays. For Facebook: 1:1 or 9:16 format works best, longer videos (up to 60s) perform well, and adding captions is essential since most Facebook videos autoplay on mute. Use our scheduling feature to post at optimal times for each platform and track performance with built-in analytics.',
+      },
+      aiVideoAds: {
+        question: 'How to use AI video for advertising campaigns?',
+        answer: 'Create high-converting ad creatives with cliply.pro: 1. Generate multiple ad variations quickly — test different hooks, visuals, and CTAs. 2. Use product images as input to create dynamic product demos. 3. Add professional voice narration for authority and trust. 4. Create platform-specific versions (vertical for Stories/Reels, square for feed). 5. Use our A/B testing approach — generate 5–10 variations and identify top performers. 6. Scale winning creatives by generating similar styles. AI video ads typically cost 90% less than traditional video production while maintaining professional quality.',
+      },
     },
   },
 
