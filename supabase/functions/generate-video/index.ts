@@ -232,43 +232,29 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
 }
 
-// Seedance API via BytePlus ModelArk - supports text-to-video and image-to-video
+// Seedance API via VideoGenAPI - supports text-to-video and image-to-video
 async function generateWithSeedance(prompt: string, sourceImageUrl?: string, duration?: number): Promise<{ taskId: string; status: string }> {
   const SEEDANCE_API_KEY = Deno.env.get('SEEDANCE_API_KEY');
   if (!SEEDANCE_API_KEY) {
     throw new Error('SEEDANCE_API_KEY is not configured');
   }
 
-  // BytePlus ModelArk API endpoint
-  const endpoint = 'https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks';
+  const endpoint = 'https://videogenapi.com/api/v1/generate';
 
-  // Build content array per BytePlus API spec
-  const content: Array<Record<string, unknown>> = [
-    { type: "text", text: prompt }
-  ];
+  const seedancePayload: Record<string, unknown> = {
+    model: "seedance-2",
+    prompt: prompt,
+    duration: Math.max(5, Math.min(10, duration || 5)),
+    resolution: "1080p",
+    aspect_ratio: "16:9",
+  };
 
   // Add image if provided (image-to-video)
   if (sourceImageUrl && sourceImageUrl.startsWith('http')) {
-    content.push({
-      type: "image_url",
-      image_url: { url: sourceImageUrl }
-    });
+    seedancePayload.image_url = sourceImageUrl;
   }
 
-  // Clamp duration to Seedance 1.5 pro range [4, 12]
-  const seedanceDuration = Math.max(4, Math.min(12, duration || 5));
-
-  const seedancePayload: Record<string, unknown> = {
-    model: "seedance-1-5-pro-251215",
-    content: content,
-    duration: seedanceDuration,
-    ratio: "16:9",
-    resolution: "720p",
-    watermark: false,
-    generate_audio: false,
-  };
-
-  console.log("[Seedance/BytePlus] Sending payload:", JSON.stringify(seedancePayload));
+  console.log("[Seedance/VideoGenAPI] Sending payload:", JSON.stringify(seedancePayload));
 
   const response = await fetchWithRetry(
     endpoint,
@@ -290,8 +276,8 @@ async function generateWithSeedance(prompt: string, sourceImageUrl?: string, dur
   }
 
   const data = await response.json();
-  console.log("[Seedance/BytePlus] Response:", JSON.stringify(data));
-  return { taskId: data.id, status: 'processing' };
+  console.log("[Seedance/VideoGenAPI] Response:", JSON.stringify(data));
+  return { taskId: data.generation_id, status: data.status || 'pending' };
 }
 
 // Fallback chain: defines which providers to try next on failure

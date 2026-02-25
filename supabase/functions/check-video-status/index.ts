@@ -210,7 +210,7 @@ async function checkKlingStatus(taskId: string): Promise<{ status: string; progr
   };
 }
 
-// Check Seedance status via BytePlus ModelArk
+// Check Seedance status via VideoGenAPI
 async function checkSeedanceStatus(taskId: string): Promise<{ status: string; progress: number; videoUrl?: string; error?: string }> {
   const SEEDANCE_API_KEY = Deno.env.get('SEEDANCE_API_KEY');
   if (!SEEDANCE_API_KEY) {
@@ -218,7 +218,7 @@ async function checkSeedanceStatus(taskId: string): Promise<{ status: string; pr
   }
 
   const response = await fetchWithRetry(
-    `https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks/${encodeURIComponent(taskId)}`,
+    `https://videogenapi.com/api/v1/status/${encodeURIComponent(taskId)}`,
     {
       method: "GET",
       headers: {
@@ -238,24 +238,24 @@ async function checkSeedanceStatus(taskId: string): Promise<{ status: string; pr
   }
 
   const data = await response.json();
-  console.log("[Seedance/BytePlus] Status response:", JSON.stringify(data));
+  console.log("[Seedance/VideoGenAPI] Status response:", JSON.stringify(data));
 
-  // BytePlus ModelArk status mapping
+  // VideoGenAPI status mapping
   const stateMap: Record<string, string> = {
-    'queued': 'PENDING',
-    'running': 'RUNNING',
-    'succeeded': 'SUCCEEDED',
+    'pending': 'PENDING',
+    'in_queue': 'PENDING',
+    'in_progress': 'RUNNING',
+    'completed': 'SUCCEEDED',
     'failed': 'FAILED',
-    'expired': 'FAILED',
   };
 
   const state = data.status || 'unknown';
 
   return {
     status: stateMap[state] || state.toUpperCase(),
-    progress: state === 'succeeded' ? 100 : state === 'running' ? 50 : state === 'queued' ? 10 : 0,
-    videoUrl: data.content?.video_url || data.video_url || undefined,
-    error: data.error?.message || data.error || undefined,
+    progress: state === 'completed' ? 100 : state === 'in_progress' ? 50 : state === 'in_queue' ? 20 : state === 'pending' ? 10 : 0,
+    videoUrl: data.video_url || undefined,
+    error: data.error || undefined,
   };
 }
 
