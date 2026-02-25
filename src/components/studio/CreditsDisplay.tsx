@@ -16,6 +16,9 @@ export const PROVIDER_COSTS = {
   luma: 15,
   kling: 20,
   seedance: 15,
+  sora2: 20,
+  higgsfield: 12,
+  nanobanana: 10,
   image: 1,
   'image-standard': 1,
   'image-advanced': 4,
@@ -137,12 +140,24 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
                 <span className="font-mono">10 credits</span>
               </div>
               <div className="flex justify-between gap-4">
+                <span>Nano Banana (Fast)</span>
+                <span className="font-mono">10 credits</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span>Higgsfield</span>
+                <span className="font-mono">12 credits</span>
+              </div>
+              <div className="flex justify-between gap-4">
                 <span>Luma (High quality)</span>
                 <span className="font-mono">15 credits</span>
               </div>
               <div className="flex justify-between gap-4">
                 <span>Seedance (Realistic)</span>
                 <span className="font-mono">15 credits</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span>Sora 2 (Ultra)</span>
+                <span className="font-mono">20 credits</span>
               </div>
               <div className="flex justify-between gap-4">
                 <span>Kling (Ultra)</span>

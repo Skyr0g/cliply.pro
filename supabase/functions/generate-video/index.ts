@@ -6,7 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-idempotency-key',
 };
 
-type VideoProvider = 'runway' | 'luma' | 'kling' | 'seedance';
+type VideoProvider = 'runway' | 'luma' | 'kling' | 'seedance' | 'sora2' | 'higgsfield' | 'nanobanana';
 
 interface GenerateVideoRequest {
   prompt: string;
@@ -24,6 +24,9 @@ const CREDIT_COSTS: Record<VideoProvider, number> = {
   luma: 15,
   kling: 20,
   seedance: 12,
+  sora2: 20,
+  higgsfield: 12,
+  nanobanana: 10,
 };
 
 // Retry configuration
@@ -232,52 +235,72 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
 }
 
-// Seedance API via VideoGenAPI - supports text-to-video and image-to-video
-async function generateWithSeedance(prompt: string, sourceImageUrl?: string, duration?: number): Promise<{ taskId: string; status: string }> {
-  const SEEDANCE_API_KEY = Deno.env.get('SEEDANCE_API_KEY');
-  if (!SEEDANCE_API_KEY) {
-    throw new Error('SEEDANCE_API_KEY is not configured');
+// Generic VideoGenAPI function - supports multiple models
+async function generateWithVideoGenAPI(
+  model: string,
+  label: string,
+  prompt: string,
+  sourceImageUrl?: string,
+  duration?: number
+): Promise<{ taskId: string; status: string }> {
+  const API_KEY = Deno.env.get('SEEDANCE_API_KEY');
+  if (!API_KEY) {
+    throw new Error('SEEDANCE_API_KEY is not configured (used for VideoGenAPI)');
   }
 
-  const endpoint = 'https://videogenapi.com/api/v1/generate';
-
-  const seedancePayload: Record<string, unknown> = {
-    model: "seedance-2",
-    prompt: prompt,
+  const payload: Record<string, unknown> = {
+    model,
+    prompt,
     duration: Math.max(5, Math.min(10, duration || 5)),
     resolution: "720p",
     aspect_ratio: "16:9",
   };
 
-  // Add image if provided (image-to-video)
   if (sourceImageUrl && sourceImageUrl.startsWith('http')) {
-    seedancePayload.image_url = sourceImageUrl;
+    payload.image_url = sourceImageUrl;
   }
 
-  console.log("[Seedance/VideoGenAPI] Sending payload:", JSON.stringify(seedancePayload));
+  console.log(`[${label}/VideoGenAPI] Sending payload:`, JSON.stringify(payload));
 
   const response = await fetchWithRetry(
-    endpoint,
+    'https://videogenapi.com/api/v1/generate',
     {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${SEEDANCE_API_KEY}`,
+        "Authorization": `Bearer ${API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(seedancePayload),
+      body: JSON.stringify(payload),
     },
-    "Seedance"
+    label
   );
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error('Seedance API error:', response.status, errorText);
-    throw new Error(`Seedance API error: ${errorText}`);
+    console.error(`${label} API error:`, response.status, errorText);
+    throw new Error(`${label} API error: ${errorText}`);
   }
 
   const data = await response.json();
-  console.log("[Seedance/VideoGenAPI] Response:", JSON.stringify(data));
+  console.log(`[${label}/VideoGenAPI] Response:`, JSON.stringify(data));
   return { taskId: data.generation_id, status: data.status || 'pending' };
+}
+
+// Convenience wrappers
+async function generateWithSeedance(prompt: string, sourceImageUrl?: string, duration?: number) {
+  return generateWithVideoGenAPI('seedance-2', 'Seedance', prompt, sourceImageUrl, duration);
+}
+
+async function generateWithSora2(prompt: string, sourceImageUrl?: string, duration?: number) {
+  return generateWithVideoGenAPI('sora-2', 'Sora2', prompt, sourceImageUrl, duration);
+}
+
+async function generateWithHiggsfield(prompt: string, sourceImageUrl?: string, duration?: number) {
+  return generateWithVideoGenAPI('higgsfield', 'Higgsfield', prompt, sourceImageUrl, duration);
+}
+
+async function generateWithNanoBanana(prompt: string, sourceImageUrl?: string, duration?: number) {
+  return generateWithVideoGenAPI('nano-banana', 'NanoBanana', prompt, sourceImageUrl, duration);
 }
 
 // Fallback chain: defines which providers to try next on failure
@@ -286,7 +309,10 @@ function getFallbackProviders(primary: VideoProvider, hasSourceImage: boolean): 
     runway: ['luma', 'seedance', 'kling'],
     luma: ['seedance', 'runway', 'kling'],
     kling: ['seedance', 'luma', 'runway'],
-    seedance: ['luma', 'runway', 'kling'],
+    seedance: ['luma', 'sora2', 'runway'],
+    sora2: ['seedance', 'luma', 'higgsfield'],
+    higgsfield: ['seedance', 'sora2', 'luma'],
+    nanobanana: ['seedance', 'luma', 'sora2'],
   };
 
   return fallbacks[primary].filter(p => {
@@ -327,6 +353,12 @@ async function generateWithProvider(
       return generateWithKling(fullPrompt, sourceImageUrl!, duration);
     case 'seedance':
       return generateWithSeedance(fullPrompt, sourceImageUrl || undefined, duration);
+    case 'sora2':
+      return generateWithSora2(fullPrompt, sourceImageUrl || undefined, duration);
+    case 'higgsfield':
+      return generateWithHiggsfield(fullPrompt, sourceImageUrl || undefined, duration);
+    case 'nanobanana':
+      return generateWithNanoBanana(fullPrompt, sourceImageUrl || undefined, duration);
     case 'runway':
     default:
       return generateWithRunway(fullPrompt, sourceImageUrl!, duration);

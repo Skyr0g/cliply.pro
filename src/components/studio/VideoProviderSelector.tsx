@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { Coins } from 'lucide-react';
 import { PROVIDER_COSTS } from './CreditsDisplay';
 
-export type VideoProvider = 'runway' | 'luma' | 'kling' | 'seedance';
+export type VideoProvider = 'runway' | 'luma' | 'kling' | 'seedance' | 'sora2' | 'higgsfield' | 'nanobanana';
 
 interface ProviderOption {
   id: VideoProvider;
@@ -28,11 +28,30 @@ const PROVIDERS: ProviderOption[] = [
     credits: PROVIDER_COSTS.luma,
   },
   {
+    id: 'sora2',
+    name: 'Sora 2',
+    description: 'OpenAI, ultra realistic',
+    credits: PROVIDER_COSTS.sora2,
+    badge: 'New',
+  },
+  {
     id: 'seedance',
     name: 'Seedance',
     description: 'Realistic motion & dance',
     credits: PROVIDER_COSTS.seedance,
+  },
+  {
+    id: 'higgsfield',
+    name: 'Higgsfield',
+    description: 'Character animation',
+    credits: PROVIDER_COSTS.higgsfield,
     badge: 'New',
+  },
+  {
+    id: 'nanobanana',
+    name: 'Nano Banana',
+    description: 'Fast & affordable',
+    credits: PROVIDER_COSTS.nanobanana,
   },
   {
     id: 'kling',
@@ -53,7 +72,7 @@ export const VideoProviderSelector = ({ value, onChange, disabled }: VideoProvid
   return (
     <div>
       <label className="text-sm font-medium mb-2 block">Video AI Provider</label>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
         {PROVIDERS.map((provider) => (
           <button
             key={provider.id}
