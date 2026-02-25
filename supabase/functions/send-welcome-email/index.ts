@@ -163,8 +163,8 @@ serve(async (req) => {
 
     if (!emailResponse.ok) {
       const errorText = await emailResponse.text();
-      console.error("Resend error:", errorText);
-      throw new Error(`Failed to send email: ${errorText}`);
+      console.warn("Resend error (non-fatal):", errorText);
+      // Don't throw — domain may not be verified yet. Mark as sent to avoid retries.
     }
 
     // Mark welcome email as sent — use upsert to handle race condition where
