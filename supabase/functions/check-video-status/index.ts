@@ -6,7 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-type VideoProvider = 'runway' | 'luma' | 'kling';
+type VideoProvider = 'runway' | 'luma' | 'kling' | 'seedance';
 
 interface CheckStatusRequest {
   taskId: string;
@@ -210,6 +210,54 @@ async function checkKlingStatus(taskId: string): Promise<{ status: string; progr
   };
 }
 
+// Check Seedance status
+async function checkSeedanceStatus(taskId: string): Promise<{ status: string; progress: number; videoUrl?: string; error?: string }> {
+  const SEEDANCE_API_KEY = Deno.env.get('SEEDANCE_API_KEY');
+  if (!SEEDANCE_API_KEY) {
+    throw new Error('SEEDANCE_API_KEY is not configured');
+  }
+
+  const response = await fetchWithRetry(
+    `https://api.seedance.ai/v2/tasks/${encodeURIComponent(taskId)}`,
+    {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${SEEDANCE_API_KEY}`,
+      },
+    },
+    "Seedance"
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Seedance status check error:', response.status, errorText);
+    if (response.status === 404) {
+      return { status: 'FAILED', progress: 0, error: 'Generation not found or expired' };
+    }
+    throw new Error(`Failed to check status: ${errorText}`);
+  }
+
+  const data = await response.json();
+  console.log("[Seedance] Status response:", JSON.stringify(data));
+
+  const stateMap: Record<string, string> = {
+    'queued': 'PENDING',
+    'processing': 'RUNNING',
+    'completed': 'SUCCEEDED',
+    'succeed': 'SUCCEEDED',
+    'failed': 'FAILED',
+  };
+
+  const state = data.status || data.state || 'unknown';
+
+  return {
+    status: stateMap[state] || state,
+    progress: state === 'completed' || state === 'succeed' ? 100 : state === 'processing' ? 50 : 0,
+    videoUrl: data.video_url || data.result?.video_url || data.output?.video_url || undefined,
+    error: data.error || data.failure_reason || undefined,
+  };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -267,6 +315,9 @@ serve(async (req) => {
         break;
       case 'kling':
         result = await checkKlingStatus(taskId);
+        break;
+      case 'seedance':
+        result = await checkSeedanceStatus(taskId);
         break;
       case 'runway':
       default:

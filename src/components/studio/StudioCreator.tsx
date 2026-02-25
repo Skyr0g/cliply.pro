@@ -345,7 +345,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
       // Check if we have ANY source image (single or from multi-image array)
       const hasAnySourceImage = !!(effectiveSourceImage || (sourceImages && sourceImages.length > 0));
       
-      if (!hasAnySourceImage && videoProvider !== 'luma') {
+      if (!hasAnySourceImage && videoProvider !== 'luma' && videoProvider !== 'seedance') {
         effectiveProvider = 'luma';
         setVideoProvider('luma');
         toast.info('Automatically switched to text-to-video mode (no source image required).');

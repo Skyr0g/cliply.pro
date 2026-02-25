@@ -15,6 +15,7 @@ export const PROVIDER_COSTS = {
   runway: 10,
   luma: 15,
   kling: 20,
+  seedance: 12,
   image: 1,
   'image-standard': 1,
   'image-advanced': 4,
@@ -134,6 +135,10 @@ export const CreditsDisplay = ({ className, showDetails = false }: CreditsDispla
               <div className="flex justify-between gap-4">
                 <span>Quick generation</span>
                 <span className="font-mono">10 credits</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span>Seedance</span>
+                <span className="font-mono">12 credits</span>
               </div>
               <div className="flex justify-between gap-4">
                 <span>High quality</span>

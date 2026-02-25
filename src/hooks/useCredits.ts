@@ -2,12 +2,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
-export type CreditProvider = 'runway' | 'luma' | 'kling' | 'image';
+export type CreditProvider = 'runway' | 'luma' | 'kling' | 'seedance' | 'image';
 
 export const CREDIT_COSTS: Record<CreditProvider, number> = {
   runway: 10,
   luma: 15,
   kling: 20,
+  seedance: 12,
   image: 1, // Standard tier; actual cost determined server-side by tier
 };
 

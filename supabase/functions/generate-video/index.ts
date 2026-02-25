@@ -6,7 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-idempotency-key',
 };
 
-type VideoProvider = 'runway' | 'luma' | 'kling';
+type VideoProvider = 'runway' | 'luma' | 'kling' | 'seedance';
 
 interface GenerateVideoRequest {
   prompt: string;
@@ -23,6 +23,7 @@ const CREDIT_COSTS: Record<VideoProvider, number> = {
   runway: 10,
   luma: 15,
   kling: 20,
+  seedance: 12,
 };
 
 // Retry configuration
@@ -231,13 +232,60 @@ async function generateWithKling(prompt: string, sourceImageUrl: string, duratio
   return { taskId: data.data?.task_id || data.task_id, status: 'processing' };
 }
 
+// Seedance API - supports text-to-video and image-to-video
+async function generateWithSeedance(prompt: string, sourceImageUrl?: string, duration?: number): Promise<{ taskId: string; status: string }> {
+  const SEEDANCE_API_KEY = Deno.env.get('SEEDANCE_API_KEY');
+  if (!SEEDANCE_API_KEY) {
+    throw new Error('SEEDANCE_API_KEY is not configured');
+  }
+
+  const isImageToVideo = sourceImageUrl && sourceImageUrl.startsWith('http');
+  const endpoint = isImageToVideo
+    ? 'https://api.seedance.ai/v2/generate/image'
+    : 'https://api.seedance.ai/v2/generate/text';
+
+  const seedancePayload: Record<string, unknown> = {
+    prompt: prompt,
+    duration: duration && duration >= 10 ? 10 : 5,
+  };
+
+  if (isImageToVideo) {
+    seedancePayload.image_url = sourceImageUrl;
+  }
+
+  console.log("[Seedance] Sending payload:", JSON.stringify(seedancePayload));
+
+  const response = await fetchWithRetry(
+    endpoint,
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${SEEDANCE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(seedancePayload),
+    },
+    "Seedance"
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Seedance API error:', response.status, errorText);
+    throw new Error(`Seedance API error: ${errorText}`);
+  }
+
+  const data = await response.json();
+  console.log("[Seedance] Response:", JSON.stringify(data));
+  return { taskId: data.task_id || data.id, status: data.status || 'processing' };
+}
+
 // Fallback chain: defines which providers to try next on failure
 function getFallbackProviders(primary: VideoProvider, hasSourceImage: boolean): VideoProvider[] {
-  // Runway/Kling require source image, Luma works for both
   const fallbacks: Record<VideoProvider, VideoProvider[]> = {
-    runway: ['luma', 'kling'],
-    luma: ['runway', 'kling'],
-    kling: ['luma', 'runway'],
+    runway: ['luma', 'seedance', 'kling'],
+    luma: ['seedance', 'runway', 'kling'],
+    kling: ['seedance', 'luma', 'runway'],
+    seedance: ['luma', 'runway', 'kling'],
   };
 
   return fallbacks[primary].filter(p => {
@@ -276,6 +324,8 @@ async function generateWithProvider(
       return generateWithLuma(fullPrompt, sourceImageUrl || undefined, duration);
     case 'kling':
       return generateWithKling(fullPrompt, sourceImageUrl!, duration);
+    case 'seedance':
+      return generateWithSeedance(fullPrompt, sourceImageUrl || undefined, duration);
     case 'runway':
     default:
       return generateWithRunway(fullPrompt, sourceImageUrl!, duration);
@@ -353,7 +403,7 @@ serve(async (req) => {
       );
     }
 
-    // Runway and Kling require source image, Luma supports text-to-video
+    // Runway and Kling require source image; Luma and Seedance support text-to-video
     const hasValidSourceImage = sourceImageUrl && sourceImageUrl.startsWith('http');
     
     // Check if source file is a video/audio (not an image) - these can't be used as promptImage for Runway/Kling
@@ -363,14 +413,14 @@ serve(async (req) => {
     
     if (isVideoOrAudio && (provider === 'runway' || provider === 'kling')) {
       return new Response(
-        JSON.stringify({ error: 'Runway and Kling only accept images as source. Use Luma (Advanced) for audio/video source files, or upload an image instead.' }),
+        JSON.stringify({ error: 'Runway and Kling only accept images as source. Use Luma or Seedance for audio/video source files, or upload an image instead.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     if (!hasValidSourceImage && (provider === 'runway' || provider === 'kling')) {
       return new Response(
-        JSON.stringify({ error: 'Source image is required for Runway and Kling. Use Luma for text-to-video.' }),
+        JSON.stringify({ error: 'Source image is required for Runway and Kling. Use Luma or Seedance for text-to-video.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
