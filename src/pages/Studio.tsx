@@ -13,6 +13,7 @@ import { ScheduledPosts } from '@/components/social/ScheduledPosts';
 import { QueueManager } from '@/components/social/QueueManager';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { SEOHead } from '@/components/SEOHead';
 
 type Tab = 'create' | 'my-projects' | 'library' | 'schedule' | 'social';
 
@@ -69,6 +70,13 @@ const Studio = () => {
   if (!user) return null;
 
   return (
+    <>
+      <SEOHead
+        title="Studio"
+        description="Create AI-powered short videos: generate scripts, voiceovers, captions and publish to TikTok, Instagram and YouTube Shorts."
+        canonical="https://cliply.pro/studio"
+        noindex
+      />
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-50">
