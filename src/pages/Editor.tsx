@@ -12,6 +12,7 @@ import { EditorPreview } from '@/components/editor/EditorPreview';
 import { GlobalSettings } from '@/components/editor/GlobalSettings';
 import { useVideoEditor } from '@/hooks/useVideoEditor';
 import { toast } from 'sonner';
+import { SEOHead } from '@/components/SEOHead';
 
 type EditorPanel = 'frames' | 'settings' | 'captions' | 'audio' | 'overlays';
 
@@ -94,6 +95,13 @@ const Editor = () => {
   ];
 
   return (
+    <>
+      <SEOHead
+        title="Video Editor"
+        description="Edit AI-generated short videos frame by frame: tweak captions, audio and visual settings before publishing."
+        canonical="https://cliply.pro/editor"
+        noindex
+      />
     <div className="h-screen bg-background flex flex-col overflow-hidden">
       {/* Header */}
       <header className="border-b border-border/50 bg-background/80 backdrop-blur-md shrink-0">
@@ -289,6 +297,7 @@ const Editor = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
 

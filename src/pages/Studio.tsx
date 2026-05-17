@@ -202,6 +202,7 @@ const Studio = () => {
         </motion.div>
       </main>
     </div>
+    </>
   );
 };
 
