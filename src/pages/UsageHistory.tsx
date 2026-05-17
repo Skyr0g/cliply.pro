@@ -25,6 +25,7 @@ import { CreditsDisplay } from "@/components/studio/CreditsDisplay";
 import { UserMenu } from "@/components/studio/UserMenu";
 import { CreditPackages } from "@/components/credits/CreditPackages";
 import { SubscriptionPlans } from "@/components/credits/SubscriptionPlans";
+import { SEOHead } from "@/components/SEOHead";
 
 interface UsageLog {
   id: string;
@@ -217,6 +218,13 @@ const UsageHistory = () => {
   if (!user) return null;
 
   return (
+    <>
+      <SEOHead
+        title="Usage History"
+        description="Review your Cliply credit usage, transaction history and subscription plan details."
+        canonical="https://cliply.pro/usage"
+        noindex
+      />
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-50">
@@ -449,6 +457,7 @@ const UsageHistory = () => {
         </motion.div>
       </main>
     </div>
+    </>
   );
 };
 

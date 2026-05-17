@@ -1,0 +1,18 @@
+# cliply.pro
+
+> AI-powered platform for creating short-form videos for TikTok, Instagram Reels and YouTube Shorts — generate scripts, images, voiceovers and captions, then schedule and publish across social platforms.
+
+Cliply lets creators turn a single prompt into a finished short video: AI script generation, 50+ AI voices, automatic captions, video composition and multi-platform publishing with built-in analytics.
+
+## Pages
+
+- [Home](/): Overview of Cliply, features and how AI short video creation works.
+- [Gallery](/gallery): Public gallery of videos created with Cliply.
+- [Subscription](/subscription): Pricing plans and credit packages.
+- [Documentation](/docs): Product documentation and how-to guides.
+- [Sign in](/auth): Account sign-in and registration.
+
+## Optional
+
+- [Privacy Policy](/privacy)
+- [Terms of Service](/terms)
