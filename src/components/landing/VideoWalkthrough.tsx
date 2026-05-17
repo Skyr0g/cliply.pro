@@ -106,7 +106,7 @@ export function VideoWalkthrough() {
   const [isMuted, setIsMuted] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [isLoadingAudio, setIsLoadingAudio] = useState(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCache = useRef<Map<number, string>>(new Map());
   const lastPlayedStep = useRef<number>(-1);

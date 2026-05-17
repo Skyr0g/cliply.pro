@@ -103,7 +103,7 @@ export const ProjectLibrary = ({ view = 'my-projects' }: ProjectLibraryProps) =>
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [moveToFolderProject, setMoveToFolderProject] = useState<ProjectType | null>(null);
   const [draggingProject, setDraggingProject] = useState<ProjectType | null>(null);
-  const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollFailuresRef = useRef<Record<string, number>>({});
 
   const openEditor = (projectId: string) => {

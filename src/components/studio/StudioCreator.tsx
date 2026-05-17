@@ -117,7 +117,7 @@ export const StudioCreator = ({ onGenerationStarted, initialContentType = 'video
     }
   }, [videoCategory, videoDuration]);
   
-  const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { balance, checkCredits, deductCredits } = useCredits();
 
   const handleVideoExampleSelect = (example: CategoryExample) => {
